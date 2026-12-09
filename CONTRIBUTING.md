@@ -2,7 +2,8 @@
 
 Thanks for helping. Building and the checks to run are in
 [README.md → Building](README.md#building); the design is in the README and the
-work list is in [PLAN.md](PLAN.md).
+work list is in [PLAN.md](PLAN.md) (a short index; the items are in
+`docs/plan/`).
 
 ## The one hard rule: no game material
 
@@ -385,7 +386,7 @@ around without changing it, and need only new patterns, no code.
    offset, a function's arguments), the mod needs a code fix and a new
    loader instead.
 4. **Test in game** what each changed pattern does (the mod's own in-game
-   checks in PLAN.md), on the new build.
+   checks in `docs/plan/done.md` or `backlog.md`), on the new build.
 5. **Release**: bump the version in `Cargo.toml`, tag `v<version>`. CI
    builds and publishes the loader (with the new patterns built in), the
    managers and `uk-qol-patterns.zip`. Installed managers offer the new
