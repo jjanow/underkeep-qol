@@ -671,6 +671,45 @@ In order of difficulty; each ships when done, with settings and tests.
       substantial next to the game's own sets, which also cover the shield
       and are saved in the game's own save. Decision (user's rule): retire
       it safely.
+  - 2026-12-11, decommissioned (same id, so installs with it on pick it
+    up): slot, sheet widget, HUD button, keys, swap, turn cost, quest
+    detours, cooldown ticks, tooltip and all settings removed (`cooldown`,
+    `quest`, `slot`, `tooltip` gone). Its one job: on `on_load_save` it
+    reads every `heroes."<key>".ranged` and `global.parked` entry of the
+    sidecar (no `party_items` or hero-key check: saves made on 1.0.7 while
+    the mod was off carry stale fingerprints, and those are the saves that
+    need it), and the next `on_frame` creates each weapon (`Item_Create`,
+    count +0xd0, cooldown +0xe8) and adds it to the party inventory
+    (`Inventory::Add`, newly picked), checked by finding it in the
+    inventory list; toast + menu line + log per weapon ("<hero>'s slot II
+    weapon (<item>) is back in the party inventory"). `on_save` (only
+    after the game's save succeeded) removes exactly the returned entries
+    from the carried sidecar state (matched by value) and, once no weapon
+    is left, the shield notes, empty `parked` and `party_items`. Unreadable
+    entries and weapons the game refused stay untouched. Each load hands
+    every entry out once; turning the mod on mid-game or off resets it, so
+    it never touches a sidecar before it has seen a load. Known gap: if
+    the mod is turned off after returning a weapon and the game is saved
+    while it's off, the carried entry survives and the next load returns
+    the weapon again (README says to keep it on until saved). Patterns: 4
+    (`item_create`, `item_take` only to delete an item the inventory
+    refused, `inventory_add`, `party_inventory` new anchor in
+    Hero::Unequip 0x140180170); all resolve once on 1.0.7. Unit tests in
+    `state.rs` cover parsing, cleared-only-after-a-save, once per load,
+    refused and unreadable entries.
+  - In-game check (lead, 1.0.7): `qol_save_1.toml` (save 001) holds
+    `3:Ingwam` `item_sling` in slot II; no other sidecar holds one. Load
+    save 001: a toast "Ingwam's slot II weapon (sling) is back in the party
+    inventory", the sling in the inventory once, log line. Load it again
+    without saving: the sling again, once (save 001's game file never had
+    it). Then F5 or save to slot 1: the log says the entry is cleared and
+    `qol_save_1.toml` has no `[mods.weapon-swap...]` tables left; load
+    again: no toast, one sling. For a parked weapon, a missing hero and a
+    bad def, seed the quicksave's sidecar (append
+    `[mods.weapon-swap.global] parked = [{ def = "item_short_bow", hero =
+    "9:Gone" }]` and `[mods.weapon-swap.heroes."0:Nobody".ranged] def =
+    "item_does_not_exist"`): the bow comes back, the bad def gives a
+    "couldn't return" toast and stays in the sidecar after a save.
 - [x] `extra-skill-slots`: 3 extra slots (1–5), HUD layout data patch,
       right-click to assign, unbound keys, sidecar persistence.
   - Deviation: overlay HUD buttons instead of a layout data patch (§5).

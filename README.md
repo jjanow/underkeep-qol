@@ -22,14 +22,12 @@ tested on Windows and on Linux with Proton; `item-highlight` (new in 1.0.2;
 group colors, apple trees, campfires, torches and see-through items in
 1.0.19) only on Linux with Proton so far, as is `melee-accuracy` (new in 1.0.5; its
 formula choices, new in 1.0.6, haven't been tried in game yet) and
-`learned-recipes` (new in 1.0.7) and weapon-swap's game tooltip on slot II
-(new in 1.0.8) and extra-skill-slots' game tooltip (new in 1.0.10)
+`learned-recipes` (new in 1.0.7) and extra-skill-slots' game tooltip (new in 1.0.10)
 and `shop-sort` (new in 1.0.11) and `party-numbers`, `enemy-health` and
 `hidden-stats` (new in 1.0.13, tested on game 1.0.6) and `item-cooldowns`
 (new in 1.0.16);
 hidden-stats' Spell Mana Cost row (new in 1.0.17) and
-item-highlight's dug graves and floor braziers (new in 1.0.19) and
-weapon-swap's `messages` setting (new in 1.0.9) hasn't been tried in game
+item-highlight's dug graves and floor braziers (new in 1.0.19) haven't been tried in game
 yet, and the manager keeping other launch options when it sets ours (new in
 1.0.14) is unit-tested only. Steam Deck and macOS bottles are
 expected to work but haven't been tested; reports are welcome in the
@@ -41,7 +39,7 @@ expected to work but haven't been tested; reports are welcome in the
 |---|---|
 | `bloodmage-cost` | Choose how Blood Mages pay for spells: bones, or their own health. |
 | `inventory-sort` | Sort an inventory with one key press or button. |
-| `weapon-swap` | A second weapon slot on each hero's character sheet and a key to swap to it. |
+| `weapon-swap` | Retired (the game has weapon sets since 1.0.7): gives weapons left in its old second weapon slot back to the party inventory. |
 | `extra-skill-slots` | More active-skill slots per hero, so you stop swapping skills in and out. |
 | `skip-logos` | Go straight to the main menu: no studio and audio logos at startup. |
 | `borderless-compat` | Borderless fullscreen stays a real borderless window (fast Alt+Tab, HDR works) instead of taking over the screen. |
@@ -64,9 +62,9 @@ slot.
 
 ![The game's HUD with the mods' buttons](docs/screenshots/hud.png)
 
-| The second weapon slot (**II**) on the character sheet | The mod menu (F10) |
-|---|---|
-| ![Character sheet with the second weapon slot](docs/screenshots/second-weapon-slot.png) | ![The in-game mod menu](docs/screenshots/mod-menu.png) |
+The mod menu (F10):
+
+![The in-game mod menu](docs/screenshots/mod-menu.png)
 
 The manager: compatibility with your game build, and each mod's settings.
 
@@ -125,8 +123,9 @@ From the command line the same is `uk-qol install` (add
 before updating itself, the loader and the mod patterns (`uk-qol update`
 from a terminal).
 
-**Uninstalling**: move every weapon out of a second weapon slot into your
-inventory in game first (see [`weapon-swap`](#weapon-swap)), close the game,
+**Uninstalling**: if you used weapon-swap's second weapon slot before game
+1.0.7, load and save each save that had a weapon in it first, so the weapon is
+back in the game's save (see [`weapon-swap`](#weapon-swap)); close the game,
 then **Uninstall** in the manager (`uk-qol uninstall`). On Linux remove the
 launch option too. The files next to your saves are kept, so reinstalling
 later brings the mods' state back.
@@ -152,8 +151,6 @@ keeps your other launch options. Two limits when both are installed:
   definition that a mod here also changes in memory (the text that
   `learned-recipes` adds, or your own `uk_qol/patches`), the framework's
   version wins. `learned-recipes` then shows its lines in English.
-- Items added by the framework's mods have no picture in `weapon-swap`'s
-  second slot; the slot shows the item's name instead.
 
 This was checked by reading the framework's documentation and its DLL, not
 by playing with both installed. `uk-qol report` lists other loaders it finds
@@ -255,16 +252,14 @@ mod. The overlay edits the same file.
 ### 4. Save safety
 
 - The game's save files are never rewritten by a mod.
-- State a mod must keep (the weapon in a second weapon slot, extra skill slot
-  assignments, per-hero toggles) is written to a sidecar file next to the
+- State a mod must keep (extra skill slot assignments, per-hero toggles) is written to a sidecar file next to the
   save, keyed by hero, whenever the game saves (menu, quick save,
   autosave), and read when it loads. Deleting a save in game deletes its
   sidecar; a new game starts every mod empty.
-- Saves always load without the mods, with one exception the player must
-  know about: **an item in a second weapon slot exists only in the sidecar file.**
-  If the mods are removed, or the sidecar is lost (a deleted file, a
-  computer that plays the save without the mods and Steam Cloud), that
-  weapon is gone. See [`weapon-swap`](#weapon-swap).
+- Saves always load without the mods. One leftover from before game 1.0.7:
+  a weapon in weapon-swap's old second weapon slot exists only in the
+  sidecar file until the mod gives it back to the inventory and the game
+  is saved. See [`weapon-swap`](#weapon-swap).
 - The game keeps its saves in Steam Cloud storage (its log says "Save
   location: Steam cloud"); on disk they are `save_1`, `save_auto`, … in
   Steam's `userdata/<account>/2411200/remote/` folder, not in the game folder
@@ -286,8 +281,9 @@ file, nothing else to install, dark and light mode.
 
 - Finds Steam installs on its own (Steam libraries, Flatpak, Proton, Wine
   bottles), or lets you pick the folder.
-- **Install / Uninstall** buttons. Emptying second weapon slots before an
-  uninstall is up to the player (see [`weapon-swap`](#weapon-swap)). On Linux
+- **Install / Uninstall** buttons. Getting weapons back from weapon-swap's
+  old second slot before an uninstall is up to the player (see
+  [`weapon-swap`](#weapon-swap)). On Linux
   it shows the launch option to paste, with a copy button, and checks whether
   it's set in Steam.
 - A mod list with on/off switches and each mod's settings.
@@ -308,8 +304,7 @@ uk-qol status                  # installed version, game build, which mods work 
 uk-qol enable  <mod>           # same as toggling in the overlay
 uk-qol disable <mod>
 uk-qol config  <mod> <key> <value>
-uk-qol uninstall               # remove everything the installer added (warns
-                               # about weapons left in second slots first)
+uk-qol uninstall               # remove everything the installer added
 uk-qol report                  # bundle log, config and build info for a bug report
 uk-qol update                  # update the manager, loader and patterns from
                                # the latest release (asks first)
@@ -355,103 +350,34 @@ Sorts the open inventory (party stash or a hero's bag).
 
 ### `weapon-swap`
 
-Adds a **second weapon slot** to each hero's character sheet, left of the
-helmet slot. It holds one spare weapon of any kind: a bow, a sword, a
-two-handed weapon. A key swaps it with the equipped weapon in one action:
-sword ⇄ bow, sword and shield ⇄ two-hander, one melee weapon ⇄ another.
-Keys: **Shift+1..4** for heroes 1–4, plus one for the selected hero; all
-rebindable.
+**Retired.** Game 1.0.7 added its own weapon sets: every hero has a second
+weapon and off-hand set, swapped with a right-click on a weapon slot, the
+small switch buttons on the character sheet, **RT+X** on a gamepad, or the
+control **Swap Weapons (Hero)** (unbound on the keyboard by default; bind it
+in the game's controls). The game's sets cover shields and two-handed
+weapons, cost no turn, and are kept in the game's own save. So this mod's
+second weapon slot ("slot II"), its keys, HUD button and settings are gone.
 
-- Move a weapon into the slot like into any equipment slot (the game picks
-  items up with a click and drops them with the next). Requirements are
-  checked when it's swapped in, like a normal equip.
-- The weapon in the second slot gives no stats until it's swapped in.
-- There is no second shield slot: the shield only has to move for a
-  two-handed weapon, and the swap handles that (below).
-- **In combat, a swap costs the hero's turn** by default. Setting:
-  `swap_costs_turn = true | false`. Outside combat it's always free.
-- Messages pop up at the bottom of the screen (setting `messages`): `all`
-  (default), `problems` (only refusals and warnings, not the "swapped"
-  report of a swap that worked) or `none`. The mod's section of the
-  overlay menu always lists the last few.
-- The game's save format has no room for this slot, so the weapon in it is
-  stored in the save's sidecar file (see *Save safety*), not in the save.
+What it still does: before 1.0.7, a weapon in slot II was kept by the mod
+in the save's sidecar file, not in the game's save. So that no weapon is
+lost, the mod now gives them back:
 
-How it works now (1.0.1; tested in game 1.0.5 with a gamepad, mouse and
-keyboard):
+- When you load a save whose sidecar holds a weapon in slot II, the weapon
+  goes into the party inventory, with a message naming the weapon and the
+  hero (also in the mod's section of the overlay menu and in the log).
+- **Save the game afterwards.** The sidecar entry is cleared only when the
+  game saves with the weapon in the inventory. If you quit without saving,
+  the next load gives it back again; a weapon is never added twice to the
+  same game.
+- If the game doesn't take a weapon, it stays in the sidecar and the message
+  says so.
 
-- On the character sheet the slot sits left of the helmet slot, drawn like
-  the game's empty weapon slot (its stone, highlights and sword icon, read
-  from your game files) with a Roman numeral **II** in the corner (setting
-  `sheet_slot`). Click it with a weapon on the cursor (picked up from the
-  inventory or a hand) to put it in, or hold the button on a weapon and
-  let go over the slot; a weapon already there goes to the inventory. Click
-  the filled slot to pick its weapon up, then click the inventory panel
-  (moves it there) or the weapon slot (swaps); a click anywhere else puts
-  it back. A right click moves it straight to the inventory. The slot shows
-  the stored weapon's own icon (read from your game files; its initials if
-  the icon can't be read) and is framed green, or
-  veiled red, while an item that fits or doesn't is on the cursor. The
-  game's cursor and the item it carries draw over the mod's widgets, as
-  over the game's own.
-- Hovering a filled slot II shows the game's own tooltip for that weapon,
-  as an inventory weapon gets on the sheet: its stats with the arrows
-  comparing it to the weapon in hand, requirements in red if the hero
-  falls short, and the weapon in hand in the **Equipped** panel beside it.
-  Two lines at the bottom are the slot's (click to pick it up and swap,
-  right-click to move it to the inventory, and the reminder below). How: the stored weapon isn't a game
-  item, so the mod has the game build a temporary copy, write its tooltip
-  text, and take the copy away again at once; the text is shown through
-  the game's own tooltip, in the same place and with the same delay. If
-  that part can't be set up (a pattern not found), the slot shows a plain
-  text tooltip instead.
-- With a gamepad (no mouse cursor) the same is in the mod's section of the
-  overlay menu: per hero, **Put the weapon in hand in the slot**, **Put
-  *item* in the slot** (for each weapon in the inventory), **Swap now** and
-  **Move to inventory**. The slot can always be emptied back into the
-  inventory there. A hero with a filled slot also gets a small button on
-  their weapon hand slot on the HUD, showing the stored weapon's initials;
-  clicking it swaps (setting `hud_button`).
-- A swap is symmetric: after sword ⇄ bow the slot holds the sword, and the
-  next swap brings it back. Only weapons go in, never items that stack.
-- A weapon with an ability (e.g. a staff) keeps counting its cooldown down
-  while it's in the slot, as it would in the inventory: one per turn and
-  one per rest step.
-- When heroes switch places in the party, each hero's second slot goes
-  with them.
-- Quest weapons (J'Axe, the Soulforge Axe) go in like any other. The game's
-  quest scripts look for them in the party's inventory and equipment
-  (`party_has_item`, `remove_party_item`), where the slot isn't, so when a
-  script asks for a weapon that is in a second slot, the mod first moves it
-  to the inventory and says so. The quest then sees it as without the mod.
-- The swap goes through the game's own equip function, as when equipping
-  from the inventory: class checks, the item's equip scripts, stats and HUD
-  update like a manual equip. A weapon the hero can't use stays where it
-  was, with nothing lost.
-- A two-handed weapon pushes the shield into the inventory, as a manual
-  equip does. Swapping back to a one-handed weapon puts that shield back on
-  if it is still in the inventory. Between two one-handed weapons the
-  shield stays on.
-- In combat (the game's own "battle" check) a swap needs the hero to be able
-  to act and the monsters not to be moving, then ends that hero's turn
-  (`swap_costs_turn`) through the turn queue's "hero is done" action: the
-  hero is greyed out, the next hero is selected, and the monsters act when
-  everyone is done. During the monsters' turn a swap is refused. With
-  `swap_costs_turn = false` the swap is free.
-- If a save's sidecar doesn't match the save (e.g. it was saved while the
-  mod was off), its weapons aren't put back in the slots; the menu lists
-  them with a **Move to inventory** button, warning that they may already
-  be in the party.
-
-**What players are told** (here; slot II's tooltip has a one-line
-reminder at the bottom):
-
-```
-A weapon in a second weapon slot is kept by the mod, not by the game.
-If you remove the mod, reinstall the game, play the save on another computer,
-or the mod's file next to your save is lost, that weapon is gone for good.
-Before uninstalling, move every second-slot weapon back to your inventory.
-```
+Once you have loaded and saved each save that had a weapon in slot II, you
+can turn the mod off or uninstall it. Leaving it on does no harm: with
+nothing to give back, it does nothing. Keep it on until then: while it's
+off, a save's slot II weapons stay in its sidecar, and saving with the mod
+off right after it gave a weapon back can give that weapon back a second
+time on the next load.
 
 ### `extra-skill-slots`
 
@@ -774,11 +700,9 @@ tooltip only shows the full cooldown; to see how much is left you had to
 equip the item. This mod adds a line at the bottom of the tooltip:
 
 - **Cooldown left: 37** while the ability is recharging (the number of
-  turns left), wherever the item is shown, including a weapon in
-  weapon-swap's second slot.
+  turns left), wherever the item is shown.
 - **Cooldown left: Ready** when it can be used again, for items in your
-  inventory or equipped by a hero (not for shop or chest items, and not
-  for a weapon in the second slot).
+  inventory or equipped by a hero (not for shop or chest items).
 - Setting **Show Ready**, on by default; off, the line appears only while
   the ability is recharging.
 - In the game's language (Czech, German, Spanish, French, Polish and
