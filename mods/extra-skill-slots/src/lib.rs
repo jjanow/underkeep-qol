@@ -1,7 +1,7 @@
 //! `extra-skill-slots`: more active-skill slots per hero (README, "Mod
 //! designs").
 //!
-//! The game gives each hero one selected skill, a pair at Hero+0x278 (see
+//! The game gives each hero one selected skill, a pair at Hero+0x288 (see
 //! [`game`]). Using it queues a round action ("hero N uses their skill");
 //! when that action runs, `_DoRoundAction` checks the pair with CanCastSkill
 //! and casts it through `UseSelectedSkill`. Both read the pair only then.
@@ -9,11 +9,11 @@
 //! An extra slot holds another skill. Its key queues the same action the HUD
 //! skill button queues, for the selected hero, and remembers the action's
 //! sequence number. The `_DoRoundAction` detour recognises that action on
-//! its first run, puts the slot's pair into Hero+0x278 for exactly that call
+//! its first run, puts the slot's pair into Hero+0x288 for exactly that call
 //! and puts the original pair back right after. Every check, cost, cooldown
 //! and message is the game's own. A skill that needs a target (an ally)
 //! enters target selection instead, and the cast after the pick reads the
-//! pair again (Hero::CastSkill reads Hero+0x278 itself), so then the swap is
+//! pair again (Hero::CastSkill reads Hero+0x288 itself), so then the swap is
 //! kept until target selection is over (picked or cancelled). Saves happen
 //! outside both windows, so they never see the swap.
 //!
@@ -80,12 +80,12 @@ struct Shared {
 }
 
 /// A skill that needs a target (an ally) enters target selection instead of
-/// casting, and the cast that follows the pick reads Hero+0x278 again. So
+/// casting, and the cast that follows the pick reads Hero+0x288 again. So
 /// for such a skill the slot's pair stays in place until target selection
 /// has been over for a moment, then the original goes back.
 #[derive(Debug, Clone, Copy)]
 struct Targeting {
-    /// Hero+0x278.
+    /// Hero+0x288.
     field: usize,
     orig: u64,
     swapped: u64,
@@ -125,7 +125,7 @@ extern "win64" fn on_round_action(tm: usize, act: usize, dt: f32) {
     // SAFETY: `act` is the game's action being run.
     match guard::call(ID, || unsafe { take_swap(act) }).flatten() {
         Some((field, pair)) => {
-            // SAFETY: `field` is Hero+0x278 of a party hero (static memory).
+            // SAFETY: `field` is Hero+0x288 of a party hero (static memory).
             unsafe {
                 let old = game::rd::<u64>(field);
                 game::wr::<u64>(field, pair);
@@ -179,7 +179,7 @@ fn settle_targeting(now: bool) {
         }
     }
     sh.targeting = None;
-    // SAFETY: Hero+0x278 of a party hero (static memory).
+    // SAFETY: Hero+0x288 of a party hero (static memory).
     unsafe {
         if game::rd::<u64>(t.field) == t.swapped {
             game::wr::<u64>(t.field, t.orig);
@@ -972,7 +972,7 @@ mod tests {
     }
 
     /// Resolves every pattern against the game's exe when it's installed
-    /// (skipped otherwise) and checks the tooltip addresses found in 1.0.6.
+    /// (skipped otherwise) and checks the tooltip addresses found in 1.0.7.
     #[test]
     fn patterns_resolve_on_installed_game() {
         use uk_qol_runtime::host::resolve_pattern;
@@ -990,16 +990,16 @@ mod tests {
         let build = uk_qol_runtime::build::detect_from_file(&exe)
             .unwrap()
             .sha256_hex();
-        if build != "556f696519db3a948f1ef1f37e4fdc23293c330d00d93399380dd2c3606055ba" {
+        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
             return; // another game version
         }
         let expected: BTreeMap<&str, u32> = [
-            ("hud_skill_slot", 0x21de30),
-            ("tooltip_show", 0x167320),
-            ("skill_tooltip", 0x246670),
-            ("g_skill_tooltip_width", 0x43ce9c),
-            ("string_concat", 0x27de0),
-            ("string_free", 0x3000),
+            ("hud_skill_slot", 0x21eae0),
+            ("tooltip_show", 0x168720),
+            ("skill_tooltip", 0x247300),
+            ("g_skill_tooltip_width", 0x43ef7c),
+            ("string_concat", 0x28770),
+            ("string_free", 0x3010),
         ]
         .into_iter()
         .collect();

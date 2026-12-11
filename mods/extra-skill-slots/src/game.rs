@@ -1,18 +1,23 @@
-//! The game structures this mod reads and the functions it calls (1.0.5;
+//! The game structures this mod reads and the functions it calls (1.0.7;
 //! see `patterns.toml` for how each was found).
 //!
-//! - Hero (0x2b8 bytes, 4 in the party array): +0x00 valid (byte), +0x08
-//!   hero_id (int), +0x10 name (String), +0x210 equipment `Item*[11]`,
-//!   +0x268 skill count, +0x270 skill states (0x18 bytes each: +0x00
-//!   `SkillDef*`, +0x0c level, +0x10 cooldown left), +0x278 the selected skill: a pair of ints,
-//!   (skill state index, equipment slot of an item skill or -1). An item
-//!   skill's pair is (-1, slot).
-//! - SkillDef: +0x00 name (String, e.g. "skill_fireball"), +0x5a4 passive.
+//! - Hero (0x2d0 bytes, 4 in the party array): +0x00 valid (byte), +0x08
+//!   hero_id (int), +0x10 name (String), +0x210 equipment `Item*[13]` (the
+//!   11 worn slots, then the stowed weapon set, 1.0.7), +0x278 skill count,
+//!   +0x280 skill states (0x18 bytes each: +0x00 `SkillDef*`, +0x0c level,
+//!   +0x10 cooldown left), +0x288 the selected skill: a pair of ints, (skill
+//!   state index, equipment slot of an item skill or -1). An item skill's
+//!   pair is (-1, slot). 1.0.7 moved the skill fields by +0x10 (two more
+//!   equipment pointers); 1.0.6 had them at +0x268/+0x270/+0x278.
+//! - SkillDef: +0x00 name (String, e.g. "skill_fireball"), +0x5b4 passive.
 //! - Item: +0xd8 its skill state (laid out like a hero's, so its cooldown is
-//!   at +0xe8), +0x578 its skill (an embedded SkillDef), +0x598 non-zero if
+//!   at +0xe8), +0x580 its skill (an embedded SkillDef), +0x5a0 non-zero if
 //!   the item has a skill.
-//! - Hero::CanCastSkill (0x140180ed0 in 1.0.5) refuses a skill whose state's
+//! - Hero::CanCastSkill (0x140182300 in 1.0.7) refuses a skill whose state's
 //!   cooldown is above 0 ("Cooldown not finished yet!").
+//! - The game's skill picker (0x140246520) offers learned active class
+//!   skills and the skills of items in equipment slots 0..10 only (not the
+//!   stowed weapon set).
 //! - RoundAction (0xe8 bytes, queued on the TurnManager): +0x00 type (4 =
 //!   hero acts), +0x08 hero index (-1 = the selected one), +0x0c 1 = use the
 //!   selected skill (0 = attack), +0xd0 step (0 until it first runs), +0xdc
@@ -21,7 +26,7 @@
 
 use std::ffi::c_void;
 
-pub const HERO_SIZE: usize = 0x2b8;
+pub const HERO_SIZE: usize = 0x2d0;
 pub const HEROES: usize = 4;
 const EQUIP_SLOTS: i32 = 11;
 const MAX_SKILLS: i32 = 256;
@@ -29,16 +34,16 @@ const MAX_SKILLS: i32 = 256;
 pub const H_VALID: usize = 0x00;
 pub const H_NAME: usize = 0x10;
 pub const H_EQUIP: usize = 0x210;
-pub const H_SKILL_COUNT: usize = 0x268;
-pub const H_SKILLS: usize = 0x270;
-pub const H_SELECTED_SKILL: usize = 0x278;
+pub const H_SKILL_COUNT: usize = 0x278;
+pub const H_SKILLS: usize = 0x280;
+pub const H_SELECTED_SKILL: usize = 0x288;
 const SKILL_STATE_SIZE: usize = 0x18;
 const SS_LEVEL: usize = 0x0c;
 const SS_COOLDOWN: usize = 0x10;
 const ITEM_SKILL_STATE: usize = 0xd8;
-const DEF_PASSIVE: usize = 0x5a4;
-const ITEM_SKILL: usize = 0x578;
-const ITEM_HAS_SKILL: usize = 0x598;
+const DEF_PASSIVE: usize = 0x5b4;
+const ITEM_SKILL: usize = 0x580;
+const ITEM_HAS_SKILL: usize = 0x5a0;
 
 /// TurnManager: +0x104 the last action sequence number handed out.
 const TM_SEQ: usize = 0x104;
@@ -52,7 +57,7 @@ pub const ACT_HERO_ACTS: i32 = 4;
 /// What the game's own controls pass to the queue gate for hero actions.
 const GATE_HERO_ACTION: i32 = 2;
 
-/// A selected-skill pair as stored at Hero+0x278.
+/// A selected-skill pair as stored at Hero+0x288.
 pub fn pair(index: i32, equip_slot: i32) -> u64 {
     (index as u32 as u64) | ((equip_slot as u32 as u64) << 32)
 }
