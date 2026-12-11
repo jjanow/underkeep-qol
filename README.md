@@ -316,6 +316,8 @@ uk-qol reset-safe-mode         # turn the mods back on after safe mode
 
 Install discovery and the DfT file parser are shared with
 [Underkeeper](https://github.com/jjanow/underkeeper), the save editor.
+Sister project: [underkeep-map-editor](https://github.com/jjanow/underkeep-map-editor), a map editor for
+your own dungeons (early groundwork; custom levels will load through this runtime).
 
 ## Mod designs
 

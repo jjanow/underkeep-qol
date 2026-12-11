@@ -291,3 +291,94 @@ off by default; QoL ones on by default, as usual).
       Blood Mage's HP bar (where others have mana/stamina). Bones = Item type 16, count +0xd0 (bloodmage-cost
       already scans them); fits next to the `bloodmage-cost` badge or `party-numbers`. The author also asked
       the developers (2026-11-19) whether it's possible.
+
+## 10. Players' feature requests ("Over a Month in Underkeep!", 2026-12-11)
+
+Source: the developers' announcement "Over a Month in Underkeep!" (Rake in Grass, 2026-12-11, with patch 1.0.7),
+which asked players for "ONE feature you'd love to see added"; its comments, pages 1-2 (22 comments):
+<https://steamcommunity.com/app/2411200/eventcomments/564801682560730862>. The announcement also says the
+developers will look at skill balance and equipment requirements next, then port the game to other platforms, and
+that mods are a good way to get changes that don't fit their vision.
+
+User (2026-12-11): every suggestion goes in the backlog; we sort out which are solid improvements together. Nothing
+below is decided yet. Each is tagged **moddable**, **done** (an existing mod covers it) or **content** (new
+maps and story: out of reach for this project, listed so nothing is lost; maps go to the sister project
+`underkeep-map-editor`). Equipment, races and classes were first filed as content and moved to moddable on
+2026-12-11 (user): they are defs plus pictures plus, for classes, code, and the save question below decides them.
+
+Moddable:
+
+- [ ] **Saves and new defs (research first; decides `new-equipment`, `new-races`, `new-classes`).** Mods
+      never alter saves, but the game itself writes a new item in a bag, or a hero of a new race or class, into
+      the save. Find out: how a save refers to items, races, classes and skills (def name like
+      `item_battle_axe`, or an index into a def list, where an added record could shift others); what the game
+      does on load with a reference it can't resolve (crash, skip, default); whether the save copies item stats
+      or rereads the def. Then design the fallback for a save made with the mod and loaded without it (e.g. map
+      an unknown item to its `parent` def on load, or refuse cleanly with a message). Saves are DfT like the defs
+      (`save_1`, `save_auto` reach DefTable_Parse, §3), so the `dft` crate can read them. Also check how levels
+      refer to entities (`last_static_entity_id`; the save likely records opened chests and dead enemies by
+      entity id), which matters for the map editor too.
+- [ ] `new-equipment` (CatPrince: "more equipment, as much variety as possible"): new items as data patches. An
+      item def inherits from a `parent` and names its picture in `icon` (done.md, `weapon-swap` icons), so a
+      new item can be a copy of an existing one with its own name, stats, requirements and an existing icon.
+      Effects the game already has (element damage, stat bonuses, procs) are fields; a new kind of effect needs
+      code. Where they appear: shop stock, loot tables, or placed in levels. Text through `text_*_en` patches.
+      Original icons possible later (no game art in the repo). Blocked by the save research above.
+- [ ] `new-races` (CatPrince, Romegotti): a race as data: stat ranges, traits, portrait set. New combinations of
+      existing traits are a data patch; new portraits share the problem of `custom-portraits` (original art or
+      runtime recolors). Pairs with `stat-allocation` (per-race min/max) and `race-traits`. Blocked by the save
+      research above.
+- [ ] `new-classes` (CatPrince, e.g. a warrior-mage who enchants a sword with fire or lightning): the hardest:
+      a skill tree, skill defs, class screen layout, text and skill behaviour. Skills built from existing
+      effects may be data; new behaviour needs combat hooks. Several mods' worth of RE; maybe start with one
+      new skill for an existing class. Blocked by the save research above.
+- [ ] `stat-allocation` (character creation; the most asked-for: Burnsie, seconded by TZODnmr2K5 and CatPrince):
+      replace the stat reroll with point allocation. Burnsie: the reroll cycles through 25 points for some races
+      and 24 for others; make it 25 for all, with racial minimums and maximums, and let players spend them.
+      CatPrince adds bonuses, penalties or limits by race and class. Settings: total points (25), per-race
+      min/max (defaults from the game's roll ranges), maybe "keep the reroll button too". RE: the creation
+      screen's roll function and the race stat ranges; how 1.0.6's respec (Patch 1.0.6 "Character Respec Is
+      Here!") treats base stats; the screen needs +/- controls (overlay, or reuse the game's widgets).
+- [ ] `skill-cycle` (Aldin): right-click a hero's skill slot to cycle through their learned active skills, in
+      the spirit of 1.0.7's right-click weapon swap. Check against `extra-skill-slots`, whose right-click on its
+      own slots opens the skill panel: same gesture, different slot, so no clash, but the two should feel
+      consistent. Gamepad: maybe a modifier binding.
+- [ ] `inventory-sort` pinned items (Skinner): sort "manually or automatically", with bones first so their
+      count shows at a glance, and the Mortar & Pestle near the front. Extension of the existing mod: a setting
+      listing item types or names to put first (default: none, or bones + Mortar & Pestle). Ties in with §9
+      `bone-count` (bones in the HUD), which answers the same wish.
+- [ ] `race-traits` (Pysassin): race choice feels meaningless (Slug's fire weakness never mattered, Raven traits
+      never felt like anything). A balance mod (off by default) that scales racial traits up; settings per race.
+      RE: where race traits live (race defs, data patch first). Ties in with CatPrince's request for bigger
+      race and class differences.
+- [ ] `post-game` (lilBugger): keep exploring after the ending, e.g. to hunt missed enemies for the level-15
+      achievement, without a new run or an old save. RE: what the ending does (credits, back to the menu, the
+      save it writes) and whether the party can be put back in the dungeon afterwards. Probably hard; check
+      feasibility before deciding.
+- [ ] `ranger-hunting` (Xenos): Rangers can get food from hunting when broke, for class identity. Possible
+      shape: Ranger kills of beasts drop meat (loot-table data patch or a kill hook), or a Ranger skill that
+      makes food. A pet (Xenos's alternative) is content.
+- [ ] `custom-portraits` (CatPrince; Romegotti asks for a race "not disgusting to look at"): more character
+      portraits, or a portrait editor. Moddable part: load extra portrait images from a folder next to the mod
+      and offer them at creation (and maybe on an existing hero). RE: how portraits are stored per hero (index
+      into a list, or a texture name) and whether the save can hold a non-vanilla one; mods never alter saves,
+      so a custom portrait must fall back cleanly when the mod is off. No game art in the repo.
+- [ ] `tavern-crow` (GeusedBetel): an option to kill the crow in the tavern. Low value, likely a joke; RE only
+      if it turns out cheap (is the crow an NPC or a decoration?).
+
+Done already:
+
+- [x] Inventory sort button (Ahmintar; Skinner): `inventory-sort` has a hotkey (Z) and a Sort button.
+- [x] More skills on the HUD without opening the skill list (Naiko, "like the mod that adds them"; Ivo: more
+      quick-use ability slots): `extra-skill-slots`.
+
+Content (not moddable here; listed for completeness):
+
+- More content, endgame, DLC or a sequel (Ghrym Silver-Hammer, MOX, snot91, Ivo: five more levels, two dungeons,
+  enemies, items and quests).
+- A separate side story that doesn't touch the main game (treefrog, seconded by TZODnmr2K5).
+- A map editor (Ahura, Ivo, Sneed) and official mod support (Shoikan, Sneed): started as the sister project
+  `underkeep-map-editor` (<https://github.com/jjanow/underkeep-map-editor>, 2026-12-11). Levels are DfT files
+  (`base/level_<Name>.level.rfile`, 41 in 1.0.7) that the `dft` crate parses and writes back byte-identical;
+  user-made levels would load through this runtime's data-patch hook. Its plan lives in that repo.
+- No suggestion (thanks only): Canadian Bacon.
