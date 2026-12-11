@@ -30,7 +30,8 @@ released: four are Proton-tested, `melee-accuracy` formulas still needs its Prot
 
 1. §9 balance mods from a Steam post (backlog.md §9; user 2026-12-11: one mod per change, off by default, build
    now; ranged gets real numbers plus a flexible `ranged-balance` mod; Feel the Flow option after RE; plus the
-   author's earlier post: DEX crit, Ranger and Blood Mage skills, bone count in the HUD, no forced starting skill).
+   author's earlier post: DEX crit, Ranger and Blood Mage skills, bone count in the HUD, no forced starting skill;
+   written for game 1.0.5, so check each against 1.0.7 first).
 2. Game 1.0.7 in-game checks not done yet (Proton): a Blood Mage cast, an item on cooldown, `learned-recipes`,
    `shop-sort`, a melee attack by heroes 2-4 (`grep -n '\[ \] In game 1.0.7' docs/plan/*.md`).
 3. `melee-accuracy` formulas: Proton check of `ranged_mirror` and a broken custom formula; Windows.
