@@ -1,16 +1,37 @@
-//! The mod's own state, independent of the game: what each hero's second
-//! weapon slot holds, and how it goes into and comes out of a save's sidecar.
+//! The return of slot II weapons, independent of the game: which weapons a
+//! save's sidecar still holds, which of them went back into the party
+//! inventory since the save was loaded, and how the sidecar is cleaned up
+//! once a save holds them.
 //!
-//! A weapon in the slot is kept serialized (def name, count, cooldown: all
-//! that the game itself saves of an item, see `Item::SaveState`); the game
-//! object is created only when it is swapped in or moved to the inventory.
-
-use std::collections::BTreeMap;
+//! The sidecar entries this reads are the ones the mod wrote before game
+//! 1.0.7 (`heroes."<hero key>".ranged`, `global.parked`, `global.party_items`):
+//!
+//! ```toml
+//! [mods.weapon-swap.global]
+//! party_items = "ca6406ee1637c0a1"
+//! parked = [{ def = "item_bow", count = 1, cooldown = 0, hero = "1:Bo" }]
+//!
+//! [mods.weapon-swap.heroes."3:Ingwam".ranged]
+//! def = "item_sling"
+//! count = 1
+//! cooldown = 0
+//! ```
+//!
+//! Rules (never lose a weapon, never add one twice):
+//! - Every readable entry is returned, whatever the party looks like now
+//!   (a hero who left, a sidecar out of step with its save: saves made on
+//!   1.0.7 while the mod was off carry the old entries unchanged).
+//! - A weapon is returned at most once per load of a save
+//!   ([`Migration::loaded`] starts a new round; [`Migration::take_pending`]
+//!   hands each entry out once).
+//! - An entry leaves the sidecar only when the game writes a save after the
+//!   weapon went into the inventory ([`Migration::on_save`]): that save holds
+//!   the weapon. Quitting without saving keeps the entry, and the next load
+//!   returns it again (into a game that doesn't have it).
+//! - Entries that can't be read, and weapons the game didn't take, stay in
+//!   the sidecar untouched.
 
 use uk_qol_runtime::host::ModSaveState;
-
-/// Heroes in the party.
-pub const HEROES: usize = 4;
 
 /// An item as the game saves it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,14 +42,6 @@ pub struct StoredItem {
 }
 
 impl StoredItem {
-    fn to_toml(&self) -> toml::Value {
-        let mut t = toml::Table::new();
-        t.insert("def".into(), self.def.clone().into());
-        t.insert("count".into(), i64::from(self.count).into());
-        t.insert("cooldown".into(), i64::from(self.cooldown).into());
-        toml::Value::Table(t)
-    }
-
     fn from_toml(v: &toml::Value) -> Result<StoredItem, String> {
         let t = v.as_table().ok_or("not a table")?;
         let def = t
@@ -63,306 +76,213 @@ pub fn valid_def(s: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
-/// One hero's part of the mod's state.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct HeroSlot {
-    /// The weapon in the second slot (after a swap: the one swapped out).
-    pub stored: Option<StoredItem>,
-    /// The def of the shield a two-handed weapon pushed into the inventory
-    /// on the last swap; put back on when a one-handed weapon comes back.
-    pub shield: Option<String>,
-}
-
-impl HeroSlot {
-    pub fn is_empty(&self) -> bool {
-        self.stored.is_none() && self.shield.is_none()
-    }
-}
-
-/// Stored weapons whose hero isn't in the party (by key), or that came
-/// from a sidecar that doesn't match its save. Never dropped silently: the
-/// menu offers to move them to the inventory.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Parked {
-    pub key: String,
-    pub item: StoredItem,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct State {
-    pub heroes: [HeroSlot; HEROES],
-    pub parked: Vec<Parked>,
-}
-
-/// Sidecar keys. `ranged` is the second slot's (named when it took only
-/// ranged weapons; kept so existing sidecars still load).
+/// Sidecar keys of the retired slot (`ranged`: named when the slot took only
+/// ranged weapons).
 const RANGED: &str = "ranged";
 const SHIELD: &str = "shield";
 const PARTY_ITEMS: &str = "party_items";
 const PARKED: &str = "parked";
 
-/// What [`State::from_save`] found.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Loaded {
-    /// The sidecar matches the save (or holds nothing).
-    Ok(State),
-    /// The sidecar's record of the party's items differs from the party
-    /// just loaded: it was written for another state of this save (e.g. the
-    /// game was saved while the mod was off). Restoring it could duplicate
-    /// or lose a weapon, so its weapons are parked for the player to
-    /// decide.
-    Mismatch(State),
+/// Where in the sidecar a weapon is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Source {
+    /// `heroes."<key>".ranged`.
+    Hero(String),
+    /// An entry of `global.parked`, with its `hero` field.
+    Parked(String),
 }
 
-impl State {
-    pub fn is_empty(&self) -> bool {
-        self.heroes.iter().all(HeroSlot::is_empty) && self.parked.is_empty()
-    }
+/// A weapon the sidecar holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub source: Source,
+    pub item: StoredItem,
+}
 
-    /// Writes the state for a save. `keys[i]` is the key of party hero `i`
-    /// (`None` if the slot has no hero); `party_items` the fingerprint of
-    /// the party's items at save time ([`fingerprint`]).
-    pub fn to_save(&self, keys: &[Option<String>; HEROES], party_items: &str) -> ModSaveState {
-        let mut out = ModSaveState::default();
-        let mut parked = self.parked.clone();
-        for (i, h) in self.heroes.iter().enumerate() {
-            if h.is_empty() {
-                continue;
-            }
-            let Some(key) = &keys[i] else {
-                // No hero there any more: keep the weapon, parked.
-                if let Some(item) = &h.stored {
-                    parked.push(Parked {
-                        key: format!("slot {}", i + 1),
-                        item: item.clone(),
-                    });
-                }
-                continue;
-            };
-            let mut t = toml::Table::new();
-            if let Some(s) = &h.stored {
-                t.insert(RANGED.into(), s.to_toml());
-            }
-            if let Some(s) = &h.shield {
-                t.insert(SHIELD.into(), s.clone().into());
-            }
-            out.heroes.insert(key.clone(), t);
-        }
-        if !parked.is_empty() {
-            let list = parked
-                .iter()
-                .map(|p| {
-                    let mut t = p.item.to_toml();
-                    if let toml::Value::Table(t) = &mut t {
-                        t.insert("hero".into(), p.key.clone().into());
-                    }
-                    t
-                })
-                .collect();
-            out.global.insert(PARKED.into(), toml::Value::Array(list));
-        }
-        if !self.is_empty() {
-            out.global
-                .insert(PARTY_ITEMS.into(), party_items.to_owned().into());
-        }
-        out
-    }
-
-    /// Reads the state of a save just loaded. `keys` and `party_items` as
-    /// for [`State::to_save`], for the party as it is now. Entries that
-    /// can't be read are logged through `warn` and skipped.
-    pub fn from_save(
-        st: &ModSaveState,
-        keys: &[Option<String>; HEROES],
-        party_items: &str,
-        warn: &mut dyn FnMut(String),
-    ) -> Loaded {
-        let mut s = State::default();
-        let mut by_key: BTreeMap<&str, usize> = BTreeMap::new();
-        for (i, k) in keys.iter().enumerate() {
-            if let Some(k) = k {
-                by_key.insert(k, i);
-            }
-        }
-        for (key, t) in &st.heroes {
-            let stored = match t.get(RANGED).map(StoredItem::from_toml) {
-                None => None,
-                Some(Ok(v)) => Some(v),
-                Some(Err(e)) => {
-                    warn(format!(
-                        "hero {key}: second weapon slot unreadable ({e}); ignored"
-                    ));
-                    None
-                }
-            };
-            let shield = t
-                .get(SHIELD)
-                .and_then(toml::Value::as_str)
-                .filter(|s| valid_def(s))
-                .map(str::to_owned);
-            match by_key.get(key.as_str()) {
-                Some(&i) => s.heroes[i] = HeroSlot { stored, shield },
-                None => {
-                    if let Some(item) = stored {
-                        warn(format!(
-                            "hero {key} isn't in the party; their second-slot weapon is parked"
-                        ));
-                        s.parked.push(Parked {
-                            key: key.clone(),
-                            item,
-                        });
-                    }
-                }
-            }
-        }
-        if let Some(list) = st.global.get(PARKED).and_then(toml::Value::as_array) {
-            for v in list {
-                match StoredItem::from_toml(v) {
-                    Ok(item) => {
-                        let key = v
-                            .get("hero")
-                            .and_then(toml::Value::as_str)
-                            .unwrap_or("?")
-                            .to_owned();
-                        s.parked.push(Parked { key, item });
-                    }
-                    Err(e) => warn(format!("parked weapon unreadable ({e}); ignored")),
-                }
-            }
-        }
-        if s.is_empty() {
-            return Loaded::Ok(State::default());
-        }
-        let recorded = st.global.get(PARTY_ITEMS).and_then(toml::Value::as_str);
-        if recorded == Some(party_items) {
-            Loaded::Ok(s)
-        } else {
-            Loaded::Mismatch(s.into_parked(keys))
-        }
-    }
-
-    /// Moves every stored weapon to the parked list (keyed by the hero it
-    /// belonged to, `keys` as for [`State::to_save`]). Shields are only a
-    /// convenience and are dropped.
-    pub fn into_parked(self, keys: &[Option<String>; HEROES]) -> State {
-        let mut p = State {
-            parked: self.parked,
-            ..State::default()
+impl Entry {
+    /// The hero's name for messages: the key is `"<hero_id>:<name>"`.
+    pub fn hero_name(&self) -> &str {
+        let key = match &self.source {
+            Source::Hero(k) | Source::Parked(k) => k.as_str(),
         };
-        for (i, h) in self.heroes.into_iter().enumerate() {
-            if let Some(item) = h.stored {
-                let key = keys[i].clone().unwrap_or_else(|| format!("slot {}", i + 1));
-                p.parked.push(Parked { key, item });
+        key.split_once(':').map_or(key, |(_, n)| n)
+    }
+}
+
+/// Reads every weapon the mod's sidecar state holds. Entries that can't be
+/// read are reported through `warn` and left out (and so stay in the
+/// sidecar).
+pub fn entries(st: &ModSaveState, warn: &mut dyn FnMut(String)) -> Vec<Entry> {
+    let mut out = Vec::new();
+    for (key, t) in &st.heroes {
+        if let Some(v) = t.get(RANGED) {
+            match StoredItem::from_toml(v) {
+                Ok(item) => out.push(Entry {
+                    source: Source::Hero(key.clone()),
+                    item,
+                }),
+                Err(e) => warn(format!(
+                    "hero {key}: slot II entry unreadable ({e}); left in the sidecar"
+                )),
             }
         }
-        p
     }
-}
-
-/// Where each hero went if the party was only reordered (heroes switched
-/// places): `from[i]` is the old position of the hero now at `i`. `None`
-/// if nothing moved, or if the party changed in another way (a hero left
-/// or joined, another save, the main menu): then nothing is moved.
-pub fn reordered(
-    old: &[Option<String>; HEROES],
-    new: &[Option<String>; HEROES],
-) -> Option<[usize; HEROES]> {
-    if old == new || new.iter().all(Option::is_none) {
-        return None;
-    }
-    let mut from = [usize::MAX; HEROES];
-    let mut used = [false; HEROES];
-    // Heroes first (each key once in both lists), then empty places.
-    for want_some in [true, false] {
-        for (i, k) in new.iter().enumerate() {
-            if k.is_some() != want_some {
-                continue;
+    if let Some(v) = st.global.get(PARKED) {
+        match v.as_array() {
+            Some(list) => {
+                for v in list {
+                    match StoredItem::from_toml(v) {
+                        Ok(item) => out.push(Entry {
+                            source: Source::Parked(parked_hero(v)),
+                            item,
+                        }),
+                        Err(e) => warn(format!(
+                            "parked weapon unreadable ({e}); left in the sidecar"
+                        )),
+                    }
+                }
             }
-            let j = (0..HEROES).find(|&j| !used[j] && old[j] == *k)?;
-            used[j] = true;
-            from[i] = j;
+            None => warn("`parked` isn't a list; left in the sidecar".into()),
         }
     }
-    Some(from)
-}
-
-/// [`reordered`] by hero key, or failing that by name alone (in case the
-/// game keeps `hero_id`, the creation place, with the place rather than the
-/// hero when heroes switch places).
-pub fn reordered_heroes(
-    old: &[Option<String>; HEROES],
-    new: &[Option<String>; HEROES],
-) -> Option<[usize; HEROES]> {
-    let names = |k: &[Option<String>; HEROES]| -> [Option<String>; HEROES] {
-        k.clone()
-            .map(|k| k.map(|k| k.split_once(':').map_or(k.clone(), |(_, n)| n.to_owned())))
-    };
-    reordered(old, new).or_else(|| reordered(&names(old), &names(new)))
-}
-
-impl State {
-    /// Follows a reorder of the party ([`reordered`]).
-    pub fn reorder(&mut self, from: &[usize; HEROES]) {
-        let old = std::mem::take(&mut self.heroes);
-        let mut old = old.map(Some);
-        for (i, &j) in from.iter().enumerate() {
-            self.heroes[i] = old[j].take().unwrap_or_default();
-        }
-    }
-
-    /// Counts the cooldown of every stored weapon down by `n` turns (as the
-    /// game does for the items in the party inventory).
-    pub fn tick_cooldowns(&mut self, n: u32) {
-        let n = i32::try_from(n).unwrap_or(i32::MAX);
-        let items = self
-            .heroes
-            .iter_mut()
-            .filter_map(|h| h.stored.as_mut())
-            .chain(self.parked.iter_mut().map(|p| &mut p.item));
-        for it in items {
-            it.cooldown = it.cooldown.saturating_sub(n).max(0);
-        }
-    }
-}
-
-/// What the party looks like to the mod: hero keys and the item
-/// fingerprint. If it changed while the mod was off, the slots in memory
-/// may no longer belong to this party (another save was loaded).
-pub fn identity(keys: &[Option<String>; HEROES], party_items: &str) -> String {
-    let mut out = String::new();
-    for k in keys {
-        out.push_str(k.as_deref().unwrap_or("-"));
-        out.push('|');
-    }
-    out.push_str(party_items);
     out
 }
 
-/// A fingerprint of the party's items (inventory and equipment; second
-/// weapon slots not included): def names with counts, order-independent, as hex.
-/// Equal for a save and the same save loaded back.
-pub fn fingerprint(items: &BTreeMap<String, i64>) -> String {
-    // FNV-1a over the sorted list.
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for (def, n) in items {
-        for b in def.bytes().chain([0]).chain(n.to_le_bytes()) {
-            h ^= u64::from(b);
-            h = h.wrapping_mul(0x0000_0100_0000_01b3);
-        }
-    }
-    format!("{h:016x}")
+fn parked_hero(v: &toml::Value) -> String {
+    v.get("hero")
+        .and_then(toml::Value::as_str)
+        .unwrap_or("?")
+        .to_owned()
 }
 
-/// Adds every stored weapon to a def → count tally (for the conservation
-/// check).
-pub fn tally_stored(s: &State, into: &mut BTreeMap<String, i64>) {
-    let items = s
-        .heroes
-        .iter()
-        .filter_map(|h| h.stored.as_ref())
-        .chain(s.parked.iter().map(|p| &p.item));
-    for it in items {
-        *into.entry(it.def.clone()).or_default() += i64::from(it.count);
+/// Removes `e` from the sidecar state, if it's still there. Returns whether
+/// it was.
+fn remove(st: &mut ModSaveState, e: &Entry) -> bool {
+    match &e.source {
+        Source::Hero(key) => {
+            let Some(t) = st.heroes.get_mut(key) else {
+                return false;
+            };
+            let same = t
+                .get(RANGED)
+                .is_some_and(|v| StoredItem::from_toml(v).as_ref() == Ok(&e.item));
+            if same {
+                t.remove(RANGED);
+            }
+            same
+        }
+        Source::Parked(hero) => {
+            let Some(list) = st
+                .global
+                .get_mut(PARKED)
+                .and_then(toml::Value::as_array_mut)
+            else {
+                return false;
+            };
+            let at = list.iter().position(|v| {
+                StoredItem::from_toml(v).as_ref() == Ok(&e.item) && parked_hero(v) == *hero
+            });
+            if let Some(i) = at {
+                list.remove(i);
+            }
+            at.is_some()
+        }
+    }
+}
+
+/// Drops what is left once no weapon remains: hero tables holding only the
+/// old shield note (a def name, not an item), an empty `parked` list and
+/// the party fingerprint.
+fn tidy(st: &mut ModSaveState) {
+    for t in st.heroes.values_mut() {
+        if !t.contains_key(RANGED) {
+            t.remove(SHIELD);
+        }
+    }
+    st.heroes.retain(|_, t| !t.is_empty());
+    if st
+        .global
+        .get(PARKED)
+        .and_then(toml::Value::as_array)
+        .is_some_and(Vec::is_empty)
+    {
+        st.global.remove(PARKED);
+    }
+    let weapons_left =
+        st.heroes.values().any(|t| t.contains_key(RANGED)) || st.global.contains_key(PARKED);
+    if !weapons_left {
+        st.global.remove(PARTY_ITEMS);
+    }
+}
+
+/// The mod's state between a load and the saves after it.
+#[derive(Debug, Default)]
+pub struct Migration {
+    /// Whether a save was loaded (or a game started) since the mod was
+    /// turned on. Until then it knows nothing about the game in play and
+    /// leaves the sidecar as it is.
+    active: bool,
+    /// Weapons still to return to the inventory.
+    pending: Vec<Entry>,
+    /// Weapons returned since the load and not yet in a save.
+    moved: Vec<Entry>,
+    /// Weapons the game didn't take; they stay in the sidecar.
+    failed: Vec<Entry>,
+}
+
+impl Migration {
+    /// A save was loaded (or a new game started, with an empty state):
+    /// forgets the game state being replaced and queues every weapon of
+    /// this one.
+    pub fn loaded(&mut self, st: &ModSaveState, warn: &mut dyn FnMut(String)) {
+        *self = Migration {
+            active: true,
+            pending: entries(st, warn),
+            ..Migration::default()
+        };
+    }
+
+    /// The weapons to return now, each handed out once per load.
+    pub fn take_pending(&mut self) -> Vec<Entry> {
+        std::mem::take(&mut self.pending)
+    }
+
+    /// `e` (from [`Migration::take_pending`]) is in the party inventory.
+    pub fn returned(&mut self, e: Entry) {
+        self.moved.push(e);
+    }
+
+    /// The game didn't take `e`; it stays in the sidecar.
+    pub fn refused(&mut self, e: Entry) {
+        self.failed.push(e);
+    }
+
+    /// Whether some weapon still waits for the next frame.
+    pub fn has_pending(&self) -> bool {
+        !self.pending.is_empty()
+    }
+
+    pub fn failed(&self) -> &[Entry] {
+        &self.failed
+    }
+
+    /// The game wrote a save (called only after it succeeded). The state
+    /// passed in is the sidecar of the game in play; the weapons returned
+    /// since the load are in that save now, so their entries go. Returns
+    /// the entries removed.
+    pub fn on_save(&mut self, st: &mut ModSaveState) -> Vec<Entry> {
+        if !self.active {
+            return Vec::new();
+        }
+        let done = std::mem::take(&mut self.moved);
+        let mut removed = Vec::new();
+        for e in done {
+            if remove(st, &e) {
+                removed.push(e);
+            }
+        }
+        tidy(st);
+        removed
     }
 }
 
@@ -378,245 +298,240 @@ mod tests {
         }
     }
 
-    fn keys() -> [Option<String>; HEROES] {
-        [
-            Some("0:Ann".into()),
-            Some("1:Bo".into()),
-            None,
-            Some("3:Di".into()),
-        ]
+    fn sidecar(text: &str) -> ModSaveState {
+        let mut root: toml::Table = text.parse().unwrap();
+        let mut st = ModSaveState::default();
+        if let Some(toml::Value::Table(h)) = root.remove("heroes") {
+            for (k, v) in h {
+                st.heroes.insert(k, v.as_table().unwrap().clone());
+            }
+        }
+        if let Some(toml::Value::Table(g)) = root.remove("global") {
+            st.global = g;
+        }
+        st
     }
+
+    /// The shape the old mod wrote: two heroes, one with a shield note, a
+    /// parked weapon, the fingerprint and a key of another kind.
+    const OLD: &str = r#"
+        [global]
+        party_items = "abc"
+        seen_warning = true
+        parked = [{ def = "item_bow", count = 1, cooldown = 2, hero = "1:Bo" }]
+
+        [heroes."0:Ann".ranged]
+        def = "item_sling"
+        count = 1
+        cooldown = 2
+
+        [heroes."3:Di"]
+        shield = "item_wooden_shield"
+        ranged = { def = "item_greatsword", count = 1, cooldown = 2 }
+    "#;
 
     fn no_warn(s: String) {
         panic!("unexpected warning: {s}");
     }
 
     #[test]
-    fn round_trip() {
-        let mut s = State::default();
-        s.heroes[0].stored = Some(item("item_bow"));
-        s.heroes[1].shield = Some("item_shield".into());
-        s.heroes[3].stored = Some(item("item_sword"));
-        s.heroes[3].shield = Some("item_shield".into());
-        let saved = s.to_save(&keys(), "abc");
-        assert_eq!(saved.heroes.len(), 3);
-        assert_eq!(saved.global["party_items"].as_str(), Some("abc"));
-        let text = toml::to_string(&saved.heroes).unwrap();
-        assert!(text.contains("item_bow"));
+    fn reads_every_entry() {
+        let e = entries(&sidecar(OLD), &mut no_warn);
         assert_eq!(
-            State::from_save(&saved, &keys(), "abc", &mut no_warn),
-            Loaded::Ok(s)
+            e,
+            vec![
+                Entry {
+                    source: Source::Hero("0:Ann".into()),
+                    item: item("item_sling"),
+                },
+                Entry {
+                    source: Source::Hero("3:Di".into()),
+                    item: item("item_greatsword"),
+                },
+                Entry {
+                    source: Source::Parked("1:Bo".into()),
+                    item: item("item_bow"),
+                },
+            ]
         );
+        assert_eq!(e[0].hero_name(), "Ann");
+        assert_eq!(e[2].hero_name(), "Bo");
+        assert!(entries(&ModSaveState::default(), &mut no_warn).is_empty());
     }
 
     #[test]
-    fn empty_state_writes_nothing() {
-        let saved = State::default().to_save(&keys(), "abc");
-        assert_eq!(saved, ModSaveState::default());
-        assert_eq!(
-            State::from_save(&saved, &keys(), "zzz", &mut no_warn),
-            Loaded::Ok(State::default())
+    fn unreadable_entries_stay() {
+        let mut st = sidecar(
+            r#"
+            [heroes."0:Ann".ranged]
+            def = "bad name!"
+            [heroes."1:Bo".ranged]
+            def = "item_dagger"
+            count = 0
+            [heroes."2:Cy".ranged]
+            def = "item_mace"
+            "#,
         );
-    }
-
-    #[test]
-    fn mismatch_parks_weapons() {
-        let mut s = State::default();
-        s.heroes[0].stored = Some(item("item_bow"));
-        s.heroes[0].shield = Some("item_shield".into());
-        let saved = s.to_save(&keys(), "abc");
-        let Loaded::Mismatch(p) = State::from_save(&saved, &keys(), "other", &mut no_warn) else {
-            panic!("expected a mismatch");
-        };
-        assert!(p.heroes.iter().all(HeroSlot::is_empty));
-        assert_eq!(
-            p.parked,
-            vec![Parked {
-                key: "0:Ann".into(),
-                item: item("item_bow")
-            }]
-        );
-    }
-
-    #[test]
-    fn unknown_hero_is_parked_and_parked_round_trips() {
-        let mut s = State::default();
-        s.heroes[2].stored = Some(item("item_bow")); // no hero in slot 3
-        s.parked.push(Parked {
-            key: "9:Old".into(),
-            item: item("item_axe"),
-        });
-        let saved = s.to_save(&keys(), "f");
-        let Loaded::Ok(l) = State::from_save(&saved, &keys(), "f", &mut no_warn) else {
-            panic!()
-        };
-        assert_eq!(l.parked.len(), 2);
-        let mut other = keys();
-        other[0] = Some("0:Someone".into());
-        let mut st = State::default();
-        st.heroes[0].stored = Some(item("item_bow"));
-        let saved = st.to_save(&keys(), "f");
         let mut warns = Vec::new();
-        let Loaded::Ok(l) = State::from_save(&saved, &other, "f", &mut |w| warns.push(w)) else {
-            panic!()
-        };
-        assert_eq!(l.parked[0].item.def, "item_bow");
-        assert_eq!(warns.len(), 1);
+        let mut m = Migration::default();
+        m.loaded(&st, &mut |w| warns.push(w));
+        assert_eq!(warns.len(), 2);
+        let p = m.take_pending();
+        assert_eq!(p.len(), 1);
+        assert_eq!(p[0].item.count, 1); // defaults
+        assert_eq!(p[0].item.cooldown, 0);
+        m.returned(p[0].clone());
+        m.on_save(&mut st);
+        assert_eq!(st.heroes.len(), 2);
+        assert!(st.heroes["0:Ann"].contains_key("ranged"));
+        assert!(st.heroes["1:Bo"].contains_key("ranged"));
     }
 
     #[test]
-    fn bad_entries_are_skipped() {
+    fn cleared_only_after_a_save() {
+        let mut st = sidecar(OLD);
+        let mut m = Migration::default();
+        m.loaded(&st, &mut no_warn);
+        // A save before the weapons went back clears nothing.
+        assert!(m.on_save(&mut st).is_empty());
+        assert_eq!(st, sidecar(OLD));
+        for e in m.take_pending() {
+            m.returned(e);
+        }
+        let removed = m.on_save(&mut st);
+        assert_eq!(removed.len(), 3);
+        // Only the unrelated key is left.
+        assert!(st.heroes.is_empty());
+        assert_eq!(st.global.len(), 1);
+        assert_eq!(st.global["seen_warning"].as_bool(), Some(true));
+        // A second save changes nothing.
+        let before = st.clone();
+        assert!(m.on_save(&mut st).is_empty());
+        assert_eq!(st, before);
+    }
+
+    #[test]
+    fn quitting_without_saving_returns_them_again() {
+        let st = sidecar(OLD);
+        let mut m = Migration::default();
+        m.loaded(&st, &mut no_warn);
+        for e in m.take_pending() {
+            m.returned(e);
+        }
+        // No save; the same save is loaded again: same three weapons.
+        m.loaded(&st, &mut no_warn);
+        assert_eq!(m.take_pending().len(), 3);
+    }
+
+    #[test]
+    fn returned_once_per_load() {
+        let st = sidecar(OLD);
+        let mut m = Migration::default();
+        m.loaded(&st, &mut no_warn);
+        assert!(m.has_pending());
+        assert_eq!(m.take_pending().len(), 3);
+        assert!(!m.has_pending());
+        assert!(m.take_pending().is_empty());
+    }
+
+    #[test]
+    fn refused_weapons_stay() {
+        let mut st = sidecar(OLD);
+        let mut m = Migration::default();
+        m.loaded(&st, &mut no_warn);
+        for e in m.take_pending() {
+            if e.item.def == "item_bow" {
+                m.refused(e);
+            } else {
+                m.returned(e);
+            }
+        }
+        assert_eq!(m.failed().len(), 1);
+        m.on_save(&mut st);
+        assert!(st.heroes.is_empty());
+        let parked = st.global["parked"].as_array().unwrap();
+        assert_eq!(parked.len(), 1);
+        // A weapon is left, so the fingerprint stays with it.
+        assert_eq!(st.global["party_items"].as_str(), Some("abc"));
+    }
+
+    #[test]
+    fn untouched_before_a_load() {
+        // Turned on mid-game: it doesn't know the game in play.
+        let mut st = sidecar(OLD);
+        let mut m = Migration::default();
+        assert!(m.on_save(&mut st).is_empty());
+        assert_eq!(st, sidecar(OLD));
+    }
+
+    #[test]
+    fn only_the_returned_copy_goes() {
+        // Two identical parked weapons, one returned: one stays.
+        let mut st = sidecar(
+            r#"
+            [global]
+            parked = [
+                { def = "item_bow", count = 1, cooldown = 0, hero = "1:Bo" },
+                { def = "item_bow", count = 1, cooldown = 0, hero = "1:Bo" },
+            ]
+            "#,
+        );
+        let mut m = Migration::default();
+        m.loaded(&st, &mut no_warn);
+        let mut p = m.take_pending();
+        assert_eq!(p.len(), 2);
+        m.returned(p.remove(0));
+        m.refused(p.remove(0));
+        m.on_save(&mut st);
+        assert_eq!(st.global["parked"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn changed_entry_is_not_removed() {
+        // The carried state no longer holds that weapon (another one is
+        // there): nothing is removed.
+        let mut st = sidecar(OLD);
+        let mut m = Migration::default();
+        m.loaded(&st, &mut no_warn);
+        for e in m.take_pending() {
+            m.returned(e);
+        }
+        st.heroes.get_mut("0:Ann").unwrap().insert(
+            "ranged".into(),
+            toml::Value::Table(
+                [("def".to_owned(), toml::Value::from("item_axe"))]
+                    .into_iter()
+                    .collect(),
+            ),
+        );
+        let removed = m.on_save(&mut st);
+        assert_eq!(removed.len(), 2);
+        assert!(st.heroes["0:Ann"].contains_key("ranged"));
+    }
+
+    #[test]
+    fn another_load_forgets_the_returned_weapons() {
+        // Returned from save A, then save B is loaded (A's game state is
+        // gone): saving B must not remove B's own entry for the same weapon.
+        let a = sidecar(OLD);
+        let mut m = Migration::default();
+        m.loaded(&a, &mut no_warn);
+        for e in m.take_pending() {
+            m.returned(e);
+        }
+        let mut b = sidecar(OLD);
+        m.loaded(&b, &mut no_warn);
+        assert!(m.on_save(&mut b).is_empty());
+        assert_eq!(b, sidecar(OLD));
+    }
+
+    #[test]
+    fn new_game_is_empty() {
+        let mut m = Migration::default();
+        m.loaded(&ModSaveState::default(), &mut no_warn);
+        assert!(!m.has_pending());
         let mut st = ModSaveState::default();
-        let t: toml::Table =
-            toml::from_str("ranged = { def = \"bad name\", count = 1 }\nshield = \"ok_shield\"")
-                .unwrap();
-        st.heroes.insert("0:Ann".into(), t);
-        st.global.insert("party_items".into(), "f".into());
-        let mut warns = Vec::new();
-        let Loaded::Ok(l) = State::from_save(&st, &keys(), "f", &mut |w| warns.push(w)) else {
-            panic!()
-        };
-        assert_eq!(l.heroes[0].stored, None);
-        assert_eq!(l.heroes[0].shield.as_deref(), Some("ok_shield"));
-        assert_eq!(warns.len(), 1);
-        assert!(StoredItem::from_toml(&toml::Value::from(3)).is_err());
-        let zero: toml::Value =
-            toml::from_str::<toml::Table>("x = { def = \"a\", count = 0 }").unwrap()["x"].clone();
-        assert!(StoredItem::from_toml(&zero).is_err());
-    }
-
-    #[test]
-    fn fingerprint_is_order_independent_and_sensitive() {
-        let mut a = BTreeMap::new();
-        a.insert("item_bow".to_string(), 1);
-        a.insert("item_sword".to_string(), 2);
-        let mut b = BTreeMap::new();
-        b.insert("item_sword".to_string(), 2);
-        b.insert("item_bow".to_string(), 1);
-        assert_eq!(fingerprint(&a), fingerprint(&b));
-        b.insert("item_bow".to_string(), 2);
-        assert_ne!(fingerprint(&a), fingerprint(&b));
-    }
-
-    #[test]
-    fn into_parked_keeps_every_weapon() {
-        let mut s = State::default();
-        s.heroes[0].stored = Some(item("item_bow"));
-        s.heroes[0].shield = Some("item_shield".into());
-        s.heroes[2].stored = Some(item("item_sling"));
-        let p = s.into_parked(&keys());
-        assert!(p.heroes.iter().all(HeroSlot::is_empty));
-        let parked: Vec<(&str, &str)> = p
-            .parked
-            .iter()
-            .map(|p| (p.key.as_str(), p.item.def.as_str()))
-            .collect();
-        assert_eq!(
-            parked,
-            vec![("0:Ann", "item_bow"), ("slot 3", "item_sling")]
-        );
-        assert_ne!(identity(&keys(), "a"), identity(&keys(), "b"));
-        let mut other = keys();
-        other[1] = None;
-        assert_ne!(identity(&keys(), "a"), identity(&other, "a"));
-    }
-
-    #[test]
-    fn tally() {
-        let mut s = State::default();
-        s.heroes[0].stored = Some(item("item_bow"));
-        s.parked.push(Parked {
-            key: "x".into(),
-            item: item("item_bow"),
-        });
-        let mut t = BTreeMap::new();
-        tally_stored(&s, &mut t);
-        assert_eq!(t["item_bow"], 2);
-    }
-
-    #[test]
-    fn reordered_finds_switched_places() {
-        let k = keys();
-        assert_eq!(reordered(&k, &k), None);
-        // Ann and Bo switch places.
-        let swapped = [k[1].clone(), k[0].clone(), None, k[3].clone()];
-        assert_eq!(reordered(&k, &swapped), Some([1, 0, 2, 3]));
-        // Di moves into the empty place.
-        let moved = [k[0].clone(), k[1].clone(), k[3].clone(), None];
-        assert_eq!(reordered(&k, &moved), Some([0, 1, 3, 2]));
-        // A rotation.
-        let rot = [k[3].clone(), k[0].clone(), k[1].clone(), None];
-        assert_eq!(reordered(&k, &rot), Some([3, 0, 1, 2]));
-    }
-
-    #[test]
-    fn reordered_ignores_other_changes() {
-        let k = keys();
-        let mut gone = k.clone();
-        gone[0] = None;
-        assert_eq!(reordered(&k, &gone), None);
-        assert_eq!(reordered(&gone, &k), None);
-        let mut other = k.clone();
-        other[1] = Some("7:Ed".into());
-        assert_eq!(reordered(&k, &other), None);
-        assert_eq!(reordered(&k, &[None, None, None, None]), None);
-        assert_eq!(reordered(&[None, None, None, None], &k), None);
-        let dup = [k[0].clone(), k[0].clone(), None, k[3].clone()];
-        assert_eq!(reordered(&k, &dup), None);
-    }
-
-    #[test]
-    fn reordered_by_name_when_ids_stay() {
-        let k = keys();
-        // Ids stay with the places, names move.
-        let names_moved = [
-            Some("0:Bo".to_owned()),
-            Some("1:Ann".to_owned()),
-            None,
-            k[3].clone(),
-        ];
-        assert_eq!(reordered(&k, &names_moved), None);
-        assert_eq!(reordered_heroes(&k, &names_moved), Some([1, 0, 2, 3]));
-        let swapped = [k[1].clone(), k[0].clone(), None, k[3].clone()];
-        assert_eq!(reordered_heroes(&k, &swapped), Some([1, 0, 2, 3]));
-        let mut other = k.clone();
-        other[0] = Some("0:Ed".into());
-        assert_eq!(reordered_heroes(&k, &other), None);
-    }
-
-    #[test]
-    fn reorder_moves_slots_with_their_heroes() {
-        let mut s = State::default();
-        s.heroes[0].stored = Some(item("item_staff"));
-        s.heroes[0].shield = Some("item_shield".into());
-        s.heroes[1].stored = Some(item("item_bow"));
-        s.reorder(&[1, 0, 2, 3]);
-        assert_eq!(s.heroes[0].stored, Some(item("item_bow")));
-        assert_eq!(s.heroes[0].shield, None);
-        assert_eq!(s.heroes[1].stored, Some(item("item_staff")));
-        assert_eq!(s.heroes[1].shield.as_deref(), Some("item_shield"));
-        assert!(s.heroes[2].is_empty() && s.heroes[3].is_empty());
-    }
-
-    #[test]
-    fn cooldowns_count_down_to_zero() {
-        let mut s = State::default();
-        s.heroes[0].stored = Some(item("item_staff"));
-        s.heroes[2].stored = Some(StoredItem {
-            cooldown: 5,
-            ..item("item_bow")
-        });
-        s.parked.push(Parked {
-            key: "x".into(),
-            item: item("item_sling"),
-        });
-        s.tick_cooldowns(0);
-        assert_eq!(s.heroes[0].stored.as_ref().unwrap().cooldown, 2);
-        s.tick_cooldowns(3);
-        assert_eq!(s.heroes[0].stored.as_ref().unwrap().cooldown, 0);
-        assert_eq!(s.heroes[2].stored.as_ref().unwrap().cooldown, 2);
-        assert_eq!(s.parked[0].item.cooldown, 0);
-        s.tick_cooldowns(u32::MAX);
-        assert_eq!(s.heroes[2].stored.as_ref().unwrap().cooldown, 0);
+        assert!(m.on_save(&mut st).is_empty());
+        assert_eq!(st, ModSaveState::default());
     }
 }

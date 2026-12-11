@@ -670,6 +670,94 @@ In order of difficulty; each ships when done, with settings and tests.
     dagger's **Equipped** panel, like the inventory flail; 15 hovers in and
     out with no flicker or stale tooltip; afterwards "items conserved" and
     nothing extra in the inventory or on the floor. Windows not tried.
+  - 2026-12-11, game 1.0.7 ("Weapon Swap"): the game has native weapon
+    sets, so the mod is retired (decommissioned, see below). What the game
+    does (static RE, 1.0.7 addresses):
+    - Each hero has two sets of weapon hand + off hand. The swap
+      (0x14017f330) flips `Hero+0x2a4` (the active set, 0/1), exchanges
+      `Hero+0x230`/`+0x238` (equipment slots 4 weapon, 5 shield) with
+      `+0x268`/`+0x270` (new slots 11 and 12: the equipment array grew from
+      11 to 13), plays sound `swap_weapons` and recalculates the stats
+      (0x14017bf20). So shields and two-handers are covered by the game.
+    - It queues no round action (nothing on the TurnManager queue,
+      0x1401c9540, in it or its callees): a swap costs no turn, in or out
+      of combat. The key's caller (0x14021c090) checks `g_game_state != 3`,
+      HUD mode 1 or 6, no target mode, the menu closed and an unidentified
+      0x1400545b0 being false; not checked whether that blocks the
+      monsters' turn.
+    - Callers: the character sheet's small switch buttons on the weapon and
+      shield slots (`barbie_slot_quick_switch_rect`, sprites
+      `hud_barbie_slot_switch_1/2`, 0x14022c3b0), right-click on a HUD
+      hand slot (0x14021e050), and the control `control_swap_weapons`
+      ("Swap Weapons (Hero)", id 0x1e, on the selected hero, 0x14021c090,
+      with the hint `tooltip_swap_weapons`). Its control table entry
+      (0x140308520) defaults to `none none gamepad_rtrigger+gamepad_x`:
+      unbound on the keyboard. Its label sits with the other "(Hero)"
+      controls in the text file, but whether the Keyboard Controls menu
+      lists it wasn't checked; a `game_config.txt` line
+      (`control_swap_weapons <key> none ...`, like `control_hero1`) works
+      either way. One
+      key for the selected hero; no per-hero keys (select with
+      `control_hero1..4` first). Tutorial `tutorial_swap_weapon`: "Right-click
+      a weapon slot to swap weapons."
+    - Saved by the game: `active_swap_weapon_slot` in the hero's state
+      (Hero::SaveState 0x140178e80, RestoreState 0x14017a950); the second
+      set's items go with the equipment slots.
+    - Also 1.0.7: hero struct 0x2b8 -> 0x2d0 bytes (party heroes at
+      0x140441738), Item two-handed flag 0x430 -> 0x438, stackable 0x432 ->
+      0x43a; Item count +0xd0 and cooldown +0xe8 unchanged (Item restore
+      0x140178c80); the party inventory is 0x140442450 (+8 count, +0x10
+      entries of 0x18 bytes, unchanged layout).
+    - What the mod still added: one key per hero (Shift+1..4) instead of
+      select + swap, the HUD button, and the optional turn cost. Not
+      substantial next to the game's own sets, which also cover the shield
+      and are saved in the game's own save. Decision (user's rule): retire
+      it safely.
+  - 2026-12-11, decommissioned (same id, so installs with it on pick it
+    up): slot, sheet widget, HUD button, keys, swap, turn cost, quest
+    detours, cooldown ticks, tooltip and all settings removed (`cooldown`,
+    `quest`, `slot`, `tooltip` gone). Its one job: on `on_load_save` it
+    reads every `heroes."<key>".ranged` and `global.parked` entry of the
+    sidecar (no `party_items` or hero-key check: saves made on 1.0.7 while
+    the mod was off carry stale fingerprints, and those are the saves that
+    need it), and the next `on_frame` creates each weapon (`Item_Create`,
+    count +0xd0, cooldown +0xe8) and adds it to the party inventory
+    (`Inventory::Add`, newly picked), checked by finding it in the
+    inventory list; toast + menu line + log per weapon ("<hero>'s slot II
+    weapon (<item>) is back in the party inventory"). `on_save` (only
+    after the game's save succeeded) removes exactly the returned entries
+    from the carried sidecar state (matched by value) and, once no weapon
+    is left, the shield notes, empty `parked` and `party_items`. Unreadable
+    entries and weapons the game refused stay untouched. Each load hands
+    every entry out once; turning the mod on mid-game or off resets it, so
+    it never touches a sidecar before it has seen a load. Known gap: if
+    the mod is turned off after returning a weapon and the game is saved
+    while it's off, the carried entry survives and the next load returns
+    the weapon again (README says to keep it on until saved). Patterns: 4
+    (`item_create`, `item_take` only to delete an item the inventory
+    refused, `inventory_add`, `party_inventory` new anchor in
+    Hero::Unequip 0x140180170); all resolve once on 1.0.7. Unit tests in
+    `state.rs` cover parsing, cleared-only-after-a-save, once per load,
+    refused and unreadable entries.
+  - In-game check (lead, 1.0.7): `qol_save_1.toml` (save 001) holds
+    `3:Ingwam` `item_sling` in slot II; no other sidecar holds one. The
+    save (Nov 25) is newer than its sidecar (Nov 14), so first count the
+    slings in save 001 with the mod off (baseline). Mod on, load 001: toast
+    "Ingwam's slot II weapon (sling) is back in the party inventory",
+    baseline + 1 slings, log line. Load 001 again without saving: again
+    baseline + 1 (001's game file never had it). F5: only
+    `qol_save_quick.toml` loses the entry (reloading 001 still returns
+    it, as it should). Save from the menu to slot 1: the log says the entry
+    is cleared, `qol_save_1.toml` has no `[mods.weapon-swap...]` tables;
+    load 001 again: no toast, baseline + 1. Autosave: load 001, take a
+    level change (autosave), load the autosave: the sling, no toast.
+    Parked, missing hero and bad def: append to the quicksave's sidecar
+    `[mods.weapon-swap.global] parked = [{ def = "item_short_bow", hero =
+    "9:Gone" }]` and `[mods.weapon-swap.heroes."0:Nobody".ranged] def =
+    "item_does_not_exist"`, load the quicksave: "a parked slot II weapon
+    (short bow, from Gone)" comes back; the bad def gives a "couldn't
+    return" toast and stays in the sidecar after a save. Also check: is
+    "Swap Weapons (Hero)" listed in Keyboard Controls?
 - [x] `extra-skill-slots`: 3 extra slots (1–5), HUD layout data patch,
       right-click to assign, unbound keys, sidecar persistence.
   - Deviation: overlay HUD buttons instead of a layout data patch (§5).
