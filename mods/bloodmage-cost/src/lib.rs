@@ -43,7 +43,7 @@ const HUD_BADGE: &str = "hud_badge";
 /// corner (the slot is 29 units).
 const BADGE: f32 = 11.0;
 
-// Hero struct fields (1.0.5); the rest are in `savehook`.
+// Hero struct fields (1.0.7, unchanged since 1.0.5); the rest are in `savehook`.
 const HERO_HP: usize = 0xfc; // i32
 const CLASS_BLOODMAGE: i32 = 6;
 
