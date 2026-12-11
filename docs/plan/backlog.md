@@ -166,7 +166,8 @@ In order of difficulty; each ships when done, with settings and tests.
     the builder's `cmp [rdi+0x480], 0`). Cast (0x140185098: turns left =
     SkillDef+0x4c) and the inventory tick (0x14018914a: `Item+0xe8` - 1)
     unchanged. Heroes now hold 13 item pointers at +0x210 (11 worn + the
-    native weapon swap's other set); Ready counts all 13. Hero stride comes
+    native weapon swap's other set); the per-hero tick (0x14018187c..) now
+    counts all 13 down (11 in 1.0.6), and Ready counts all 13. Hero stride comes
     from the core `HERO_SIZE` (0x2d0 in 1.0.7, core lane's fix).
     - [ ] In game 1.0.7: an item with an ability on cooldown in the
       inventory (turns left, one less after a turn), equipped, and in the
