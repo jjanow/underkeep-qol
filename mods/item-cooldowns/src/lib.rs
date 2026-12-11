@@ -16,7 +16,7 @@
 //! ability has a cooldown, the mod appends one line: the turns left, or
 //! Ready. Ready is shown only for items the party has (inventory or a hero's
 //! equipment), so shop and chest items don't get it; an item on cooldown
-//! gets its number wherever it is shown (a weapon in weapon-swap's slot II
+//! gets its number wherever it is shown (a weapon in the other weapon set
 //! too). The texts are this mod's text keys (`patches/`), in the game's
 //! language.
 //!

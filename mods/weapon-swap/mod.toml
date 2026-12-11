@@ -1,6 +1,6 @@
 id = "weapon-swap"
 name = "Weapon swap (retired)"
-version = "1.0.19"
+version = "1.0.20"
 author = "underkeep-qol"
 description = "Retired: the game has its own weapon sets since 1.0.7. When a save is loaded, any weapon left in this mod's old second weapon slot (slot II) goes back into the party inventory; save the game to keep it there. Once every save that had a weapon in slot II was loaded and saved, the mod can be turned off or uninstalled."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

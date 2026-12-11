@@ -257,7 +257,7 @@ mod tests {
     use super::*;
 
     /// With `UNDERKEEP_DIR` set: the empty weapon slot's icon on the
-    /// character sheet (the one weapon-swap draws) loads, with the size
+    /// character sheet loads, with the size
     /// and the few colours of the game's slot silhouettes.
     #[test]
     fn installed_sword_icon() {

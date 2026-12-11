@@ -158,7 +158,23 @@ mostly Windows and in-game checks): `grep -n '\[ \]' docs/plan/done.md`.
     `game_load_from_slot` differs only in an assert line number,
     `party_init_from_setup` only in the hero stride; the GuiLayout loader
     and its rect offsets are unchanged. `build::tests::game_exe_build`
-    checks 1.0.7.
+    checks 1.0.7. Fixed in 1.0.20. Proton, 2026-12-11 (local build of
+    1.0.20): all 14 mods active, every pattern resolved; skip-logos went
+    straight to the menu; save 001 gave back Ingwam's sling with the
+    message, a menu save cleared the weapon-swap tables from
+    `qol_save_1.toml`, and the reload gave nothing twice; party-numbers
+    right on all four heroes; hidden-stats rows on Brazkin's page; Z
+    sorted 19 entries; enemy-health 74/74 -> 61/74 after a 13-damage hit on
+    a Burrower; melee-accuracy logged Flandall (hero 0, base 122) and
+    Slimethor (hero 1, base 108), the archers' shots bypassed it;
+    extra-skill-slots cast Raven's (hero 2) Aimed Shot from slot 1 by click
+    (stamina 22 -> 16, cooldown 3) with the game tooltip and the mod's
+    footer; item tooltips draw with item-cooldowns and learned-recipes
+    hooked. The game's own swap (RT+X) took no turn: Flandall swapped twice
+    and still attacked that round. Not tried: a Blood Mage cast, an item on
+    cooldown, a recipe, a shop, heroes 2-4 in melee. Test note: with other
+    virtual pads connected, mouse clicks on the game's dialog buttons and
+    sheet tabs did nothing (hover worked); a pad's A/RB did.
   - 2026-11-21: only the current Steam build is supported (Steam has no
     version branches, so every player gets the latest). The 1.0.5 pattern
     candidates are gone, every manifest lists the 1.0.6 build only, and the
