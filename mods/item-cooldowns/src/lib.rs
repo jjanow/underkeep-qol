@@ -57,9 +57,11 @@ const DEF_COOLDOWN: usize = 0x4c;
 const INV_COUNT: usize = 0x08;
 const INV_ENTRIES: usize = 0x10;
 const INV_ENTRY_SIZE: usize = 0x18;
-/// Hero: 11 equipment slots of Item*.
+/// Hero: 13 Item* from +0x210 (1.0.7): the 11 worn slots, then the two of
+/// the other weapon set (the game's own weapon swap, new in 1.0.7), whose
+/// items keep counting down too.
 const HERO_EQUIP: usize = 0x210;
-const EQUIP_SLOTS: usize = 11;
+const EQUIP_SLOTS: usize = 13;
 /// No cooldown in the game is anywhere near this; larger values are junk.
 const COOLDOWN_MAX: i32 = 100_000;
 
@@ -615,6 +617,13 @@ mod tests {
             party[at..at + 8].copy_from_slice(&b.to_le_bytes());
             assert!(party_has(i, party.as_ptr() as usize, b));
             assert!(!party_has(i, 0, b));
+
+            // In hero 1's other weapon set (slot 12).
+            party[at..at + 8].copy_from_slice(&0usize.to_le_bytes());
+            assert!(!party_has(i, party.as_ptr() as usize, b));
+            let at = savehook::PARTY_HEROES + savehook::HERO_SIZE + HERO_EQUIP + 12 * 8;
+            party[at..at + 8].copy_from_slice(&b.to_le_bytes());
+            assert!(party_has(i, party.as_ptr() as usize, b));
         }
     }
 }
