@@ -633,6 +633,44 @@ In order of difficulty; each ships when done, with settings and tests.
     dagger's **Equipped** panel, like the inventory flail; 15 hovers in and
     out with no flicker or stale tooltip; afterwards "items conserved" and
     nothing extra in the inventory or on the floor. Windows not tried.
+  - 2026-12-11, game 1.0.7 ("Weapon Swap"): the game has native weapon
+    sets, so the mod is retired (decommissioned, see below). What the game
+    does (static RE, 1.0.7 addresses):
+    - Each hero has two sets of weapon hand + off hand. The swap
+      (0x14017f330) flips `Hero+0x2a4` (the active set, 0/1), exchanges
+      `Hero+0x230`/`+0x238` (equipment slots 4 weapon, 5 shield) with
+      `+0x268`/`+0x270` (new slots 11 and 12: the equipment array grew from
+      11 to 13), plays sound `swap_weapons` and recalculates the stats
+      (0x14017bf20). So shields and two-handers are covered by the game.
+    - It queues no round action (nothing on the TurnManager queue,
+      0x1401c9540, in it or its callees): a swap costs no turn, in or out
+      of combat. It's refused while the monsters move and in target mode
+      (the HUD caller's checks).
+    - Callers: the character sheet's small switch buttons on the weapon and
+      shield slots (`barbie_slot_quick_switch_rect`, sprites
+      `hud_barbie_slot_switch_1/2`, 0x14022c3b0), right-click on a HUD
+      hand slot (0x14021e050), and the control `control_swap_weapons`
+      ("Swap Weapons (Hero)", id 0x1e, on the selected hero, 0x14021c090,
+      with the hint `tooltip_swap_weapons`). Its control table entry
+      (0x140308520) defaults to `none none gamepad_rtrigger+gamepad_x`:
+      unbound on the keyboard, but listed with the other "(Hero)" controls,
+      so it can be bound in the controls menu or `game_config.txt`. One
+      key for the selected hero; no per-hero keys (select with
+      `control_hero1..4` first). Tutorial `tutorial_swap_weapon`: "Right-click
+      a weapon slot to swap weapons."
+    - Saved by the game: `active_swap_weapon_slot` in the hero's state
+      (Hero::SaveState 0x140178e80, RestoreState 0x14017a950); the second
+      set's items go with the equipment slots.
+    - Also 1.0.7: hero struct 0x2b8 -> 0x2d0 bytes (party heroes at
+      0x140441738), Item two-handed flag 0x430 -> 0x438, stackable 0x432 ->
+      0x43a; Item count +0xd0 and cooldown +0xe8 unchanged (Item restore
+      0x140178c80); the party inventory is 0x140442450 (+8 count, +0x10
+      entries of 0x18 bytes, unchanged layout).
+    - What the mod still added: one key per hero (Shift+1..4) instead of
+      select + swap, the HUD button, and the optional turn cost. Not
+      substantial next to the game's own sets, which also cover the shield
+      and are saved in the game's own save. Decision (user's rule): retire
+      it safely.
 - [x] `extra-skill-slots`: 3 extra slots (1–5), HUD layout data patch,
       right-click to assign, unbound keys, sidecar persistence.
   - Deviation: overlay HUD buttons instead of a layout data patch (§5).
