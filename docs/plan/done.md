@@ -143,6 +143,22 @@ mostly Windows and in-game checks): `grep -n '\[ \]' docs/plan/done.md`.
     quickload kept the slot (no mismatch); extra-skill-slots' tooltip shows
     the 1.0.6 text. Not tried on 1.0.6: a Blood Mage cast, quest-item
     scripts, Windows.
+  - 1.0.7 (Steam, 2026-12-11, "Weapon Swap"): `97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15`.
+    Required patterns missed for nine mods, which turned themselves off:
+    bloodmage-cost, extra-skill-slots, hidden-stats, inventory-sort,
+    item-cooldowns, learned-recipes, melee-accuracy, shop-sort, weapon-swap.
+    Every core pattern resolved, but the hero struct grew from 0x2b8 to
+    0x2d0 bytes (one more equipment slot: the array at +0x10c ends at +0x20c
+    instead of +0x208, everything after shifts by 4 to 0x18), so the core
+    party list (`savehook::HERO_SIZE`) and party-numbers read heroes 2-4 at
+    the wrong address until the fix. Fields up to `+0x108` (valid, id, name,
+    class, HP/stamina/mana/Zeal and maxima) didn't move. Party globals moved
+    (+0x20e8), `g_party+0x10` is still the hero array. Status-effect entries
+    grew 0x2c8 -> 0x2d0, and a 32-slot entity pool's entry 0x3b8 -> 0x3c0.
+    `game_load_from_slot` differs only in an assert line number,
+    `party_init_from_setup` only in the hero stride; the GuiLayout loader
+    and its rect offsets are unchanged. `build::tests::game_exe_build`
+    checks 1.0.7.
   - 2026-11-21: only the current Steam build is supported (Steam has no
     version branches, so every player gets the latest). The 1.0.5 pattern
     candidates are gone, every manifest lists the 1.0.6 build only, and the
@@ -467,6 +483,11 @@ In order of difficulty; each ships when done, with settings and tests.
 - [x] `skip-logos`: start on the main menu without the startup logos; one
       on/off setting, nothing saved.
   - Works in game 1.0.5; a startup gate holds the game until the hooks are in.
+  - Game 1.0.7: `logo_wait` 0x14015f0f5 (per-frame update 0x14015edd0). The
+    state-1 block (logo check, the `jne` patched, the main-menu / intro
+    hand-over callees) is the same code; the rest of the update differs
+    (frame layout, hero stride, a pad-action id argument, a party check
+    moved out). Not tried in game on 1.0.7.
 - [x] `bloodmage-cost`: per-hero `bones` / `health` toggle, hotkey, icon on
       the skill button, sidecar persistence.
   - 2026-11-14: HUD badge (**B** / **HP**) in each Blood Mage's skill slot
@@ -685,6 +706,7 @@ In order of difficulty; each ships when done, with settings and tests.
       `Changing display mode to emulated borderless fullscreen...`. Without
       the mod the same settings log `...to borderless fullscreen...`.
     - Windows (user, 2026-11-14): works.
+  - Game 1.0.7: `borderless_choice` 0x14006d3c1, the same code.
 - [x] `item-highlight`: items on the ground, containers, switches, usable
       and breakable objects are recolored in the dungeon view (default `#33FF33`, strength 0.85),
       each group switchable; **H** toggles, the choice is kept (`shown`).
@@ -742,6 +764,13 @@ In order of difficulty; each ships when done, with settings and tests.
       marked, unlit and lit campfire, lit and unlit torches, see-through
       copies recolored (debug log), chest, barrels, weapon rack.
     - [ ] In game: a dug grave, a floor brazier, a non-switchable brazier.
+  - Game 1.0.7: `sprite_submit` 0x140150990, `pick_lookup` 0x1401d5660,
+    `effect_quad` 0x140154620 are the same code; `behind_overlay`
+    0x1401403c0 only reads one of its own struct's fields 0x18 later (the
+    GUI batch and sprite command layout the mod uses are unchanged). The
+    Item, Container, Chest, Button and Decoration vtables have the same
+    slots, and the functions behind slots 7 (effects), 8 and 9 (can
+    interact) are unchanged. Not tried in game on 1.0.7.
 - [x] `melee-accuracy` (asked 2026-11-16): melee hit chance gets
       `max(0, stat x per_point)` (default 2), the stat being the one the
       attack's damage scales on (DEX for `uses_dexterity` items, else STR,

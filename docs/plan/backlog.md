@@ -45,6 +45,10 @@ In order of difficulty; each ships when done, with settings and tests.
   - No patterns of its own (core `g_party`, `g_gui_layout`). New runtime
     hook: `Mod::hud_display_only`, drawn also in interaction mode 1
     (target pick); clickable widgets stay plain-HUD only.
+  - Game 1.0.7: the hero grew to 0x2d0 bytes, so heroes 2-4 came from the
+    wrong address until the core `HERO_SIZE` fix (§2). The bar fields and
+    class (+0x94, +0xec..+0x108) and the portrait bar drawing are unchanged.
+    Not tried in game on 1.0.7.
   - [x] Proton: numbers line up with the bars; Zeal 0/5 -> 1/5 after a
     hit, mana 44 -> 37 after Void Mend, HP 32 -> 36/37 healed; shown during
     the Void Mend target pick and on the character sheet.
@@ -69,6 +73,13 @@ In order of difficulty; each ships when done, with settings and tests.
     the bar function, which publishes the frame's list; hud() paints lists
     under 250 ms old. Display only (`hud_display_only`).
   - Not covered: the `enemy_dragon_territory` bar (third path, no status row).
+  - Game 1.0.7: `enemy_bars` 0x140200c00, `enemy_status_row` 0x140200440.
+    Monster +0xd0/+0x120/+0x128/+0x1f1/+0x208 and the status-row call
+    (monster, rect) are unchanged; the changes are the HUD's own fields
+    (+0xeb8 -> +0xf88), the interact hint's pad action id (0x26 -> 0x27),
+    a 32-slot entity pool's stride (0x3b8 -> 0x3c0) and, in the status row,
+    the effect entry stride (0x2c8 -> 0x2d0). No code change. Not tried in
+    game on 1.0.7.
   - [x] Proton: "79/79" above the Fallen Swordsman's bar, 69/79 after a
     10-damage hit, shown during a target pick.
   - Proton, 2026-11-20, game 1.0.6, 3440x1440, Abandoned Caves autosave
