@@ -1,6 +1,6 @@
 [package]
 name = "uk-qol-mod-weapon-swap"
-description = "Underkeep QoL mod: a second weapon slot per hero and a key to swap to it"
+description = "Underkeep QoL mod (retired): returns weapons left in its old second weapon slot to the party inventory"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

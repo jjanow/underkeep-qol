@@ -1,69 +1,8 @@
 id = "weapon-swap"
-name = "Weapon swap"
+name = "Weapon swap (retired)"
 version = "1.0.19"
 author = "underkeep-qol"
-description = "A second weapon slot per hero and a key that swaps it with the weapon in hand (any two weapons: sword and bow, sword and shield and a two-hander)."
-# Build (exe SHA-256) the mod is made for: 1.0.6 (Steam), the current game.
-game_builds = ["556f696519db3a948f1ef1f37e4fdc23293c330d00d93399380dd2c3606055ba"]
+description = "Retired: the game has its own weapon sets since 1.0.7. When a save is loaded, any weapon left in this mod's old second weapon slot (slot II) goes back into the party inventory; save the game to keep it there. Once every save that had a weapon in slot II was loaded and saved, the mod can be turned off or uninstalled."
+# Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
+game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = true
-
-[[settings]]
-key = "swap_hero_1"
-type = "key"
-default = "Shift+1"
-label = "Swap hero 1"
-description = "Swaps hero 1's weapon in hand with the one in their second weapon slot."
-
-[[settings]]
-key = "swap_hero_2"
-type = "key"
-default = "Shift+2"
-label = "Swap hero 2"
-
-[[settings]]
-key = "swap_hero_3"
-type = "key"
-default = "Shift+3"
-label = "Swap hero 3"
-
-[[settings]]
-key = "swap_hero_4"
-type = "key"
-default = "Shift+4"
-label = "Swap hero 4"
-
-[[settings]]
-key = "swap_selected"
-type = "key"
-default = ""
-label = "Swap selected hero"
-description = "Swaps the weapons of the hero selected in the game."
-
-[[settings]]
-key = "swap_costs_turn"
-type = "bool"
-default = true
-label = "In combat, a swap costs the hero's turn"
-description = "Outside combat a swap is always free."
-
-[[settings]]
-key = "hud_button"
-type = "bool"
-default = true
-label = "Swap button on the HUD"
-description = "Shows a small button with the stored weapon's initials on the weapon hand slot of each hero with a filled second weapon slot; click it to swap."
-
-[[settings]]
-key = "sheet_slot"
-type = "bool"
-default = true
-label = "Second weapon slot on the character sheet"
-description = "Shows the second weapon slot (a sword icon marked II) on the character sheet, left of the helmet slot: click it with a weapon on the cursor to put the weapon in; click it to pick its weapon up, then click the inventory or the weapon slot. Right-click moves it to the inventory."
-
-[[settings]]
-key = "messages"
-type = "enum"
-choices = ["all", "problems", "none"]
-default = "all"
-label = "Messages over the game"
-description = "all: every weapon-swap message pops up at the bottom of the screen. problems: only refusals and warnings (not now, doesn't fit, a quest took the weapon), not the report of a swap or a move that worked. none: no popups. The mod's section of the overlay menu always lists the last messages."
