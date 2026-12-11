@@ -189,8 +189,10 @@ In order of difficulty; each ships when done, with settings and tests.
 
 Source: "More things about game balance",
 <https://steamcommunity.com/app/2411200/discussions/0/564801682560757021/> (game 1.0.7). A developer (sirrobbo)
-replied that another skill and balance review is already on their list. The same author wrote an earlier
-suggestion post ("my previous wall of text"), which hasn't been read yet.
+replied that another skill and balance review is already on their list. The same author's earlier post, "Some
+thoughts on the game balance" (2026-11-15,
+<https://steamcommunity.com/app/2411200/discussions/0/564799430246667460/>, game 1.0.5), is added at the end of
+this section (user, 2026-12-11).
 
 User's choices (2026-12-11):
 - **One mod per change, off by default**, like `melee-accuracy`: each changes the game's balance, and a pattern
@@ -234,15 +236,58 @@ Items, in the post's order:
   - [ ] `ranged-balance`: flexible control of the nerfs and their formulas, "as much as possible" (user):
         ranged hit formula (vanilla DEX x 9, old DEX x 10, custom formula via `src/formula.rs` like
         `melee-accuracy`), enemy ranged resistance (vanilla / pre-nerf / scale / custom), ranged damage scaling,
-        maybe equipment ranged bonuses. RE: what exactly changed in 1.0.6 and 1.0.7 (`tools/pattern-diff.py`,
+        maybe equipment ranged bonuses, early ranged weapon damage and the hidden per-level ranged damage
+        bonus (the author's alternatives in the 1.0.7 patch-notes comments: 1.0.7 made every monster take
+        20% less ranged damage). RE: what exactly changed in 1.0.6 and 1.0.7 (`tools/pattern-diff.py`,
         the uk4 Ghidra project vs. the 1.0.7 one).
 - [ ] `forgetfulness-potion`: move the last Potion of Forgetfulness out of the Tower (point of no return, <30 min
-      before the end) to Soulforge or The Furnace. RE first: how map pickups are placed and whether the save
-      records them (an existing save must not lose or duplicate the potion; may only work for areas not yet
-      visited). Location TBD.
+      before the end). **User's choice (2026-12-11): duplicate it, one copy in Soulforge and one in The
+      Furnace** (read as: the Tower copy goes; confirm if the user meant to keep it too). RE first: how map
+      pickups are placed and whether the save records them (an existing save must not lose or double the
+      potions; may only work for areas not yet visited).
 - [ ] `alchemy-recipes`: recipes that turn two lesser potions into one stronger potion restore less than the two
       inputs. Change them to augment one lesser potion: e.g. Empty Flask + Potion of Minor Healing + Crimsonspire
       Berries -> Potion of Healing (same for mana and stamina). Mushroom Stew: make Hearty Mushroom Stew an
       upgrade of the small stew (e.g. add a mushroom + another berry) instead of the same food per mushroom.
+      Numbers from the earlier post (1.0.5): Minor Mana 12-17 (avg 14.5), Mana 17-25 (avg 21), so two Minor
+      Mana (29) crafted into one Mana (21) lose 8 and a flask; stews: 2 mushrooms -> 1 food, 4 -> 2 food.
+      Alternative from that post: the big stew gives more food but is found later.
       Data patch of the recipe defs; check `learned-recipes` (learned state, `_dvojka` twins) and UKMF
       coexistence.
+
+### From the earlier post, "Some thoughts on the game balance" (2026-11-15, game 1.0.5)
+
+Check each against 1.0.7 first; some may have changed since. Same rules as above (own mod each, balance mods
+off by default; QoL ones on by default, as usual).
+
+- [ ] Larger potions and the two stews: merged into `alchemy-recipes` above.
+- [ ] `dex-crit`: crit chance from DEX is tiny (10 DEX = 1% melee crit, 14 DEX = 2% ranged). Raise it to
+      DEX / 2 or DEX / 3 (setting; author's numbers), or a custom formula. Only against crit-susceptible
+      enemies, as now. Check whether `hidden-stats` shows the DEX crit part; add a row if not.
+- [ ] Melee/ranged protection is never explained (QoL). `hidden-stats` already shows armor vs melee
+      (0x134 + 0x140) and vs ranged (0x134 + 0x144); check the rows' descriptions say that protection adds to
+      armor against that attack kind, and consider a line in the item tooltip.
+- [ ] `spell-impact` (cosmetic): Fireball and other area spells end with a few sparks; give them an explosion
+      effect on impact. RE: the projectile/effect sprites and whether the game has an explosion effect to reuse.
+- [ ] `no-starting-skill` (QoL): character creation forces a skill pick (an unarmed Thief must take a
+      dagger/sword skill). Allow finishing a character with the point unspent. Known workaround: change the
+      class in the editor and skip the skill (Neo007 in the thread), so the game already handles a hero with
+      no skill.
+- [ ] `quickshot` (Ranger): at max level only 40% chance to shoot twice; feels like 60% wasted stamina. Make
+      the second shot guaranteed like Warrior's Flurry Thrust, or a higher chance (setting).
+- [ ] `ranger-unarmed` (Ranger): Rangers have 3 skills usable unarmed vs. the Thief's 5, and the Ranger's
+      Cloak of Swiftness raises only ranged crit, not melee. Make it raise melee crit too (setting).
+- [ ] `stillstrike` (Ranger): unlocked at level 4, 45% chance to paralyze for one turn, 3-turn cooldown, no
+      other effect, useless in melee; Wizard's Arcane Lock is 100% paralyze plus stun, earlier. Raise the
+      chance and/or duration (settings); maybe an extra effect.
+- [ ] `scarlet-shackles` (Blood Mage): its paralyze is melee-only and wears off before the party can move away.
+      The author later called it a minor side bonus (it also stops Burrowers burrowing; the 100% bleed is the
+      point), so low priority: a longer paralyze (setting) at most.
+- [ ] `blood-lance` (Blood Mage): Bloodfall beats Blood Lance: blood damage items add a flat bonus that
+      Bloodfall applies three times per hit, and with bones it costs nothing. Options: a higher bone cost for
+      Bloodfall, or Blood Lance pierces enemies on several tiles in a line (author's ideas). Note: Bloodfall is
+      close range only, Blood Lance is ranged (trismegistus).
+- [ ] `bone-count` (QoL, on by default): show the party's bone count in the HUD, in the empty space under a
+      Blood Mage's HP bar (where others have mana/stamina). Bones = Item type 16, count +0xd0 (bloodmage-cost
+      already scans them); fits next to the `bloodmage-cost` badge or `party-numbers`. The author also asked
+      the developers (2026-11-19) whether it's possible.

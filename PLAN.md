@@ -29,7 +29,8 @@ released: four are Proton-tested, `melee-accuracy` formulas still needs its Prot
 ## Next, in order
 
 1. §9 balance mods from a Steam post (backlog.md §9; user 2026-12-11: one mod per change, off by default, build
-   now; ranged gets real numbers plus a flexible `ranged-balance` mod; Feel the Flow option after RE).
+   now; ranged gets real numbers plus a flexible `ranged-balance` mod; Feel the Flow option after RE; plus the
+   author's earlier post: DEX crit, Ranger and Blood Mage skills, bone count in the HUD, no forced starting skill).
 2. Game 1.0.7 in-game checks not done yet (Proton): a Blood Mage cast, an item on cooldown, `learned-recipes`,
    `shop-sort`, a melee attack by heroes 2-4 (`grep -n '\[ \] In game 1.0.7' docs/plan/*.md`).
 3. `melee-accuracy` formulas: Proton check of `ranged_mirror` and a broken custom formula; Windows.
@@ -47,11 +48,12 @@ None.
 
 ## Open questions for the user
 
-- §9: move the last Forgetfulness potion to Soulforge or The Furnace? Add the author's earlier post to §9?
+- §9 `forgetfulness-potion`: does the Tower copy stay as well as the new Soulforge and Furnace copies?
 
 ## Last session
 
 2026-12-11 (later): a Steam post on game balance (ConsideredHamster) went into the backlog as §9: one mod per change,
 off by default, build now; ranged gets real numbers plus a flexible `ranged-balance` mod; Feel the Flow's option
-after RE. Open: where the moved Forgetfulness potion goes, Riposte's accuracy bonus, the author's earlier post.
+after RE. Then the author's earlier post went in too, and the Forgetfulness potion is doubled (Soulforge and
+The Furnace). Open: Riposte's accuracy bonus (after RE).
 Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
