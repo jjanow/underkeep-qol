@@ -493,6 +493,22 @@ In order of difficulty; each ships when done, with settings and tests.
   - 2026-11-14: HUD badge (**B** / **HP**) in each Blood Mage's skill slot
     corner, click toggles (`hud_badge`, default on); seen in game, the click
     path tested with pushed SDL clicks.
+  - 2026-12-11, game 1.0.7: `can_cast_skill` (0x140182300) and
+    `selected_hero` (0x140442284) missed: the Hero grew 0x2b8 -> 0x2d0 (two
+    more equipment pointers at +0x268, so skill count/states/selected skill
+    moved +0x10 to 0x278/0x280/0x288; a new stat field moved Hero+0x158..
+    +0x20a by +4). Patterns updated. CanCastSkill, PaySkillCost (0x140185c80)
+    and LoseHP (0x14017dc30) changed only in those offsets and the Item size
+    (0x2c8 -> 0x2d0); same arguments, return codes (8 = not enough health),
+    callers (5, 1, 1) and bone scan. What the mod reads is unchanged: HP
+    +0xfc, class +0x94, party inventory count 0x140442458 with entries at
+    +8 (0x18 each), Item count +0xd0, type +0x100 (16 = bone). The runtime's
+    `savehook::HERO_SIZE` (0x2b8) must become 0x2d0 for the badge and the
+    hotkey on heroes 2-4 (not this mod's file).
+    - [ ] In game 1.0.7: with a Blood Mage not in the first party slot, a
+      cast in `health` mode costs HP and keeps the bones, `bones` mode takes
+      a bone; the badge sits on that hero's slot and its click and the **B**
+      key switch the mode (log line per cast: hp and bones before/after).
 - [x] `inventory-sort`: category → rarity/value → name, merge stacks,
       skip equipped and quick slots; hotkey **S** first, then the overlay
       button anchored to the inventory panel.
@@ -689,6 +705,31 @@ In order of difficulty; each ships when done, with settings and tests.
     game's own slot shows it; 10 hover cycles between the extra slot and
     the game's slot, no errors, nothing left behind. Not tried: an item
     skill, a slot on cooldown, Windows.
+  - 2026-12-11, game 1.0.7 ("Weapon Swap"): 9 patterns missed (3 required).
+    Hero is 0x2d0 bytes (was 0x2b8) and holds 13 equipment pointers at
+    +0x210 (the 11 worn slots, then the other weapon set); skill count,
+    states and the selected-skill pair moved to +0x278/+0x280/+0x288.
+    SkillDef passive +0x5a4 -> +0x5b4; Item skill +0x578 -> +0x580, has-skill
+    +0x598 -> +0x5a0; Item skill state stays +0xd8. The game's skill picker
+    (0x140246520) still lists item skills from slots 0..10 only, so
+    `EQUIP_SLOTS` stays 11. New addresses: TurnManager 0x140441518 (the HUD
+    slot's queue call, now with r14d/r13d), heroes 0x140441738, selected
+    hero 0x140442284, UI event init/post/free 0x1400d7ab0/0x1400d7f90/
+    0x1400d7cf0 (event 0x1a, hero at +0x10, unchanged), HUD skill slot
+    0x14021eae0 (rewritten, smaller frame, same (?, ?, hero) arguments, one
+    call per hero per frame from 0x14021d492), skill tooltip 0x140247300
+    (same arguments), width 0x14043ef7c. `_DoRoundAction` changed only in
+    offsets and a cancel-control check (control id 0x46 -> 0x47, a new
+    control was added); PushAction, the queue gate (0x140141c50, still
+    called with 2), Text_Get and the RoundAction fields are unchanged. The
+    installed-game test now checks the 1.0.7 tooltip addresses.
+    - [ ] In game 1.0.7: assign a class skill and an item skill to extra
+      slots of a hero not in the first party slot; cast both by key and by
+      click (the game's checks run: "Cooldown not finished yet!"), the red
+      cooldown state, right-click opens the game's skill panel and the pick
+      lands in the slot, the hover tooltip shows beside the dungeon view.
+      Swap weapon sets with an item skill assigned: the slot turns missing,
+      then works again after swapping back.
 - [x] `borderless-compat`: borderless fullscreen always takes the game's
       Compatibility ("emulated borderless") path; one on/off setting, on
       by default, nothing saved.
@@ -791,6 +832,26 @@ In order of difficulty; each ships when done, with settings and tests.
     through the hook; the Warrior's next attack started from the game's 0
     again.
   - [ ] Windows.
+  - 2026-12-11, game 1.0.7: both patterns missed. The melee attack is
+    0x140130e10 (still 7 arguments, the 6th the weapon skill); its hit
+    check, now at +0x135, reads the melee bonus from Hero+0x164 (a new
+    Hero field moved +0x158..+0x20a by 4; Righteous Strike flag 0x20a ->
+    0x20e) and is otherwise the same: `100 + bonus - Monster+0x134 -
+    Monster+0x130`, -50 under status 0x1000007. The damage stat function
+    (0x140186ab0) still takes DEX (+0x110) for `uses_dexterity`
+    (Item+0x124), else STR (+0x10c). Ranged (0x140134690): `Hero+0x168 -
+    Monster+0x138 - Monster+0x130`, RecalcStats (0x14017bf20) still adds
+    DEX x 9 to +0x168; thrown (0x1401328d0) still 100 minus the melee
+    evasions. The 1.0.7 changes in these functions (undead bonus damage,
+    the ranged damage cut, aura of blades) all come after the hit roll, so
+    `ranged_mirror` and the other numbers stand. Code: `HERO_MELEE_HIT`
+    0x164, `HERO_RIGHTEOUS` 0x20e, `HIT_CHECK_OFFSET` 0x135. Party heroes
+    are found through `savehook`, whose `HERO_SIZE` must be 0x2d0 for
+    heroes 2-4.
+    - [ ] In game 1.0.7: a melee attack by a hero in slots 2-4 logs `base N
+      instead of 100` with the right STR/DEX and the bonus is back to the
+      game's value afterwards; a Paladin's Righteous Strike attack with
+      `ranged_mirror` shows RS 1; a ranged shot doesn't go through the hook.
 - [x] `learned-recipes` (a player's request, 2026-11-16; built 2026-11-17):
       learned recipes get a check mark on their icon and a tooltip line.
   - Learned = the recipe id is in `Party+0xb30` (count) / `+0xb38`
