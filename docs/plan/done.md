@@ -482,13 +482,16 @@ In order of difficulty; each ships when done, with settings and tests.
     sorted", "not sorted: not now", "sort failed"), and the button's tooltip
     says the order. Clicked with a real (uinput) mouse under Proton: works.
   - Game 1.0.7 (2026-12-11): `gui_ctx` missed (the `addss` registers after
-    it changed; pattern now ends at `F3 0F 58`). Globals moved about +0x20e0
-    (inventory 0x140442450, gui_ctx 0x14043eb68). ItemParams fields from
+    it changed; pattern now ends at `F3 0F 58`). Globals moved +0x20e0 to
+    +0x2218 (gui_ctx 0x14043eb68, inventory 0x140442450 +0x2148). ItemParams fields from
     `recipe` on moved 8 bytes up: price `Item+0x430`, stackable `+0x43a`
     (Inventory::Add 0x140199d80 reads the new offset; otherwise the same
     code). Installed-game test re-pointed to 1.0.7.
-    - [ ] In game 1.0.7: sort a mixed inventory (key Z and the button);
-      split potion stacks merge, prices order within a category.
+    - [ ] In game 1.0.7: sort a mixed inventory (key Z and the button) on
+      the plain HUD, the character sheet and the pad inventory cursor;
+      split potion stacks merge, prices order within a category; no sort
+      while dragging an item (gui_ctx+0x58 and the hud_mode values are
+      not re-checked statically).
 - [x] `weapon-swap`: ranged slot on the character sheet (ranged weapons
       only), drag in/out like other slots, swap via the game's equip function;
       Shift+1..4 and a selected-hero key; `swap_costs_turn` (default true);
