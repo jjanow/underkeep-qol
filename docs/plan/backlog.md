@@ -184,3 +184,65 @@ In order of difficulty; each ships when done, with settings and tests.
       inventory (turns left, one less after a turn), equipped, and in the
       other weapon set (Ready / turns); a shop item has no Ready.
   - [ ] Windows.
+
+## 9. Balance mods (ConsideredHamster's Steam post, 2026-12-11)
+
+Source: "More things about game balance",
+<https://steamcommunity.com/app/2411200/discussions/0/564801682560757021/> (game 1.0.7). A developer (sirrobbo)
+replied that another skill and balance review is already on their list. The same author wrote an earlier
+suggestion post ("my previous wall of text"), which hasn't been read yet.
+
+User's choices (2026-12-11):
+- **One mod per change, off by default**, like `melee-accuracy`: each changes the game's balance, and a pattern
+  miss turns off only that one mod. The names below are working names.
+- **Build now**, without waiting for the developers' review ("it could be weeks"). If a game update overlaps a mod,
+  rework or retire that mod then.
+- Ranged: **show the real numbers** (QoL) **and** a flexible mod that lets players control the nerfs and their
+  formulas as much as possible.
+- Feel the Flow: **decide after RE** which of the three options to build.
+- The author's numbers become settings, with the author's values as defaults.
+- Mods still never alter saves or game files: skill and recipe changes are in-memory def patches (data patches
+  first, see the 2026-11-20 sustainability review) or detours.
+
+Items, in the post's order:
+
+- [ ] `provoking-shout` (Warrior): Provoking Shout redirects damage but isn't worth five skill points. Add
+      immunity to critical hits while it lasts (complements Champion's Grip's stun immunity). RE: the Shout's
+      effect and duration, and where a crit is rolled against a hero.
+- [ ] `riposte` (Warrior): Riposte overlaps Slice and Dice (both deal damage and ignore armor). (a) Replace its
+      armor piercing with extra melee accuracy (setting, amount TBD after RE); (b) let it also trigger on dodged
+      attacks, so Riposte builds don't have to lower Evasion (setting, author: "if possible"). RE: Riposte's proc
+      site (hit vs. dodge branch in the enemy attack, 0x14012e170 on 1.0.6) and its pierce flag.
+- [ ] `divine-guard` (Paladin): practically a waste of points; Sacred Bulwark gives almost the same for the same
+      cost. Duration grows with skill level; recasting refreshes, doesn't stack. Settings: duration per level.
+- [ ] `flame-of-conviction` (Paladin): damage per Zeal scales with skill level, from 3 (vanilla) up to 7-8 at the
+      top level (author's numbers; ~40 damage before resistances at full Zeal). Stun chance (55%) unchanged.
+      Settings: damage per Zeal at each level.
+- [ ] `invisibility-cooldown` (Wizard): Invisibility has no cooldown and can be cast as the last action of every
+      turn (author: 305 mana, 7 mana a cast with Archmage clothes = 43 casts). Give it a cooldown, setting with
+      3 turns as default (author: 3 or 5). RE: the skill def's cooldown field (Arcane Lock has one).
+- [ ] `feel-the-flow` (Wizard): only bonus max mana (60, now 55); not scalable, worthless late. Options from the
+      author: (1) mana regen like the Grave Link mutation, not abusable like Aura of the Void: mana on kill, or
+      on weapon hits; (2) lower spell costs. It should scale with skill level. **Decide after RE** (user,
+      2026-12-11): which hooks exist (kill event, weapon-hit event, PaySkillCost 0x140184940 on 1.0.6).
+- [ ] Ranged, two parts. The last two updates cut ranged accuracy (1.0.6: DEX x 9) and raised every enemy's
+      ranged resistance; the author would rather the equipment bonuses or Ranger skills were cut, and says the
+      character screen "lies" about ranged damage.
+  - [ ] QoL: show the real ranged numbers (damage after the target's ranged resistance, hit chance), probably
+        in `hidden-stats` and/or the enemy-health / tooltip display. RE: where enemy ranged resistance is
+        applied.
+  - [ ] `ranged-balance`: flexible control of the nerfs and their formulas, "as much as possible" (user):
+        ranged hit formula (vanilla DEX x 9, old DEX x 10, custom formula via `src/formula.rs` like
+        `melee-accuracy`), enemy ranged resistance (vanilla / pre-nerf / scale / custom), ranged damage scaling,
+        maybe equipment ranged bonuses. RE: what exactly changed in 1.0.6 and 1.0.7 (`tools/pattern-diff.py`,
+        the uk4 Ghidra project vs. the 1.0.7 one).
+- [ ] `forgetfulness-potion`: move the last Potion of Forgetfulness out of the Tower (point of no return, <30 min
+      before the end) to Soulforge or The Furnace. RE first: how map pickups are placed and whether the save
+      records them (an existing save must not lose or duplicate the potion; may only work for areas not yet
+      visited). Location TBD.
+- [ ] `alchemy-recipes`: recipes that turn two lesser potions into one stronger potion restore less than the two
+      inputs. Change them to augment one lesser potion: e.g. Empty Flask + Potion of Minor Healing + Crimsonspire
+      Berries -> Potion of Healing (same for mana and stamina). Mushroom Stew: make Hearty Mushroom Stew an
+      upgrade of the small stew (e.g. add a mushroom + another berry) instead of the same food per mushroom.
+      Data patch of the recipe defs; check `learned-recipes` (learned state, `_dvojka` twins) and UKMF
+      coexistence.

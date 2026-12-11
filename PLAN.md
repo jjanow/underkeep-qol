@@ -8,7 +8,7 @@ evidence, live in `docs/plan/`; read those only when the work needs them.
 
 | File | What's in it | When to read it |
 | --- | --- | --- |
-| [docs/plan/backlog.md](docs/plan/backlog.md) | the open §6 items in full (`melee-accuracy` formulas, `party-numbers`, `enemy-health`, `hidden-stats`, `item-cooldowns`) | before working on one |
+| [docs/plan/backlog.md](docs/plan/backlog.md) | the open §6 items in full (`melee-accuracy` formulas, `party-numbers`, `enemy-health`, `hidden-stats`, `item-cooldowns`) and §9 balance mods | before working on one |
 | [docs/plan/done.md](docs/plan/done.md) | §0–§8: everything checked off, with findings, patterns and test evidence | when a section or mod comes up (grep the mod name) |
 | [docs/plan/sessions.md](docs/plan/sessions.md) | older "Last session" entries | rarely |
 
@@ -28,13 +28,15 @@ released: four are Proton-tested, `melee-accuracy` formulas still needs its Prot
 
 ## Next, in order
 
-1. Game 1.0.7 in-game checks not done yet (Proton): a Blood Mage cast, an item on cooldown, `learned-recipes`,
+1. §9 balance mods from a Steam post (backlog.md §9; user 2026-12-11: one mod per change, off by default, build
+   now; ranged gets real numbers plus a flexible `ranged-balance` mod; Feel the Flow option after RE).
+2. Game 1.0.7 in-game checks not done yet (Proton): a Blood Mage cast, an item on cooldown, `learned-recipes`,
    `shop-sort`, a melee attack by heroes 2-4 (`grep -n '\[ \] In game 1.0.7' docs/plan/*.md`).
-2. `melee-accuracy` formulas: Proton check of `ranged_mirror` and a broken custom formula; Windows.
-3. `party-numbers`: Windows.
-4. `enemy-health`: Windows.
-5. `hidden-stats`: Windows; Spell Mana Cost with Archmage items in game.
-6. `item-cooldowns`: Windows.
+3. `melee-accuracy` formulas: Proton check of `ranged_mirror` and a broken custom formula; Windows.
+4. `party-numbers`: Windows.
+5. `enemy-health`: Windows.
+6. `hidden-stats`: Windows; Spell Mana Cost with Archmage items in game.
+7. `item-cooldowns`: Windows.
 
 Open sub-checks inside done items (item-highlight in-game objects, melee-accuracy, learned-recipes, shop-sort; mostly
 Windows): `grep -n '\[ \]' docs/plan/done.md`.
@@ -45,11 +47,11 @@ None.
 
 ## Open questions for the user
 
-None.
+- §9: move the last Forgetfulness potion to Soulforge or The Furnace? Add the author's earlier post to §9?
 
 ## Last session
 
-2026-12-11: game 1.0.7 ("Weapon Swap") broke nine mods. Four parallel lanes fixed the patterns and struct offsets
-(hero 0x2d0, item and status entries 0x2d0), retired `weapon-swap` to a handover of slot II weapons, and a fifth lane
-updated the Steam guide to v27 (published). Proton test of the local build; v1.0.20 released. Details: the 1.0.7 line
-in done.md §2. Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
+2026-12-11 (later): a Steam post on game balance (ConsideredHamster) went into the backlog as §9: one mod per change,
+off by default, build now; ranged gets real numbers plus a flexible `ranged-balance` mod; Feel the Flow's option
+after RE. Open: where the moved Forgetfulness potion goes, Riposte's accuracy bonus, the author's earlier post.
+Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
