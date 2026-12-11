@@ -3,11 +3,11 @@
 //!
 //! The game's rules: a recipe item (item_type 19) only shows a recipe's
 //! ingredients. A recipe is *learned* once its id is in the party's list
-//! (`Party+0xb30` count, `+0xb38` array of `String`s, saved as
+//! (`Party+0xb90` count, `+0xb98` array of `String`s, saved as
 //! `unlocked_recipes`), which a successful mortar craft adds to; the mortar's
 //! recipe grid shows exactly that list. Buying or holding the recipe item
 //! doesn't teach it. A recipe item names its recipe in its params
-//! (`Item+0x120`, `recipe` at +0x2f0), and the ids match the recipe list's
+//! (`Item+0x120`, `recipe` at +0x2f8), and the ids match the recipe list's
 //! one to one.
 //!
 //! Two marks, each with its own setting:
@@ -47,13 +47,14 @@ const FALLBACK_NOT_LEARNED: &str = "{a:center}{color_text_darker}Not learned yet
 /// The check-mark sprite the icon mark uses (the quest log's "completed").
 const MARK_SPRITE: &str = "hud_icon_quest_completed";
 
-// Game structures (1.0.5).
+// Game structures (1.0.7; 1.0.5 and 1.0.6 had the party's list at
+// +0xb30 / +0xb38 and the recipe at params +0x2f0).
 const STRING_SIZE: usize = 0x18;
-const PARTY_RECIPE_COUNT: usize = 0xb30; // i32
-const PARTY_RECIPES: usize = 0xb38; // *String
+const PARTY_RECIPE_COUNT: usize = 0xb90; // i32
+const PARTY_RECIPES: usize = 0xb98; // *String
 const ITEM_TYPE: usize = 0x100; // i32
 const ITEM_TYPE_RECIPE: i32 = 19;
-const ITEM_RECIPE: usize = 0x120 + 0x2f0; // String: the recipe id
+const ITEM_RECIPE: usize = 0x120 + 0x2f8; // String: the recipe id
 const GRID_SLOT_COUNT: usize = 0x30; // i32
 const GRID_SLOTS: usize = 0x38; // *Slot
 const SLOT_SIZE: usize = 0x30;

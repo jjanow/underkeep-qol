@@ -1,8 +1,11 @@
 # Patterns for item-cooldowns. Format: CONTRIBUTING.md, "Adding a mod".
-# Addresses in comments are 1.0.6 (Steam) VAs. The party (heroes at +0x10)
+# Addresses in comments are 1.0.6 (Steam) VAs, 1.0.7 ones where named. The
+# function bodies are unchanged in 1.0.7 apart from item field offsets
+# (ItemParams fields from `recipe` on moved 8 bytes up). The party (heroes at +0x10)
 # comes from the runtime's own pattern.
 
-# Item tooltip builder, 0x1402495f0: (String* out, ItemInfo* info,
+# Item tooltip builder, 0x1402495f0 (1.0.7: 0x14024a280, a 0x10 bigger
+# frame): (String* out, ItemInfo* info,
 # ItemParams* params, SkillState* skill, ...; 9 arguments) -> out. Writes
 # the whole item tooltip text. The item tooltip function (0x140249370,
 # which learned-recipes detours) calls it with params = Item+0x120 and
@@ -10,13 +13,14 @@
 # +0x10 turns of cooldown left). Its other caller (0x14024daa0) builds a
 # tooltip from an item definition with both on its stack, never 0x48 apart.
 [item_tooltip_builder]
-pattern = "40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 78 DF FF FF B8 88 21 00 00 E8"
+pattern = "40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 68 DF FF FF B8 98 21 00 00 E8"
 
 # The party inventory (+8 count, +0x10 entries of 0x18 bytes, item first).
-# Hero::EquipItem: `mov rdx, rbx; lea rcx, [inventory]; call Inventory::Remove`.
+# Hero::EquipItem: `mov rdx, rbx; lea rcx, [inventory]; call Inventory::Remove;
+# mov r12d, edi; test r14d, r14d` (1.0.7: 0x14017f62d, inventory 0x140442450).
 # Same pattern as weapon-swap's party_inventory.
 [party_inventory]
-pattern = "48 8B D3 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 44 8B F7 45 85 FF"
+pattern = "48 8B D3 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 44 8B E7 45 85 F6"
 offset = 3
 rip = { disp = 3, len = 7 }
 

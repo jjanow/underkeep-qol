@@ -1,23 +1,29 @@
 //! The stats the mod adds, where each value comes from, and its English
 //! text.
 //!
-//! # Where the values come from (1.0.5 and 1.0.6)
-//! `Hero::RecalcStats` (1.0.5 0x14017a8b0) rebuilds a block of the hero's
+//! # Where the values come from (1.0.5 to 1.0.7)
+//! `Hero::RecalcStats` (1.0.5 0x14017a8b0, 1.0.7 0x14017bf20) rebuilds a block of the hero's
 //! fields from `Hero+0x10c` on whenever gear, level, statuses or passives
 //! change: it zeroes them, sets the base values, adds the same-shaped
 //! "stat block" of every equipped item, passive and active effect
 //! (0x1400cfe80), the stat-derived parts (DEX to crit, ranged hit and
 //! evasion; WIS and END to resistances), clamps some (0x1400d0110) and caps
 //! evasion. The block's fields are named by the item/effect definition
-//! parser (0x1400c2880), and the units by the item tooltip, which shows
+//! parser (0x1400c2880, 1.0.7 0x1400c3210), and the units by the item tooltip, which shows
 //! each as a flat number or a percentage. The mod only reads those fields:
 //! every number is the game's own, after gear, traits and effects.
 //!
 //! What uses them (checked in the code that reads them):
-//! - melee hit: `100 + Hero+0x160 - target evasion - target melee evasion`
-//!   (hero melee attack 0x14012f830); ranged hit: `Hero+0x164` (DEX x 9 in
-//!   1.0.6, x 10 before, plus bonuses) minus the target's evasion and
-//!   ranged evasion (0x140133160).
+//! Offsets below are 1.0.7's (from `damage_up_to_undead`, new in 1.0.7, on,
+//! the block's fields are 4 bytes further than in 1.0.6).
+//! - melee hit: `100 + Hero+0x164 - target evasion - target melee evasion`
+//!   (hero melee attack 0x14012f830, 1.0.7 0x140130f45 reads it); ranged
+//!   hit: `Hero+0x168` (DEX x 9 since 1.0.6, x 10 before, plus bonuses)
+//!   minus the target's evasion and ranged evasion (0x140133160).
+//! - flat damage to undead / animals / bleeding enemies: `Hero+0x154` /
+//!   `+0x158` / `+0x15c`, added to melee and ranged hits when the monster is
+//!   undead (Monster+0x163) or an animal (+0x165) or bleeds (1.0.7
+//!   0x1401311e7, 0x140134978).
 //! - armor against an enemy hit (1.0.6 0x14012e170): melee `armor +
 //!   Hero+0x140` (+ `Hero+0x13c` if the attacker is an animal), ranged
 //!   `armor + Hero+0x144`, minus the attacker's armor pierce, floored at 0.
@@ -26,14 +32,14 @@
 //! - an enemy's hit chance on the hero: `100 - evasion` (`Hero+0x128`,
 //!   capped at `60 + Hero+0x130`), minus `Hero+0x12c` too for a ranged
 //!   attack, minus 50 if the attacker is blind.
-//! - heals: `Hero+0x1e0` is added to heals the hero receives (0x14017d0d0),
-//!   `Hero+0x1e8` to the hero's healing spells, `Hero+0x1e4` to Void Mend
+//! - heals: `Hero+0x1e4` is added to heals the hero receives (0x14017d0d0),
+//!   `Hero+0x1ec` to the hero's healing spells, `Hero+0x1e8` to Void Mend
 //!   (0x1401839e0).
-//! - immunities: bytes `Hero+0x200..0x206` (stun, critical hits, freeze,
+//! - immunities: bytes `Hero+0x204..0x20a` (stun, critical hits, freeze,
 //!   blindness, paralysis, disease, fall damage).
 //!
 //! The spell mana cost isn't in that block: `Hero::PaySkillCost` (1.0.6
-//! 0x140184940) works it out on every cast, see [`spell_mana_cost`].
+//! 0x140184940, 1.0.7 0x140185c80, same code) works it out on every cast, see [`spell_mana_cost`].
 
 /// The stats page's sections the mod adds to (rows go at each one's end).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -193,7 +199,10 @@ impl Stat {
     }
 }
 
-// Hero fields (i32 unless noted), 1.0.5 and 1.0.6.
+// Hero fields (i32 unless noted), 1.0.7. The stat block at Hero+0x10c is
+// laid out as the definition parser names it; 1.0.7 put the new
+// `damage_up_to_undead` at block+0x48 (Hero+0x154), so every field from
+// `damage_up_to_animals` on moved 4 bytes up (1.0.5 / 1.0.6 offsets 4 lower).
 const ARMOR: usize = 0x134;
 const EVASION_RANGED: usize = 0x12c;
 const EVASION_CAP: usize = 0x130;
@@ -203,50 +212,51 @@ const PROTECT_RANGED: usize = 0x144;
 const UNARMED_UP: usize = 0x148;
 const MELEE_UP: usize = 0x14c;
 const RANGED_UP: usize = 0x150;
-const DMG_ANIMALS: usize = 0x154;
-const DMG_BLEEDING: usize = 0x158;
-const DMG_OBJECTS: usize = 0x15c;
-const MELEE_HIT: usize = 0x160;
-const RANGED_HIT: usize = 0x164;
-const UNARMED_BONUS: usize = 0x168;
-const MELEE_BONUS: usize = 0x16c;
-const RANGED_BONUS: usize = 0x170;
-const MELEE_PIERCE: usize = 0x174;
-const RANGED_PIERCE: usize = 0x178;
-const RESIST_VOID: usize = 0x198;
-const XP_BONUS: usize = 0x19c;
-const SPELL_BONUS: usize = 0x1a0;
-const FIRE_SPELL_BONUS: usize = 0x1a4;
-const ICE_SPELL_BONUS: usize = 0x1a8;
-const LIGHTNING_SPELL_BONUS: usize = 0x1ac;
-const BLOOD_SPELL_BONUS: usize = 0x1b0;
-const FIRE_BONUS: usize = 0x1b4;
-const ICE_BONUS: usize = 0x1b8;
-const LIGHTNING_BONUS: usize = 0x1bc;
-const SPELL_UP: usize = 0x1c0;
-const FIRE_SPELL_UP: usize = 0x1c4;
-const ICE_SPELL_UP: usize = 0x1c8;
-const LIGHTNING_SPELL_UP: usize = 0x1cc;
-const BLOOD_SPELL_UP: usize = 0x1d0;
-const FIRE_UP: usize = 0x1d4;
-const ICE_UP: usize = 0x1d8;
-const LIGHTNING_UP: usize = 0x1dc;
-const HEAL_RECEIVED: usize = 0x1e0;
-const VOID_MEND_HEAL: usize = 0x1e4;
-const SPELL_HEAL: usize = 0x1e8;
-const BURN_CHANCE: usize = 0x1ec;
-const BURN_DURATION: usize = 0x1f0;
-const FREEZE_CHANCE: usize = 0x1f4;
-const SPELL_FREEZE_CHANCE: usize = 0x1f8;
-const BLEED_UP: usize = 0x1fc;
+const DMG_UNDEAD: usize = 0x154;
+const DMG_ANIMALS: usize = 0x158;
+const DMG_BLEEDING: usize = 0x15c;
+const DMG_OBJECTS: usize = 0x160;
+const MELEE_HIT: usize = 0x164;
+const RANGED_HIT: usize = 0x168;
+const UNARMED_BONUS: usize = 0x16c;
+const MELEE_BONUS: usize = 0x170;
+const RANGED_BONUS: usize = 0x174;
+const MELEE_PIERCE: usize = 0x178;
+const RANGED_PIERCE: usize = 0x17c;
+const RESIST_VOID: usize = 0x19c;
+const XP_BONUS: usize = 0x1a0;
+const SPELL_BONUS: usize = 0x1a4;
+const FIRE_SPELL_BONUS: usize = 0x1a8;
+const ICE_SPELL_BONUS: usize = 0x1ac;
+const LIGHTNING_SPELL_BONUS: usize = 0x1b0;
+const BLOOD_SPELL_BONUS: usize = 0x1b4;
+const FIRE_BONUS: usize = 0x1b8;
+const ICE_BONUS: usize = 0x1bc;
+const LIGHTNING_BONUS: usize = 0x1c0;
+const SPELL_UP: usize = 0x1c4;
+const FIRE_SPELL_UP: usize = 0x1c8;
+const ICE_SPELL_UP: usize = 0x1cc;
+const LIGHTNING_SPELL_UP: usize = 0x1d0;
+const BLOOD_SPELL_UP: usize = 0x1d4;
+const FIRE_UP: usize = 0x1d8;
+const ICE_UP: usize = 0x1dc;
+const LIGHTNING_UP: usize = 0x1e0;
+const HEAL_RECEIVED: usize = 0x1e4;
+const VOID_MEND_HEAL: usize = 0x1e8;
+const SPELL_HEAL: usize = 0x1ec;
+const BURN_CHANCE: usize = 0x1f0;
+const BURN_DURATION: usize = 0x1f4;
+const FREEZE_CHANCE: usize = 0x1f8;
+const SPELL_FREEZE_CHANCE: usize = 0x1fc;
+const BLEED_UP: usize = 0x200;
 // u8 flags.
-const IMMUNE_STUN: usize = 0x200;
-const IMMUNE_CRIT: usize = 0x201;
-const IMMUNE_FREEZE: usize = 0x202;
-const IMMUNE_BLIND: usize = 0x203;
-const IMMUNE_PARALYZE: usize = 0x204;
-const IMMUNE_DISEASE: usize = 0x205;
-const IMMUNE_FALL: usize = 0x206;
+const IMMUNE_STUN: usize = 0x204;
+const IMMUNE_CRIT: usize = 0x205;
+const IMMUNE_FREEZE: usize = 0x206;
+const IMMUNE_BLIND: usize = 0x207;
+const IMMUNE_PARALYZE: usize = 0x208;
+const IMMUNE_DISEASE: usize = 0x209;
+const IMMUNE_FALL: usize = 0x20a;
 const RACE: usize = 0x90;
 const CLASS: usize = 0x94;
 const STR: usize = 0x10c;
@@ -258,20 +268,21 @@ const WIS: usize = 0x118;
 const EQUIP: usize = 0x210;
 const EQUIP_SLOTS: usize = 11;
 const SLOT_SHIELD: usize = 5;
-/// Active effects: count (i32), data pointer; entries of 0x2c8 bytes with
-/// the effect id (i32) first.
-const EFFECTS_COUNT: usize = 0x298;
-const EFFECTS: usize = 0x2a0;
-const EFFECT_SIZE: usize = 0x2c8;
+/// Active effects: count (i32), data pointer; entries of 0x2d0 bytes with
+/// the effect id (i32) first (1.0.6: 0x298, 0x2a0, 0x2c8).
+const EFFECTS_COUNT: usize = 0x2b0;
+const EFFECTS: usize = 0x2b8;
+const EFFECT_SIZE: usize = 0x2d0;
 /// Arcane Appetite (mutation): every spell costs 1 mana more.
 const EFFECT_ARCANE_APPETITE: i32 = 0xa0;
 /// Item fields: item type, two-handed flag, requirements (the item params
 /// at +0x120: class +8, STR +0xc, DEX +0x10, WIS +0x14, END +0x18) and its
-/// three features `{type, ?, bonus}` 0xc apart.
+/// three features `{type, ?, bonus}` 0xc apart. 1.0.7 moved the params
+/// fields from `recipe` on 8 bytes up (two-handed was 0x430, features 0x43c).
 const ITEM_TYPE: usize = 0x100;
 const ITEM_PARAMS: usize = 0x120;
-const ITEM_TWO_HANDED: usize = 0x430;
-const ITEM_FEATURES: usize = 0x43c;
+const ITEM_TWO_HANDED: usize = 0x438;
+const ITEM_FEATURES: usize = 0x444;
 const ITEM_TYPE_ARMOR: i32 = 5;
 /// Item feature `cloak_of_the_spells`: "Your spells cost N less mana".
 const FEATURE_SPELL_MANA: i32 = 9;
@@ -510,6 +521,16 @@ evasion are taken off it when the attack is rolled."
         "",
         "Points of the target's armor this hero's ranged hits ignore, from gear and effects \
 (a weapon's own armor pierce is in its tooltip)."
+    ),
+    stat!(
+        "damage_undead",
+        Offense,
+        Field(DMG_UNDEAD),
+        Signed,
+        false,
+        "Damage to Undead",
+        "",
+        "Flat damage added to this hero's hits on undead enemies."
     ),
     stat!(
         "damage_animals",

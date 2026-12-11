@@ -1,16 +1,19 @@
 # Patterns for learned-recipes. Format: CONTRIBUTING.md, "Adding a mod".
-# Addresses in comments are 1.0.5 (Steam) VAs. The party (g_party, with the
-# learned-recipe list at +0xb30/+0xb38) comes from the runtime's own pattern.
+# Addresses in comments are 1.0.5 (Steam) VAs, 1.0.7 ones where named. The
+# party (g_party, with the learned-recipe list at +0xb90/+0xb98 in 1.0.7,
+# +0xb30/+0xb38 before) comes from the runtime's own pattern.
 
-# Item tooltip text, 0x140248ed0: (String* out, Item* item, Item* compare,
+# Item tooltip text, 0x140248ed0 (1.0.7: 0x14024a000, a 0x10 bigger frame,
+# otherwise the same code but for the item price's offset): (String* out, Item* item, Item* compare,
 # int mode, bool, bool) -> out. Wraps the tooltip builder (0x140249150), which
 # lists a recipe's ingredients for item_type 19. Called for the inventory,
 # shop, chest and equipment tooltips. Found as the builder's caller that
 # passes Item+0x120 (the item's params).
 [item_tooltip]
-pattern = "40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 98 F4 FF FF 48 81 EC 68 0C 00 00"
+pattern = "40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 88 F4 FF FF 48 81 EC 78 0C 00 00"
 
-# An item grid's slots, 0x140199f80: (Grid* grid, int* hover_out, int mode,
+# An item grid's slots, 0x140199f80 (1.0.7: 0x14019b170, registers
+# swapped, same code): (Grid* grid, int* hover_out, int mode,
 # int hero, void* cb). Draws every slot: its background, then the item icon
 # through the slot widget (0x140209ac0). Slots at grid+0x38 (count +0x30),
 # 0x30 bytes each: +0x10 the slot's rect on screen (x, y, w, h, GUI units,

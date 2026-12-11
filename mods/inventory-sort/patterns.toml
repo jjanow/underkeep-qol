@@ -32,9 +32,9 @@ rip = { disp = 2, len = 7 }
 # built). Its +0x58 is the press/drag state (0 idle, 1 pressed, 2 dragging,
 # the "__drag__" code). Site: the per-frame update's `mov rcx, [ctx]` that
 # loads the argument of GuiBegin, then `mulss xmm0, [..]; mov [rbp+..], rax;
-# mulss xmm1, [..]; addss xmm3, xmm0`.
+# mulss xmm1, [..]; addss` (the addss registers changed in 1.0.7).
 [gui_ctx]
-pattern = "48 8B 0D ?? ?? ?? ?? F3 0F 59 05 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? F3 0F 59 0D ?? ?? ?? ?? F3 0F 58 D8"
+pattern = "48 8B 0D ?? ?? ?? ?? F3 0F 59 05 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? F3 0F 59 0D ?? ?? ?? ?? F3 0F 58"
 rip = { disp = 3, len = 7 }
 
 # The game state (dword; 1 startup logo, 5/6 menus, 3 is excluded by the

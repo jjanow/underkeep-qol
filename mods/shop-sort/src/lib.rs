@@ -32,7 +32,7 @@ use sort::Entry;
 
 const ID: &str = "shop-sort";
 
-// Game structures (1.0.5).
+// Game structures (1.0.7; the panel and grid fields are as in 1.0.5).
 /// Shop panel: the merchant's inventory and its grid.
 const PANEL_MERCHANT_INV: usize = 0x160;
 const PANEL_MERCHANT_GRID: usize = 0x188;
@@ -50,7 +50,7 @@ const ENTRY_SEQ: usize = 0x0c;
 const ITEM_DEF: usize = 0x08;
 const ITEM_TYPE: usize = 0x100;
 const ITEM_WEAPON_TYPE: usize = 0x120; // params +0
-const ITEM_BUY_PRICE: usize = 0x42c; // params +0x30c
+const ITEM_BUY_PRICE: usize = 0x434; // params +0x314 (0x30c before 1.0.7)
 /// ItemDef: its name (String).
 const DEF_NAME: usize = 0x78;
 

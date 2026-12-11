@@ -1,4 +1,4 @@
-//! The game's party inventory and HUD state in memory (game 1.0.5; offsets
+//! The game's party inventory and HUD state in memory (game 1.0.7; offsets
 //! from static analysis, see `patterns.toml`).
 //!
 //! Everything here runs on the game's main thread (from `on_frame`, called
@@ -25,8 +25,9 @@ const LISTENER_DIRTY: usize = 0x100;
 const ITEM_DEF: usize = 0x08;
 const ITEM_COUNT: usize = 0xd0;
 const ITEM_TYPE: usize = 0x100;
-const ITEM_PRICE: usize = 0x428;
-const ITEM_STACKABLE: usize = 0x432;
+/// Item params (+0x120) `price` and `stackable`; 1.0.7 moved them 8 bytes up.
+const ITEM_PRICE: usize = 0x430;
+const ITEM_STACKABLE: usize = 0x43a;
 /// The item definition's name (an engine `String`: data pointer, length).
 const DEF_NAME_DATA: usize = 0x80;
 const DEF_NAME_LEN: usize = 0x88;

@@ -1,7 +1,7 @@
 //! The stats page's row vector and how the mod's rows go into it.
 //!
 //! The page keeps its rows in a vector at `page+0x28`: `{count i32,
-//! capacity i32, data*}`, rows of 0x140 bytes:
+//! capacity i32, data*}`, rows of 0x148 bytes (0x140 before game 1.0.7):
 //! - `+0x00` kind (i32): 0 a stat, 1 a section header, 2 an active effect;
 //! - `+0x08` the text key (a game `String`), `+0x20` the value (`String`);
 //! - the rest plain data (zero for stats; an effect's data for kind 2).
@@ -18,7 +18,7 @@
 
 use crate::stats::Section;
 
-pub const ROW_SIZE: usize = 0x140;
+pub const ROW_SIZE: usize = 0x148;
 pub const ROW_KIND: usize = 0x00;
 pub const ROW_KEY: usize = 0x08;
 pub const ROW_VALUE: usize = 0x20;

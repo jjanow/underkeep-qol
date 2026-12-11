@@ -1,7 +1,7 @@
 //! `item-cooldowns`: the cooldown left on an item's ability, in the item's
 //! tooltip (README, "Mod designs").
 //!
-//! The game's rules (1.0.6): an item with an ability (a belt that heals, a
+//! The game's rules (1.0.6, same in 1.0.7): an item with an ability (a belt that heals, a
 //! staff with a spell) carries one ability state at `Item+0xd8`, laid out
 //! like a hero's skill state: +0x00 the `SkillDef*`, +0x0c its level, +0x10
 //! the turns of cooldown left (`Item+0xe8`). Using the ability sets it to the
@@ -40,13 +40,13 @@ const KEY_READY: &str = "uk_qol_item_cooldown_ready";
 const FALLBACK_LEFT: &str = "{color_text}{a:left}Cooldown left{a:right}{color_msg_danger}%1\n";
 const FALLBACK_READY: &str = "{color_text}{a:left}Cooldown left{a:right}{color_msg_success}Ready\n";
 
-// Game structures (1.0.6).
+// Game structures (1.0.7).
 /// The builder gets the item's params and ability at these offsets.
 const ITEM_PARAMS: usize = 0x120;
 const ITEM_SKILL: usize = 0xd8;
-/// ItemParams: the "has an ability" flag (i32; `Item+0x598`, what
-/// `Hero::CanCastSkill` checks).
-const PARAMS_HAS_SKILL: usize = 0x478;
+/// ItemParams: the "has an ability" flag (i32; `Item+0x5a0`, what
+/// `Hero::CanCastSkill` checks; 1.0.6 had it at params+0x478).
+const PARAMS_HAS_SKILL: usize = 0x480;
 /// Ability state: def, level, turns left.
 const SKILL_DEF: usize = 0x00;
 const SKILL_LEVEL: usize = 0x0c;
@@ -57,9 +57,11 @@ const DEF_COOLDOWN: usize = 0x4c;
 const INV_COUNT: usize = 0x08;
 const INV_ENTRIES: usize = 0x10;
 const INV_ENTRY_SIZE: usize = 0x18;
-/// Hero: 11 equipment slots of Item*.
+/// Hero: 13 Item* from +0x210 (1.0.7): the 11 worn slots, then the two of
+/// the other weapon set (the game's own weapon swap, new in 1.0.7), whose
+/// items keep counting down too.
 const HERO_EQUIP: usize = 0x210;
-const EQUIP_SLOTS: usize = 11;
+const EQUIP_SLOTS: usize = 13;
 /// No cooldown in the game is anywhere near this; larger values are junk.
 const COOLDOWN_MAX: i32 = 100_000;
 
@@ -467,7 +469,7 @@ mod tests {
     }
 
     /// Resolves every pattern against the game's exe when it's installed
-    /// (skipped otherwise) and checks the addresses found in 1.0.6.
+    /// (skipped otherwise) and checks the addresses found in 1.0.7.
     #[test]
     fn patterns_resolve_on_installed_game() {
         use std::collections::BTreeMap;
@@ -484,18 +486,18 @@ mod tests {
         let build = uk_qol_runtime::build::detect_from_file(&exe)
             .unwrap()
             .sha256_hex();
-        if build != "556f696519db3a948f1ef1f37e4fdc23293c330d00d93399380dd2c3606055ba" {
+        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
             return; // another game version
         }
         let mapped = uk_qol_runtime::pe::map_file(&file).unwrap();
         let img = Image::new(&mapped).unwrap();
         let expected: BTreeMap<&str, u32> = [
-            ("item_tooltip_builder", 0x2495f0),
-            ("party_inventory", 0x440308),
-            ("text_get", 0xecd00),
-            ("string_concat", 0x27de0),
-            ("string_assign", 0x27a00),
-            ("string_free", 0x3000),
+            ("item_tooltip_builder", 0x24a280),
+            ("party_inventory", 0x442450),
+            ("text_get", 0xedcb0),
+            ("string_concat", 0x28770),
+            ("string_assign", 0x28390),
+            ("string_free", 0x3010),
         ]
         .into_iter()
         .collect();
@@ -615,6 +617,13 @@ mod tests {
             party[at..at + 8].copy_from_slice(&b.to_le_bytes());
             assert!(party_has(i, party.as_ptr() as usize, b));
             assert!(!party_has(i, 0, b));
+
+            // In hero 1's other weapon set (slot 12).
+            party[at..at + 8].copy_from_slice(&0usize.to_le_bytes());
+            assert!(!party_has(i, party.as_ptr() as usize, b));
+            let at = savehook::PARTY_HEROES + savehook::HERO_SIZE + HERO_EQUIP + 12 * 8;
+            party[at..at + 8].copy_from_slice(&b.to_le_bytes());
+            assert!(party_has(i, party.as_ptr() as usize, b));
         }
     }
 }
