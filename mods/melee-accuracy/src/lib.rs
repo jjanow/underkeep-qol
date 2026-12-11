@@ -5,7 +5,7 @@
 //! `DEX x 9 + ranged hit bonuses - evasion - ranged evasion`, but a melee
 //! one is a flat `100 + melee hit bonuses - evasion - melee evasion`, with
 //! no stat in it. The melee bonus
-//! is a field of the hero (`Hero+0x160`, rebuilt by `Hero::RecalcStats`
+//! is a field of the hero (`Hero+0x164`, rebuilt by `Hero::RecalcStats`
 //! from gear and mutations); the hero's melee attack function reads it once,
 //! when it rolls the hit.
 //!
@@ -17,7 +17,7 @@
 //!   damage on: effective Dexterity if the attacking item has
 //!   `uses_dexterity`, else effective Strength (also when unarmed).
 //! - `ranged_mirror`: `(STR + DEX + 5) / 2 x 9`, the ranged rule's
-//!   `DEX x 9` (game 1.0.6; `x 10` before) with the average of the two
+//!   `DEX x 9` (game 1.0.6 and 1.0.7; `x 10` before) with the average of the two
 //!   stats; 15 points give 90, as 10 DEX does at range. Plus a flat bonus while Righteous
 //!   Strike is on, so Paladins don't need all four stats.
 //! - `custom`: a formula the player types in.
@@ -49,21 +49,21 @@ const CUSTOM: &str = "custom_formula";
 const DEFAULT_PER_POINT: i64 = 2;
 const DEFAULT_RIGHTEOUS: i64 = 10;
 
-// Hero fields (1.0.5).
+// Hero fields (1.0.7).
 const HERO_STR: usize = 0x10c; // i32, effective (gear and mutations in)
 const HERO_DEX: usize = 0x110; // i32, effective
 const HERO_END: usize = 0x114; // i32, effective
 const HERO_WIS: usize = 0x118; // i32, effective
-const HERO_MELEE_HIT: usize = 0x160; // i32, melee hit bonus
+const HERO_MELEE_HIT: usize = 0x164; // i32, melee hit bonus (0x160 before 1.0.7)
 /// Set by casting Righteous Strike (Paladin), cleared by the hero attack
 /// routine after the attack; the melee attack applies it to plain attacks
 /// only (no weapon skill, its 6th argument null).
-const HERO_RIGHTEOUS: usize = 0x20a; // u8
+const HERO_RIGHTEOUS: usize = 0x20e; // u8 (0x20a before 1.0.7)
 // Item: ItemParams at +0x120, uses_dexterity its byte at +4.
 const ITEM_USES_DEX: usize = 0x124;
 
-/// Where `melee_hit_chance` sits in `melee_attack` (1.0.5).
-const HIT_CHECK_OFFSET: usize = 0x134;
+/// Where `melee_hit_chance` sits in `melee_attack` (1.0.7; +0x134 before).
+const HIT_CHECK_OFFSET: usize = 0x135;
 
 /// The formula in use, with a short name for the log; `None` leaves every
 /// attack to the game (a custom formula that doesn't parse).
@@ -150,7 +150,7 @@ unsafe fn wr(p: usize, off: usize, v: i32) {
 }
 
 /// Which stat an attack with `weapon` uses: the game's damage rule
-/// (0x140185680). Returns (name, value).
+/// (0x140186ab0 in 1.0.7). Returns (name, value).
 ///
 /// # Safety
 /// `hero` must be a live Hero, `weapon` 0 or a live Item.
@@ -408,7 +408,7 @@ mod tests {
 
     /// A zeroed hero and item big enough for the fields used.
     fn hero(str_: i32, dex: i32, melee: i32) -> Vec<u8> {
-        let mut h = vec![0u8; 0x2b8];
+        let mut h = vec![0u8; 0x2d0];
         h[HERO_STR..HERO_STR + 4].copy_from_slice(&str_.to_le_bytes());
         h[HERO_DEX..HERO_DEX + 4].copy_from_slice(&dex.to_le_bytes());
         h[HERO_MELEE_HIT..HERO_MELEE_HIT + 4].copy_from_slice(&melee.to_le_bytes());
