@@ -745,8 +745,8 @@ and the panel beside the list says what it does, as for the game's own rows.
   armor ignored (melee, ranged), armor against melee and against ranged
   attacks, ranged evasion, the evasion cap and void resistance.
 - Shown when the hero has them: experience bonus; healing received, spell
-  healing and Void Mend healing; unarmed damage; damage to animals,
-  bleeding enemies and objects; fire, ice and lightning damage and bonus;
+  healing and Void Mend healing; unarmed damage; damage to undead,
+  animals, bleeding enemies and objects; fire, ice and lightning damage and bonus;
   spell damage and bonus (all, fire, ice, lightning, blood); spell mana
   cost (Voidcaller and Wizard: what the Archmage items take off every
   spell's cost, and the +1 of Arcane Appetite); chance to
