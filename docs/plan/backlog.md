@@ -119,6 +119,26 @@ In order of difficulty; each ships when done, with settings and tests.
     - [ ] In game: Archmage items on a Wizard or Voidcaller.
     The Blood Mage's equivalent (`red_mask`, feature 0x13, HP cost) isn't
     shown yet.
+  - Game 1.0.7 (2026-12-11): rebuild 0x140237bd0 and push 0x14027c020
+    missed: stats page rows grew to 0x148 bytes (`imul 0x148`; kind, key,
+    value as before). The stat block (parser 0x1400c3210) has the new
+    `damage_up_to_undead` at block+0x48 = `Hero+0x154`, so every field from
+    `damage_up_to_animals` on is 4 bytes further: animals 0x158, bleeding
+    0x15c, objects 0x160, melee hit 0x164, ranged hit 0x168 (DEX x 9,
+    unchanged), void resist 0x19c, heals 0x1e4 / 0x1e8 / 0x1ec, immunities
+    0x204..0x20a. RecalcStats 0x14017bf20: same formulas (evasion cap
+    60 + 0x130), except the aura of blades no longer adds to ranged damage
+    and the HP/mana/stamina change; the mod only reads the fields.
+    Undead / animal / bleeding damage are added to melee and ranged hits
+    (0x1401311e7, 0x140134978; Monster+0x163 undead). New row **Damage to
+    Undead** (Offense, shown when not 0). PaySkillCost 0x140185c80 is the
+    same code: effects at `Hero+0x2b0` / `+0x2b8`, 0x2d0 each; item
+    features `Item+0x444`, two-handed `+0x438`. Text_Exists 0x1400eda70:
+    only its jump table moved.
+    - [ ] In game 1.0.7: stats page of a Ranger (ranged hit, Damage to
+      Undead with Ranger's Guard or a Gravebane/Corpsebane ring), a
+      Wizard with an Archmage item (Spell Mana Cost), descriptions in the
+      side panel, `show_zero` on; the game's own rows unchanged.
 - [ ] `item-cooldowns` (2026-11-21, a player's request: see a belt's
       ability cooldown without equipping it): a line at the bottom of an
       item's tooltip with the turns of cooldown left, or Ready. On by
@@ -138,4 +158,17 @@ In order of difficulty; each ships when done, with settings and tests.
     (Abandoned Caves): Belt of Second Wind "Cooldown left 37", 36 after one
     waited turn; Ring of Lightning Bolt "Ready" in green; a plain sword has
     no line. Not tried: an equipped item, slot II, other languages, shops.
+  - Game 1.0.7 (2026-12-11): the builder (0x14024a280, frame 0x10 bigger,
+    same 9 arguments; the outer tooltip still passes `Item+0x120` and
+    `+0xd8`) and `party_inventory` missed (Hero::EquipItem now `mov r12d,
+    edi; test r14d, r14d` after the call; site 0x14017f62d, inventory
+    0x140442450). Has-ability flag moved to params +0x480 (`Item+0x5a0`,
+    the builder's `cmp [rdi+0x480], 0`). Cast (0x140185098: turns left =
+    SkillDef+0x4c) and the inventory tick (0x14018914a: `Item+0xe8` - 1)
+    unchanged. Heroes now hold 13 item pointers at +0x210 (11 worn + the
+    native weapon swap's other set); Ready counts all 13. Hero stride comes
+    from the core `HERO_SIZE` (0x2d0 in 1.0.7, core lane's fix).
+    - [ ] In game 1.0.7: an item with an ability on cooldown in the
+      inventory (turns left, one less after a turn), equipped, and in the
+      other weapon set (Ready / turns); a shop item has no Ready.
   - [ ] Windows.

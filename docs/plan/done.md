@@ -481,6 +481,14 @@ In order of difficulty; each ships when done, with settings and tests.
   - 2026-11-14: the result is a toast ("Inventory sorted", "… already
     sorted", "not sorted: not now", "sort failed"), and the button's tooltip
     says the order. Clicked with a real (uinput) mouse under Proton: works.
+  - Game 1.0.7 (2026-12-11): `gui_ctx` missed (the `addss` registers after
+    it changed; pattern now ends at `F3 0F 58`). Globals moved about +0x20e0
+    (inventory 0x140442450, gui_ctx 0x14043eb68). ItemParams fields from
+    `recipe` on moved 8 bytes up: price `Item+0x430`, stackable `+0x43a`
+    (Inventory::Add 0x140199d80 reads the new offset; otherwise the same
+    code). Installed-game test re-pointed to 1.0.7.
+    - [ ] In game 1.0.7: sort a mixed inventory (key Z and the button);
+      split potion stacks merge, prices order within a category.
 - [x] `weapon-swap`: ranged slot on the character sheet (ranged weapons
       only), drag in/out like other slots, swap via the game's equip function;
       Shift+1..4 and a selected-hero key; `swap_costs_turn` (default true);
@@ -806,6 +814,15 @@ In order of difficulty; each ships when done, with settings and tests.
     Endurance, Minor Mana, Cure Poison). Each is learned on its own. README
     says so. Possible follow-up (not decided): show the ingredients in the
     shop's item panel too, where the two look identical.
+  - Game 1.0.7 (2026-12-11): `item_tooltip` missed (frame 0x10 bigger;
+    now 0x14024a000, same arguments, builder call `Item+0x120` / `+0xd8`
+    unchanged). The party's recipe list moved to `Party+0xb90` / `+0xb98`
+    (party fields after the hero array +0x60; the `unlocked_recipes` loader
+    0x14018aa60 uses +0xb90) and the recipe id to params +0x2f8. Grid
+    slot drawing 0x14019b170: registers only; `g_ui` (+0x630), sprite table
+    and count resolve unchanged.
+    - [ ] In game 1.0.7: a learned and an unlearned recipe in the inventory
+      and in Barlo's shop (check marks and both tooltip lines).
 - [x] `shop-sort` (a player's request, 2026-11-18: "swords together, armor
       types together"): the merchant's list in shops stays sorted. User's
       choices: its own mod (not an inventory-sort setting), always on (no
@@ -831,6 +848,14 @@ In order of difficulty; each ships when done, with settings and tests.
     order (unique 0..n-1, next_seq raised to n) before the original runs.
     Sorting key: buy price `Item+0x42c`; weapon kind `Item+0x120` read only
     for item_type 1.
+  - Game 1.0.7 (2026-12-11): `g_shop_panel` missed (the HUD field the
+    shop-open command sets moved from +0xf54 to +0x1024); panel now
+    0x140443800, +0x160 / +0x188 as before (each referenced once, as in
+    1.0.6). Buy price moved to `Item+0x434` (params +0x314). Grid update
+    0x14019ab10 and the category function 0x1400ee4a0 are the same code.
+    - [ ] In game 1.0.7: open a shop with mixed weapons and armor; the
+      merchant list is grouped by kind, cheapest first; buy one item and
+      sell one back.
   - [x] Proton, 2026-11-18, game 1.0.5: Barlo's shop (shop test recipe)
     with 16 extra weapons and armor pieces added in mixed order. Sorted on
     first open (before any trade): swords, dagger, axes 30 → 60, maces
