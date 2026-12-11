@@ -59,7 +59,7 @@ use crate::steam;
 /// [`guard`] id of the save hooks' own code.
 pub const GUARD_ID: &str = "core-save";
 
-// --- Game structures (1.0.5) ------------------------------------------------
+// --- Game structures (1.0.5; hero size 1.0.7) --------------------------------
 
 /// `SaveInfo+0x08`: the save's file name (`String`), e.g. `save_1`.
 pub const SAVEINFO_FILE_NAME: usize = 0x08;
@@ -67,8 +67,9 @@ pub const SAVEINFO_FILE_NAME: usize = 0x08;
 pub const PARTY_HEROES: usize = 0x10;
 /// Heroes in the party.
 pub const HERO_COUNT: usize = 4;
-/// Size of a hero struct (the stride of the party's hero array).
-pub const HERO_SIZE: usize = 0x2b8;
+/// Size of a hero struct (the stride of the party's hero array): 0x2d0 since
+/// game 1.0.7 (0x2b8 before; the fields up to `+0x108` didn't move).
+pub const HERO_SIZE: usize = 0x2d0;
 /// `Hero+0x00`: slot in use (byte, non-zero).
 pub const HERO_VALID: usize = 0x00;
 /// `Hero+0x08`: `hero_id` (`i32`), the creation slot (0..3).

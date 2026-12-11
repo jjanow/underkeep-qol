@@ -19,7 +19,8 @@ pattern = "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 
 pattern = "4C 8B 15 ?? ?? ?? ?? 44 8B C9 48 C7 44 24 10 00 00 00 00 41 8B 8A 28 04 00 00 85 C9"
 
 
-# The overlay pass of the dungeon view, 0x14013ed40 (1.0.6; optional). With
+# The overlay pass of the dungeon view, 0x14013ed40 (1.0.6; 0x1401403c0 in
+# 1.0.7; optional). With
 # the option "Show items behind objects" on (cvar value 3), it draws every
 # item in view again on top of everything, as GUI sprite commands (kind 10)
 # with color (1, 1, 1, 0.5). Found from the cvar index the options menu

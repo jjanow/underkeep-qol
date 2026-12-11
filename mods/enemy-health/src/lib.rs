@@ -1,16 +1,17 @@
 //! `enemy-health`: each enemy's health as numbers on the game's own enemy
 //! health bars (README, "Mod designs").
 //!
-//! # What the game draws (1.0.5; same code in 1.0.6)
+//! # What the game draws (1.0.5; the same fields in 1.0.6 and 1.0.7)
 //! The dungeon HUD calls the enemy-bar function (pattern `enemy_bars`,
-//! 1.0.5 0x1401ffc60, 1.0.6 0x1401ffd50) every frame. It finds the (up to
-//! two) enemies the party faces and, for each one whose `invisible_hp_bar`
-//! flag (`Monster+0x128`) is clear, draws a health bar near the top of the
-//! dungeon view (size by `hpbar_size`, `Monster+0x1f1`) filled
-//! `Monster+0xd0` (health) / `Monster+0x120` (maximum), with the enemy's
-//! name centred in it. Right after, it calls the status-icon row (pattern
-//! `enemy_status_row`, 1.0.5 0x1401ff4a0, 1.0.6 0x1401ff590; its only
-//! caller) with the monster and the rect just below the bar:
+//! 1.0.5 0x1401ffc60, 1.0.6 0x1401ffd50, 1.0.7 0x140200c00) every frame. It
+//! finds the (up to two) enemies the party faces and, for each one whose
+//! `invisible_hp_bar` flag (`Monster+0x128`) is clear, draws a health bar
+//! near the top of the dungeon view (size by `hpbar_size`, `Monster+0x1f1`)
+//! filled `Monster+0xd0` (health) / `Monster+0x120` (maximum), with the
+//! enemy's name centred in it. Right after, it calls the status-icon row
+//! (pattern `enemy_status_row`, 1.0.5 0x1401ff4a0, 1.0.6 0x1401ff590, 1.0.7
+//! 0x140200440; its only caller) with the monster and the rect just below
+//! the bar:
 //! `{x, y + h, w, h}` in GUI space, where `{x, y, w, h}` is the bar.
 //!
 //! # What the mod does
@@ -36,7 +37,7 @@ use uk_qol_runtime::toast;
 const ID: &str = "enemy-health";
 const KEYS: [&str; 2] = ["toggle_key", "toggle_pad"];
 
-// Monster struct fields (1.0.5 and 1.0.6).
+// Monster struct fields (1.0.5 to 1.0.7).
 const MONSTER_HP: usize = 0xd0; // i32
 const MONSTER_MAX_HP: usize = 0x120; // i32
 

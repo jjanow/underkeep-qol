@@ -1,7 +1,7 @@
 //! `party-numbers`: each hero's health and second bar (stamina, mana or
 //! Zeal) as numbers on the portrait bars (README, "Mod designs").
 //!
-//! # What the game draws (1.0.5 0x14021e6b0, same in 1.0.6)
+//! # What the game draws (1.0.5 0x14021e6b0, same in 1.0.6 and 1.0.7)
 //! Under each portrait (`face_rect_N`) the game draws two bars, starting at
 //! the portrait's corner plus `face_hp_mana_offset` ([`hud::bar_offset`]),
 //! the second one [`hud::SECOND_BAR_DY`] lower:
@@ -32,7 +32,7 @@ use uk_qol_runtime::toast;
 const ID: &str = "party-numbers";
 const KEYS: [&str; 2] = ["toggle_key", "toggle_pad"];
 
-// Hero struct fields (i32), 1.0.5 and 1.0.6.
+// Hero struct fields (i32), 1.0.5 to 1.0.7 (1.0.7 grew the hero after +0x108).
 const HERO_MAX_HP: usize = 0xec;
 const HERO_MAX_STAMINA: usize = 0xf0;
 const HERO_MAX_MANA: usize = 0xf4;
