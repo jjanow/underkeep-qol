@@ -353,8 +353,10 @@ Sorts the open inventory (party stash or a hero's bag).
 **Retired.** Game 1.0.7 added its own weapon sets: every hero has a second
 weapon and off-hand set, swapped with a right-click on a weapon slot, the
 small switch buttons on the character sheet, **RT+X** on a gamepad, or the
-control **Swap Weapons (Hero)** (unbound on the keyboard by default; bind it
-in the game's controls). The game's sets cover shields and two-handed
+control **Swap Weapons (Hero)**, for the selected hero (unbound on the
+keyboard by default; to bind it, add a line such as
+`control_swap_weapons x none gamepad_rtrigger+gamepad_x` to the game's
+`game_config.txt`, which keeps the gamepad binding). The game's sets cover shields and two-handed
 weapons, cost no turn, and are kept in the game's own save. So this mod's
 second weapon slot ("slot II"), its keys, HUD button and settings are gone.
 
@@ -367,8 +369,10 @@ lost, the mod now gives them back:
   hero (also in the mod's section of the overlay menu and in the log).
 - **Save the game afterwards.** The sidecar entry is cleared only when the
   game saves with the weapon in the inventory. If you quit without saving,
-  the next load gives it back again; a weapon is never added twice to the
-  same game.
+  the next load gives it back again; it is added once per load.
+- Weapons the old mod had *parked* (their hero had left the party, or the
+  sidecar didn't match its save) come back too. The old mod warned that
+  those may already be in the party; check for a duplicate.
 - If the game doesn't take a weapon, it stays in the sidecar and the message
   says so.
 

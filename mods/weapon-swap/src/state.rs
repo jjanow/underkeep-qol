@@ -510,6 +510,22 @@ mod tests {
     }
 
     #[test]
+    fn another_load_forgets_the_returned_weapons() {
+        // Returned from save A, then save B is loaded (A's game state is
+        // gone): saving B must not remove B's own entry for the same weapon.
+        let a = sidecar(OLD);
+        let mut m = Migration::default();
+        m.loaded(&a, &mut no_warn);
+        for e in m.take_pending() {
+            m.returned(e);
+        }
+        let mut b = sidecar(OLD);
+        m.loaded(&b, &mut no_warn);
+        assert!(m.on_save(&mut b).is_empty());
+        assert_eq!(b, sidecar(OLD));
+    }
+
+    #[test]
     fn new_game_is_empty() {
         let mut m = Migration::default();
         m.loaded(&ModSaveState::default(), &mut no_warn);

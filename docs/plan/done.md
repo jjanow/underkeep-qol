@@ -644,8 +644,10 @@ In order of difficulty; each ships when done, with settings and tests.
       (0x14017bf20). So shields and two-handers are covered by the game.
     - It queues no round action (nothing on the TurnManager queue,
       0x1401c9540, in it or its callees): a swap costs no turn, in or out
-      of combat. It's refused while the monsters move and in target mode
-      (the HUD caller's checks).
+      of combat. The key's caller (0x14021c090) checks `g_game_state != 3`,
+      HUD mode 1 or 6, no target mode, the menu closed and an unidentified
+      0x1400545b0 being false; not checked whether that blocks the
+      monsters' turn.
     - Callers: the character sheet's small switch buttons on the weapon and
       shield slots (`barbie_slot_quick_switch_rect`, sprites
       `hud_barbie_slot_switch_1/2`, 0x14022c3b0), right-click on a HUD
@@ -653,8 +655,11 @@ In order of difficulty; each ships when done, with settings and tests.
       ("Swap Weapons (Hero)", id 0x1e, on the selected hero, 0x14021c090,
       with the hint `tooltip_swap_weapons`). Its control table entry
       (0x140308520) defaults to `none none gamepad_rtrigger+gamepad_x`:
-      unbound on the keyboard, but listed with the other "(Hero)" controls,
-      so it can be bound in the controls menu or `game_config.txt`. One
+      unbound on the keyboard. Its label sits with the other "(Hero)"
+      controls in the text file, but whether the Keyboard Controls menu
+      lists it wasn't checked; a `game_config.txt` line
+      (`control_swap_weapons <key> none ...`, like `control_hero1`) works
+      either way. One
       key for the selected hero; no per-hero keys (select with
       `control_hero1..4` first). Tutorial `tutorial_swap_weapon`: "Right-click
       a weapon slot to swap weapons."
@@ -698,18 +703,24 @@ In order of difficulty; each ships when done, with settings and tests.
     `state.rs` cover parsing, cleared-only-after-a-save, once per load,
     refused and unreadable entries.
   - In-game check (lead, 1.0.7): `qol_save_1.toml` (save 001) holds
-    `3:Ingwam` `item_sling` in slot II; no other sidecar holds one. Load
-    save 001: a toast "Ingwam's slot II weapon (sling) is back in the party
-    inventory", the sling in the inventory once, log line. Load it again
-    without saving: the sling again, once (save 001's game file never had
-    it). Then F5 or save to slot 1: the log says the entry is cleared and
-    `qol_save_1.toml` has no `[mods.weapon-swap...]` tables left; load
-    again: no toast, one sling. For a parked weapon, a missing hero and a
-    bad def, seed the quicksave's sidecar (append
+    `3:Ingwam` `item_sling` in slot II; no other sidecar holds one. The
+    save (Nov 25) is newer than its sidecar (Nov 14), so first count the
+    slings in save 001 with the mod off (baseline). Mod on, load 001: toast
+    "Ingwam's slot II weapon (sling) is back in the party inventory",
+    baseline + 1 slings, log line. Load 001 again without saving: again
+    baseline + 1 (001's game file never had it). F5: only
+    `qol_save_quick.toml` loses the entry (reloading 001 still returns
+    it, as it should). Save from the menu to slot 1: the log says the entry
+    is cleared, `qol_save_1.toml` has no `[mods.weapon-swap...]` tables;
+    load 001 again: no toast, baseline + 1. Autosave: load 001, take a
+    level change (autosave), load the autosave: the sling, no toast.
+    Parked, missing hero and bad def: append to the quicksave's sidecar
     `[mods.weapon-swap.global] parked = [{ def = "item_short_bow", hero =
     "9:Gone" }]` and `[mods.weapon-swap.heroes."0:Nobody".ranged] def =
-    "item_does_not_exist"`): the bow comes back, the bad def gives a
-    "couldn't return" toast and stays in the sidecar after a save.
+    "item_does_not_exist"`, load the quicksave: "a parked slot II weapon
+    (short bow, from Gone)" comes back; the bad def gives a "couldn't
+    return" toast and stays in the sidecar after a save. Also check: is
+    "Swap Weapons (Hero)" listed in Keyboard Controls?
 - [x] `extra-skill-slots`: 3 extra slots (1–5), HUD layout data patch,
       right-click to assign, unbound keys, sidecar persistence.
   - Deviation: overlay HUD buttons instead of a layout data patch (§5).

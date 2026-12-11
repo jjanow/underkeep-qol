@@ -21,7 +21,7 @@ use uk_qol_runtime::egui;
 use uk_qol_runtime::host::{FrameCtx, LoadCtx, Mod, ModSaveState};
 
 use game::Game;
-use state::{Entry, Migration};
+use state::{Entry, Migration, Source};
 
 const ID: &str = "weapon-swap";
 
@@ -53,6 +53,21 @@ fn describe(e: &Entry) -> String {
     }
 }
 
+/// The weapon and where it was, for messages: "Ingwam's slot II weapon
+/// (sling)", or for one the old mod had parked (its hero had left, or its
+/// sidecar didn't match the save, so it may be in the party already) "a
+/// parked slot II weapon (bow, from Bo)".
+fn whose(e: &Entry) -> String {
+    let what = describe(e);
+    match &e.source {
+        Source::Hero(_) => format!("{}'s slot II weapon ({what})", e.hero_name()),
+        Source::Parked(_) => match e.hero_name() {
+            "?" | "" => format!("a parked slot II weapon ({what})"),
+            hero => format!("a parked slot II weapon ({what}, from {hero})"),
+        },
+    }
+}
+
 impl WeaponSwap {
     /// Logs `msg`, shows it over the game and keeps it for the menu.
     fn tell(&mut self, msg: String) {
@@ -66,20 +81,19 @@ impl WeaponSwap {
 
     fn return_weapons(&mut self, game: Game) {
         for e in self.migration.take_pending() {
-            let what = describe(&e);
-            let hero = e.hero_name().to_owned();
+            let whose = whose(&e);
             match game.put_in_inventory(&e.item) {
                 Ok(()) => {
                     self.tell(format!(
-                        "{hero}'s slot II weapon ({what}) is back in the party inventory. \
-                         Save the game to keep it there."
+                        "{whose} is back in the party inventory. Save the game to keep it \
+                         there."
                     ));
                     self.migration.returned(e);
                 }
                 Err(err) => {
                     self.tell(format!(
-                        "couldn't return {hero}'s slot II weapon ({what}): {err}. It stays \
-                         in the mod's save data; check the inventory, then load the save again."
+                        "couldn't return {whose}: {err}. It stays in the mod's save data; \
+                         check the inventory, then load the save again."
                     ));
                     self.migration.refused(e);
                 }
@@ -186,6 +200,26 @@ mod tests {
     fn words() {
         assert_eq!(item_words("item_short_bow"), "short bow");
         assert_eq!(item_words("sling"), "sling");
+        let e = |source| Entry {
+            source,
+            item: state::StoredItem {
+                def: "item_sling".into(),
+                count: 1,
+                cooldown: 0,
+            },
+        };
+        assert_eq!(
+            whose(&e(Source::Hero("3:Ingwam".into()))),
+            "Ingwam's slot II weapon (sling)"
+        );
+        assert_eq!(
+            whose(&e(Source::Parked("slot 2".into()))),
+            "a parked slot II weapon (sling, from slot 2)"
+        );
+        assert_eq!(
+            whose(&e(Source::Parked("?".into()))),
+            "a parked slot II weapon (sling)"
+        );
     }
 
     #[test]
