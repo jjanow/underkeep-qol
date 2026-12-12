@@ -1,0 +1,14 @@
+# Tower Level 4: the chest (entity 34) no longer holds the Potion of
+# Forgetfulness; the rest of its loot stays. A chest's loot is read from
+# the level when it is opened (its saved state keeps none), so this also
+# applies to a visited level whose chest is still closed.
+file = "level/Tower_Level4.level"
+
+[[op]]
+expect = "entities[id=34].def"
+value = "chest_mausoleum1"
+
+[[op]]
+replace = "entities[id=34].props.loot"
+find = " item_respec_potion"
+value = ""

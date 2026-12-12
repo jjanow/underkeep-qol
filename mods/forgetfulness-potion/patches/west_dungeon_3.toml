@@ -1,0 +1,15 @@
+# The Furnace: a Potion of Forgetfulness on the floor, on the tile of the
+# two bones at (-14, -62). Ids and the guard: see west_dungeon_1.toml.
+file = "level/West_Dungeon_3.level"
+
+[[op]]
+expect = "last_static_entity_id"
+value = 208
+
+[[op]]
+add = "entities[]"
+value = { id = 209, def = "item_respec_potion", x = -14, y = -62, dir = 2, props = {} }
+
+[[op]]
+set = "last_static_entity_id"
+value = 209

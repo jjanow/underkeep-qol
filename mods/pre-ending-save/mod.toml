@@ -1,0 +1,15 @@
+id = "pre-ending-save"
+name = "Save before the ending"
+version = "1.0.20"
+author = "underkeep-qol"
+description = "When an ending starts, the game first writes one extra save, \"Before the ending\" in the Load Game list, so you can load it afterwards and keep exploring (for example to hunt the enemies you missed). It holds the moment the ending began: the final fight is won and the party stands where it was. Your own saves, the quick save and the autosave are never touched; the next ending you reach replaces this one save, and you can delete it in the save menu like any other."
+# Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
+game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
+enabled = true
+
+[[settings]]
+key = "save_name"
+type = "string"
+default = "Before the ending"
+label = "Name in the save list"
+description = "The name the extra save shows in the Load Game list."

@@ -1,0 +1,22 @@
+# Soulforge - Outer Halls: a Potion of Forgetfulness on the floor, on the
+# tile of the coins and the great axe at (-23, -72) near the entrance.
+# A new static entity must have an id above the level's
+# last_static_entity_id (raised with it): the game spawns a level entity a
+# save doesn't have only when its id is above the save's last static id,
+# so existing saves that visited the level get it once. The expect is the
+# guard: if an update raises the level's own last id, this patch fails
+# (and the mod's load check turns the mod off) instead of lowering it,
+# which the game would refuse as a corrupted level.
+file = "level/West_Dungeon_1.level"
+
+[[op]]
+expect = "last_static_entity_id"
+value = 357
+
+[[op]]
+add = "entities[]"
+value = { id = 358, def = "item_respec_potion", x = -23, y = -72, dir = 2, props = {} }
+
+[[op]]
+set = "last_static_entity_id"
+value = 358
