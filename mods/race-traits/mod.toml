@@ -1,6 +1,6 @@
 id = "race-traits"
 name = "Stronger racial traits"
-version = "1.1.0"
+version = "1.1.1"
 author = "underkeep-qol"
 description = "Makes the choice of race matter more: each racial trait is scaled up, with a setting per race. Human Fast Learner gives more experience, Dwarf Deep Sight more elemental resistance, Elk Beastwarden more armor against animals, Stoneborn Stonebound more armor per step, Slugman Eye Stalks adds hit chance and makes the fire weakness bigger, and a Raven starts with more stable mutations. Existing heroes get the new values (except Raven mutations, which are rolled when a hero is made). A balance change, off by default; the trait numbers and texts take effect the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

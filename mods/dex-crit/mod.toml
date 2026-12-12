@@ -1,6 +1,6 @@
 id = "dex-crit"
 name = "Dexterity crit"
-version = "1.1.0"
+version = "1.1.1"
 author = "underkeep-qol"
 description = "More critical chance from Dexterity: the game gives Dexterity / 10 for melee and Dexterity / 7 for ranged (10 Dexterity = 1% melee crit); this raises it to Dexterity / 3 (default) or / 2 for both, or a formula of your own. Crit-immune enemies stay immune. The character sheet shows the new chances, and its descriptions the new formula. Off by default: it changes the game's balance."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

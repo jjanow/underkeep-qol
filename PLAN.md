@@ -22,7 +22,7 @@ under the item they concern ("decided 2026-11-14", "the user's decision"); there
 
 ## Where we are
 
-Sections 0–10 are done. Latest release **v1.1.0** (2026-12-12) for game 1.0.7: 12 new mods from players' requests
+Sections 0–10 are done. Latest release **v1.1.1** (2026-12-12, runs next to Awakened Evil; v1.1.0 before it) for game 1.0.7: 12 new mods from players' requests
 (`bone-count`, `skill-cycle`, `no-starting-skill`, `stat-total`, `stat-allocation`, `custom-portraits`,
 `pre-ending-save` on by default; `new-equipment`, `ranged-balance`, `race-traits`, `ranger-hunting`,
 `forgetfulness-potion` off), the 14 section 9 balance mods (off by default) and new features in `enemy-health`,
@@ -31,8 +31,8 @@ Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
 
 ## Next, in order
 
-1. Watch for player reports on v1.1.0 (Steam threads, GitHub issues), above all `new-equipment` saves and
-   `custom-portraits` pictures.
+1. Watch for player reports on v1.1.x (Steam threads, GitHub issues), above all `new-equipment` saves,
+   `custom-portraits` pictures and running next to Awakened Evil; coordinate with its author (Krugmods).
 2. Optional Proton spot checks (`grep -n '\[ \]' docs/plan/done.md`): `item-highlight` lever or wall button,
    forest boulder, tree hole, village barrels, non-switchable brazier, the mid-session fallback look;
    `learned-recipes` mark on a moving item.
@@ -50,11 +50,12 @@ None.
 
 ## Last session
 
-2026-12-12 (night run, user asleep; release approved in advance if no problems or questions): everything left done in
-seven parallel lanes sharing the game by a lock (display, ranged, combat-data, levels, creation, portraits, input),
-each built, unit-tested and seen in game under Proton, merged one by one with full checks; a docs pass folded the lane
-notes into done.md, README and CONTRIBUTING. Coordinator decisions: `pre-ending-save` also keeps a point-of-no-return
-copy ("Before the Tower"); `enemy-health` shows the ranged resistance `ranged-balance` applies; `custom-portraits`
-part (a) dropped (vanilla 1.0.7 already lets any race take any face, proven in game). Final smoke test of merged main
-passed (defaults and the combination run). v1.1.0 released.
+2026-12-12 (morning): v1.1.1 for a player report (Discord, screenshot): Awakened Evil (Nexus mod 18, a plugin
+of the Underkeep Mod Framework) turned off its save check ("Game_LoadFromSlot head not found") next to us. Its
+plugin searches memory for ~70 function heads and their calls when the framework loads it, after our hooks used to
+go in; ours also broke its enchanting (`itemmap`'s GetDef), casting enchantments and Storage. Moving the load hook
+to its call sites alone wasn't enough (AE checks the calls too). Fix: hooks installed at the game's first winmm
+call, patterns resolved on the exe file. Tested in game with AE installed (then removed, game folder verified
+against a hash manifest); details in done.md section 2 (save hooks). AE's files and the player's logs are in the
+untracked `3rdparty/` (local exclude).
 Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).

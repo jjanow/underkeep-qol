@@ -1,6 +1,6 @@
 id = "ranger-hunting"
 name = "Ranger hunting"
-version = "1.1.0"
+version = "1.1.1"
 author = "underkeep-qol"
 description = "Beasts can drop a Ham when killed, so a party low on coins can hunt for food. By default only a Ranger's hunting counts: when a beast dies and the last hit it took was a Ranger's (rats, wolves, snakes, frogs, vultures, burrowers, worms, basilisks, wyverns, hypogryphs), a Ham may drop where it fell. The other mode gives every party the drop on any beast kill. Insects, spiders and plant creatures never drop meat, and a few placed beasts with hand-made loot (the mine worms, which already drop worm meat, some burrowers and vultures) keep theirs in the 'every party' mode. A balance change, off by default."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

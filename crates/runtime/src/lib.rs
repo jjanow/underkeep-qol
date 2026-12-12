@@ -95,6 +95,12 @@ fn run(builtin: &'static [host::ModCtor]) {
         }
     };
 
+    // Patterns and hooks wait until the game's own startup code begins (its
+    // first winmm call, see the startup gate below), so other mod loaders
+    // that patch the game before it starts (the Underkeep Mod Framework
+    // loads its plugins then) find the game's code as shipped, and our
+    // hooks go in on top of theirs.
+    wait_for_game_start();
     let safe = begin_session();
     let dir = data_dir();
     let config = match dir
@@ -118,7 +124,7 @@ fn run(builtin: &'static [host::ModCtor]) {
         }
     };
     let patterns_dir = dir.as_ref().map(|d| d.join("patterns"));
-    // The runtime's own patterns, resolved before any mod's hooks go in.
+    // The runtime's own patterns, resolved on the exe file's image.
     let core = match &image {
         Some(img) if !safe.is_on() => Some(corehooks::resolve(
             img,
@@ -177,9 +183,41 @@ fn run(builtin: &'static [host::ModCtor]) {
 // are parsed and the startup logo starts during game init, which races this
 // thread. The proxy calls `wait_ready` on the game's first winmm call (SDL
 // initializing its timer), so the game waits there until `run` is done.
+// `run` itself waits for that call before it resolves patterns and installs
+// hooks ([`wait_for_game_start`]): before it, other loaders' plugins may
+// still be checking and patching the game's code.
 
 static READY: Mutex<bool> = Mutex::new(false);
 static READY_CV: std::sync::Condvar = std::sync::Condvar::new();
+static STARTED: Mutex<bool> = Mutex::new(false);
+static STARTED_CV: std::sync::Condvar = std::sync::Condvar::new();
+
+/// Longest `run` waits for the game's first winmm call. Normally it comes
+/// within seconds (later with another loader's plugins starting first); if
+/// it never comes (the proxy isn't the loader, tests), run goes on.
+const GAME_START_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Blocks the runtime thread until the game reaches the startup gate.
+fn wait_for_game_start() {
+    let started = std::time::Instant::now();
+    let Ok(guard) = STARTED.lock() else {
+        return;
+    };
+    let reached = STARTED_CV
+        .wait_timeout_while(guard, GAME_START_WAIT, |s| !*s)
+        .map(|(s, _)| *s)
+        .unwrap_or(false);
+    let waited = started.elapsed().as_millis();
+    if reached {
+        log(&format!(
+            "game startup reached after {waited} ms; installing hooks"
+        ));
+    } else {
+        log(&format!(
+            "the game didn't reach the startup gate in {waited} ms; installing hooks now"
+        ));
+    }
+}
 
 struct ReadyOnDrop;
 
@@ -201,6 +239,10 @@ pub fn signal_ready() {
 /// finished. Called by the proxy on the game's first winmm call; must not be
 /// called from the runtime thread or under the loader lock.
 pub fn wait_ready(timeout: std::time::Duration) -> bool {
+    if let Ok(mut s) = STARTED.lock() {
+        *s = true;
+        STARTED_CV.notify_all();
+    }
     let started = std::time::Instant::now();
     let Ok(guard) = READY.lock() else {
         return false;

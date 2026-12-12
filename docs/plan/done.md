@@ -237,18 +237,34 @@ still carry open sub-checks (`- [ ]`, mostly in-game checks): `grep -n '\[ \]' d
   - Game_LoadFromSlot is hooked at its two calls (1.0.7: 0x1400d8b36 with
     silent = 1, 0x1400d8af4 with silent = 0, both in the game-state switch
     0x1400d8450; patterns `game_load_call_1`/`_2`) with
-    `HookSet::call_site`, not at its first bytes (2026-12-12, v1.1.1).
-    Awakened Evil (Nexus mod 18, on the Underkeep Mod Framework) looks for
-    those bytes in memory for its save check ("Save check 1.9.2 is off:
-    Game_LoadFromSlot head not found") and turned it off when our jump was
-    there first; in the other order our own pattern missed and the load
-    hook was off. Now the function's bytes stay as shipped, a detour of it
-    by another mod runs inside ours, and `game_load_from_slot` also
-    resolves through `game_load_call_1` when its head is hooked. If the
-    calls aren't found, the function itself is detoured as before. Tests:
+    `HookSet::call_site`, not at its first bytes (2026-12-12, v1.1.1); if
+    the calls aren't found, the function itself is detoured as before.
+    `game_load_from_slot` also resolves through `game_load_call_1`. Tests:
     `hook::win_tests::call_site_hook_leaves_the_callee_alone` (Wine),
     `savehook::tests::load_call_sites_checks_both_calls`,
     `corehooks::tests::load_resolves_with_a_hooked_head` (real exe).
+  - Running next to Awakened Evil (Nexus mod 18, a plugin of the Underkeep
+    Mod Framework; player report 2026-12-12, "Save check 1.9.2 is off:
+    Game_LoadFromSlot head not found"), v1.1.1. AE searches memory for
+    about 70 function heads and checks the calls to them when the
+    framework loads it, about 10 s after our hooks used to go in. With our
+    hooks in first it turned off its save check, enchanting (`GetDef`,
+    our `itemmap`), casting enchantments (`can_cast_skill`), Storage and
+    more; moving our load hook to its call sites only changed the message
+    ("the load menu doesn't call the load the plugin found"). Fix: `run`
+    waits for the game's first winmm call (the startup gate, right after
+    the framework's "starting the game") before resolving patterns and
+    installing hooks, and `host::own_image` maps the exe file from disk,
+    so patterns match whatever others patched and our detours chain on
+    top of theirs.
+  - [x] In game 1.0.7 (Proton, 2026-12-12) with framework 1.0.5 + AE 1.9.2
+    and 21 of our mods on: AE's warnings match a run without us (three
+    unrelated ones); its save check, GetDef hook, casting enchantments,
+    Storage and Dreadfall eyes are in; ours all active, the game waited
+    688 ms at the gate. Loading a save started without AE: AE refused it
+    (its save check working through our call-site hook), our load hook
+    ran. Without AE: menu load and F9 quickload both through the load
+    hook, F5 quicksave wrote the sidecar.
   - The game writes saves only through `ISteamRemoteStorage` (1.0.5).
     Sidecars go there too (next item); the local fallback is
     `uk_qol/saves/<account>/<save>.qol.toml`, `<account>` from
@@ -1443,6 +1459,11 @@ decision, 2026-12-12). No item waits on a Windows check.
     items (a player's report). Tested in game 1.0.6 with Proton.
 - [x] Test matrix: Windows, Linux Proton, Steam Deck; fresh install,
       update, uninstall, save loads without mods.
+  - 2026-12-12: version 1.1.1, tag `v1.1.1`: runs next to the Underkeep Mod
+    Framework's plugins (Awakened Evil): patterns from the exe file, hooks
+    installed at the game's first winmm call, Game_LoadFromSlot hooked at
+    its calls (section 2, save hooks). Player report on Discord, tested in
+    game with framework 1.0.5 + AE 1.9.2.
   - Linux Proton, 2026-11-14, with the released 1.0.0 Linux manager (CLI):
     `detect`/`status` found the Flatpak install; a fresh `install` (no
     loader in the folder) downloaded the runtime zip, checked it against

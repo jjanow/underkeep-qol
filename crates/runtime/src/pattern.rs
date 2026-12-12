@@ -5,7 +5,7 @@
 //! `"48 8B 05 ?? ?? ?? ?? E8 ? ? ? ?"`. A pattern must match exactly once
 //! (`find_unique`); zero or several matches mean the mod using it is off for
 //! that build. Everything here works on an image-layout buffer indexed by RVA
-//! (`pe::map_file`, or the mapped module in game).
+//! (`pe::map_file`; in game too, `host::own_image`).
 
 use crate::pe::Headers;
 use std::fmt;

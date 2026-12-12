@@ -1,6 +1,6 @@
 id = "pre-ending-save"
 name = "Saves before the point of no return and the ending"
-version = "1.1.0"
+version = "1.1.1"
 author = "underkeep-qol"
 description = "Keeps two extra saves you can load to keep exploring, without touching your own saves, the quick save or the autosave. \"Before the Tower\" is written when you meet the wizard on Tower Level 5, the moment the game shuts the Tower's door to the outside for good (its point of no return): load it to roam the whole world again, for example to hunt the enemies you missed. It is taken inside that meeting, which is used up in it, so it is for exploring; finish the game from your own saves. \"Before the ending\" is written when an ending starts, at the moment it began (after the last fight or choice); for the Tower endings the way out is already shut there, so from it you can explore the Tower and the Undertower. The next time either moment comes, its save is replaced; delete them in the save menu like any other."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

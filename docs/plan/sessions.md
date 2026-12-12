@@ -2,6 +2,13 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-12 (night run, user asleep; release approved in advance if no problems or questions): everything left done in
+  seven parallel lanes sharing the game by a lock (display, ranged, combat-data, levels, creation, portraits, input),
+  each built, unit-tested and seen in game under Proton, merged one by one with full checks; a docs pass folded the lane
+  notes into done.md, README and CONTRIBUTING. Coordinator decisions: `pre-ending-save` also keeps a point-of-no-return
+  copy ("Before the Tower"); `enemy-health` shows the ranged resistance `ranged-balance` applies; `custom-portraits`
+  part (a) dropped (vanilla 1.0.7 already lets any race take any face, proven in game). Final smoke test of merged main
+  passed (defaults and the combination run). v1.1.0 released.
 - 2026-12-12 (docs only): Windows testing dropped from the plan. The user has had no Windows machine for over a
   year; Wine/Proton stands in for Windows (the user's decision). `windows-checks.md` deleted, every `[ ] Windows.`
   line removed; `melee-accuracy` formulas, `party-numbers`, `enemy-health` and `item-cooldowns` (open only for

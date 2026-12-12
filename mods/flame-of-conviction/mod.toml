@@ -1,6 +1,6 @@
 id = "flame-of-conviction"
 name = "Flame of Conviction"
-version = "1.1.0"
+version = "1.1.1"
 author = "underkeep-qol"
 description = "The Paladin's Flame of Conviction deals more fire damage per Zeal as the skill levels up (the game's is 3 per Zeal at every level; only the stun chance grows). The skill tooltip shows the new number. Off by default: it changes the game's balance."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

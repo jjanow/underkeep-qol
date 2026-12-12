@@ -165,9 +165,10 @@ game's data and loads mods from a `mods` folder). They use different DLL
 names, and the framework itself doesn't change the game code our mods
 hook. Its mods can bring their own DLLs, though: if one of those changes a
 function a mod here needs, that mod turns itself off and the mod menu says
-why. The save hooks leave the game's load function as it is (since
-1.1.1), so mods that check it, like Awakened Evil's save check, still
-find it. On Linux each needs its own DLL
+why. Since 1.1.1 our hooks go in once the framework has started its
+mods, on top of theirs, so its mods find the game's code as shipped
+(checked in game with Awakened Evil 1.9.2: its save check, enchanting and
+every other feature stay on, and our mods all load). On Linux each needs its own DLL
 override, in one launch option:
 `WINEDLLOVERRIDES="version=n,b;winmm=n,b" %command%`. The manager's **Set
 it in Steam for me** adds ours to an override that is already there and
@@ -231,7 +232,9 @@ from Linux too).
   screen shows (`version 1.0.7`). Both go into the log and bug reports.
 - **Byte-pattern scanning.** Each mod lists the functions it needs as patterns
   with wildcards (`48 8B ?? ?? 0F 85 ...`) plus how to get from the match to the
-  target. Patterns are resolved once at startup. If a required pattern finds no
+  target. Patterns are resolved once at startup, on the exe file as shipped
+  (so hooks other software already put in don't hide them), and the hooks go
+  in when the game's own startup begins, after other loaders' plugins. If a required pattern finds no
   match or more than one, that mod is disabled and the reason is logged and
   shown in the overlay. Other mods keep working.
 - **Hooks.** Function detours and small in-place patches, applied and removed

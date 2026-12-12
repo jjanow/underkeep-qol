@@ -1,6 +1,6 @@
 id = "inventory-sort"
 name = "Inventory sort"
-version = "1.1.0"
+version = "1.1.1"
 author = "underkeep-qol"
 description = "Sorts the party inventory with one key press or the Sort button on the inventory panel, with pinned items (bones, the Mortar and Pestle) first."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

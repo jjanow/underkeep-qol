@@ -1,6 +1,6 @@
 id = "feel-the-flow"
 name = "Feel the Flow"
-version = "1.1.0"
+version = "1.1.1"
 author = "underkeep-qol"
 description = "The Wizard's Feel the Flow passive also feeds the wizard mana, scaling with its level, on top of its usual max mana bonus. Pick how: mana when the party kills an enemy (default, like the Gravemind Link mutation), mana when the wizard's own weapon attack hits, or cheaper spells. Off by default: it changes the game's balance."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

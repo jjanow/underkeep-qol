@@ -2,9 +2,10 @@
 //! patches ([`crate::datapatch`]), the HUD's addresses ([`crate::hud`])
 //! and the overlay's in-frame HUD hook (`overlay::layer`). Their patterns are `patterns/core.toml` (built in;
 //! `uk_qol/patterns/core.toml` replaces it whole, like a mod's override),
-//! resolved before any mod's hooks change the code. The hooks go in during
-//! startup, before the startup gate lets the game's init run, and stay in
-//! for the life of the process. Not installed in safe mode.
+//! resolved on the exe file's image ([`host::own_image`]), so hooks already
+//! in the code (ours or another loader's) don't hide them. The hooks go in
+//! when the game reaches the startup gate, before it lets the game's init
+//! run, and stay in for the life of the process. Not installed in safe mode.
 
 use std::collections::BTreeMap;
 use std::path::Path;

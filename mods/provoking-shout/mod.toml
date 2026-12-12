@@ -1,6 +1,6 @@
 id = "provoking-shout"
 name = "Provoking Shout crit immunity"
-version = "1.1.0"
+version = "1.1.1"
 author = "underkeep-qol"
 description = "While Provoking Shout draws the enemies' attacks to the Warrior, the Warrior is also immune to critical hits, so the five skill points buy a real tank skill (Champion's Grip gives stun immunity the same way). The skill's summary says so (in English). A balance change, off by default; turning it on or off takes effect the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

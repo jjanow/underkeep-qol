@@ -3394,7 +3394,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-dft"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "serde",
  "toml",
@@ -3402,7 +3402,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-manager"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "dirs",
  "eframe",
@@ -3422,7 +3422,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-alchemy-recipes"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3431,7 +3431,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-blood-lance"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3440,7 +3440,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-bloodmage-cost"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-runtime",
@@ -3448,7 +3448,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-bone-count"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-runtime",
@@ -3456,14 +3456,14 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-borderless-compat"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "uk-qol-runtime",
 ]
 
 [[package]]
 name = "uk-qol-mod-custom-portraits"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "egui",
  "png",
@@ -3474,7 +3474,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-dex-crit"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3483,7 +3483,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-divine-guard"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3492,7 +3492,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-enemy-health"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-mod-melee-accuracy",
@@ -3502,7 +3502,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-extra-skill-slots"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-runtime",
@@ -3510,7 +3510,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-feel-the-flow"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3519,7 +3519,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-flame-of-conviction"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3528,7 +3528,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-forgetfulness-potion"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "uk-qol-dft",
  "uk-qol-runtime",
@@ -3536,7 +3536,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-hidden-stats"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3545,7 +3545,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-inventory-sort"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-runtime",
@@ -3553,7 +3553,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-invisibility-cooldown"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3562,7 +3562,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-item-cooldowns"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3571,7 +3571,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-item-highlight"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-runtime",
@@ -3579,7 +3579,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-learned-recipes"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3588,7 +3588,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-melee-accuracy"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-mod-ranged-balance",
@@ -3597,7 +3597,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-new-equipment"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3606,14 +3606,14 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-no-starting-skill"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "uk-qol-runtime",
 ]
 
 [[package]]
 name = "uk-qol-mod-party-numbers"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-runtime",
@@ -3621,7 +3621,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-pre-ending-save"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-runtime",
@@ -3629,7 +3629,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-provoking-shout"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3638,7 +3638,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-quickshot"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3647,7 +3647,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-race-traits"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3656,7 +3656,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-ranged-balance"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3665,7 +3665,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-ranger-hunting"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3674,7 +3674,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-ranger-unarmed"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3683,7 +3683,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-riposte"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3692,7 +3692,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-scarlet-shackles"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3701,7 +3701,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-shop-sort"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-runtime",
@@ -3709,7 +3709,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-skill-cycle"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-runtime",
@@ -3717,14 +3717,14 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-skip-logos"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "uk-qol-runtime",
 ]
 
 [[package]]
 name = "uk-qol-mod-spell-impact"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3733,7 +3733,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-stat-allocation"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3742,7 +3742,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-stat-total"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3751,7 +3751,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-stillstrike"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-dft",
@@ -3760,7 +3760,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-weapon-swap"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "toml",
  "uk-qol-runtime",
@@ -3768,7 +3768,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-proxy"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "uk-qol-mod-alchemy-recipes",
  "uk-qol-mod-blood-lance",
@@ -3816,7 +3816,7 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-runtime"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "egui",
  "egui_glow",

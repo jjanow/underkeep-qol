@@ -1674,7 +1674,12 @@ pub fn with<R>(f: impl FnOnce(&mut Host) -> R) -> Option<R> {
     Some(f(h))
 }
 
-/// The running exe's own image, as mapped in memory, and its base address.
+/// The running exe's image and its base address. The bytes are the exe file
+/// on disk laid out as the loader maps it ([`crate::pe::map_file`]), not the
+/// live code: other software (another mod loader's plugins, the Steam
+/// overlay) may have patched functions by the time patterns are resolved,
+/// and a mod turned on later must not see our own hooks either. Falls back
+/// to the mapped module if the file can't be read or doesn't match it.
 #[cfg(windows)]
 pub fn own_image() -> Option<(Image<'static>, usize)> {
     #[link(name = "kernel32")]
@@ -1690,9 +1695,31 @@ pub fn own_image() -> Option<(Image<'static>, usize)> {
     // always readable.
     let head = unsafe { std::slice::from_raw_parts(base as *const u8, 0x1000) };
     let headers = crate::pe::Headers::parse(head).ok()?;
+    let from_file = std::env::current_exe()
+        .ok()
+        .and_then(|p| std::fs::read(p).ok())
+        .and_then(|f| crate::pe::map_file(&f).ok())
+        .filter(|m| {
+            // The same exe: same size and section layout (the header's
+            // ImageBase may differ once the loader has relocated it).
+            m.len() == headers.size_of_image as usize
+                && crate::pe::Headers::parse(m).is_ok_and(|h| {
+                    h.sections.len() == headers.sections.len()
+                        && h.sections
+                            .iter()
+                            .zip(&headers.sections)
+                            .all(|(a, b)| a.rva == b.rva && a.virtual_size == b.virtual_size)
+                })
+        });
+    if let Some(mapped) = from_file {
+        let bytes: &'static [u8] = Box::leak(mapped.into_boxed_slice());
+        if let Ok(headers) = crate::pe::Headers::parse(bytes) {
+            return Some((Image { bytes, headers }, base));
+        }
+    }
+    crate::log("game image: the exe file can't be read; scanning the code in memory");
     // SAFETY: the loader maps SizeOfImage bytes from the base, and the exe
-    // stays mapped for the life of the process. Hooks may change code bytes
-    // later; patterns are resolved before any hook is enabled.
+    // stays mapped for the life of the process.
     let bytes =
         unsafe { std::slice::from_raw_parts(base as *const u8, headers.size_of_image as usize) };
     Some((Image { bytes, headers }, base))

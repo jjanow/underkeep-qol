@@ -1,6 +1,6 @@
 id = "bone-count"
 name = "Bone count"
-version = "1.1.0"
+version = "1.1.1"
 author = "underkeep-qol"
 description = "Shows how many bones the party has under each Blood Mage's portrait, in the empty bar below the health bar, so you know how many spells are left before they start costing health."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

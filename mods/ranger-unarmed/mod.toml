@@ -1,6 +1,6 @@
 id = "ranger-unarmed"
 name = "Ranger melee crit"
-version = "1.1.0"
+version = "1.1.1"
 author = "underkeep-qol"
 description = "The Ranger's Cloak of Swiftness also raises melee critical hit chance (default +2% per skill level, like its ranged crit), which unarmed hits use, so an unarmed Ranger can keep up with the Thief's Cloak of Shadows. The skill's summary says so (in English). A balance change, off by default; it and its setting take effect the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
