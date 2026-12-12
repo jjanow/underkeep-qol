@@ -16,6 +16,9 @@
 //!   ([`Router::hud_hits`], from the last frame) goes to the HUD and is
 //!   swallowed, with its release; mouse motion goes to the HUD and to the
 //!   game.
+//! - While closed, a mouse wheel turn goes to the mods (unless the game has a
+//!   text field focused), with the pointer in overlay points; one a mod
+//!   handles is swallowed. HUD widgets don't get the wheel.
 
 use std::collections::BTreeSet;
 
@@ -511,7 +514,13 @@ impl Router {
                     (if game_had { Deliver } else { Swallow }, Toggle::None)
                 }
             }
-            Input::Wheel { x, y } => {
+            Input::Wheel {
+                x,
+                y,
+                steps,
+                mouse_x,
+                mouse_y,
+            } => {
                 if self.open {
                     self.ui_events.push(UiEvent::MouseWheel {
                         unit: egui::MouseWheelUnit::Line,
@@ -520,6 +529,15 @@ impl Router {
                         source: egui::MouseWheelSource::Unknown,
                         modifiers: self.mods,
                     });
+                    return (Swallow, Toggle::None);
+                }
+                let p = self.pointer(mouse_x, mouse_y);
+                let ev = InputEvent::Wheel {
+                    steps,
+                    x: p.x.round() as i32,
+                    y: p.y.round() as i32,
+                };
+                if !env.game_text_input && sink(&ev, self.pad_held) {
                     (Swallow, Toggle::None)
                 } else {
                     (Deliver, Toggle::None)
@@ -1234,5 +1252,92 @@ mod tests {
             out.textures_delta.clear();
         }
         assert_eq!(clicks, (1, 1));
+    }
+
+    fn wheel(steps: i32, mouse_x: f32, mouse_y: f32) -> Input {
+        Input::Wheel {
+            x: 0.0,
+            y: steps as f32,
+            steps,
+            mouse_x,
+            mouse_y,
+        }
+    }
+
+    #[test]
+    fn wheel_goes_to_mods_with_pointer_in_points() {
+        let mut r = Router::new();
+        r.to_points = 0.5;
+        let env = Env::default();
+        // A mod that takes the wheel over a rect (in points).
+        let slot = Rect::from_min_max(Pos2::new(40.0, 20.0), Pos2::new(60.0, 40.0));
+        let mut seen = Vec::new();
+        let mut over_slot = |ev: &InputEvent, _: u64| {
+            seen.push(ev.clone());
+            ev.pointer().is_some_and(|p| slot.contains(p))
+        };
+        // Window 100,60 is points 50,30: on the slot, swallowed.
+        assert_eq!(
+            r.route(&wheel(1, 100.0, 60.0), &env, &mut over_slot),
+            (Swallow, Toggle::None)
+        );
+        // Off the slot: the game gets it.
+        assert_eq!(
+            r.route(&wheel(-2, 300.0, 60.0), &env, &mut over_slot),
+            (Deliver, Toggle::None)
+        );
+        // Part of a step still reaches the mod (steps 0), and can be swallowed.
+        assert_eq!(
+            r.route(&wheel(0, 101.0, 61.0), &env, &mut over_slot).0,
+            Swallow
+        );
+        assert_eq!(
+            seen,
+            [
+                InputEvent::Wheel {
+                    steps: 1,
+                    x: 50,
+                    y: 30
+                },
+                InputEvent::Wheel {
+                    steps: -2,
+                    x: 150,
+                    y: 30
+                },
+                InputEvent::Wheel {
+                    steps: 0,
+                    x: 51,
+                    y: 31
+                },
+            ]
+        );
+        // No mod handles it: the game gets it, as before.
+        assert_eq!(r.route(&wheel(1, 100.0, 60.0), &env, &mut none).0, Deliver);
+    }
+
+    #[test]
+    fn wheel_skips_mods_while_menu_open_or_typing() {
+        let mut r = Router::new();
+        let called = std::cell::Cell::new(false);
+        let mut spy = |_: &InputEvent, _: u64| {
+            called.set(true);
+            true
+        };
+        // Game text field focused: the game gets it, mods don't see it.
+        let typing = Env {
+            game_text_input: true,
+        };
+        assert_eq!(r.route(&wheel(1, 1.0, 1.0), &typing, &mut spy).0, Deliver);
+        assert!(!called.get());
+        // Menu open: the menu gets it and the game doesn't.
+        r.set_open(true);
+        let env = Env::default();
+        assert_eq!(r.route(&wheel(1, 1.0, 1.0), &env, &mut spy).0, Swallow);
+        assert!(!called.get());
+        assert!(matches!(
+            r.ui_events.as_slice(),
+            [UiEvent::MouseWheel { delta, .. }] if *delta == Vec2::new(0.0, 1.0)
+        ));
+        assert!(r.hud_events.is_empty());
     }
 }
