@@ -144,3 +144,33 @@ the ranged rows say that the target's ranged resistance comes off a ranged hit t
 enemy's). Setting `armor_tooltips` (on): item tooltips call melee and ranged protection "Armor vs melee" and "Armor
 vs ranged", in all of the game's languages, since that is what they are (next launch).
 ```
+
+## In-game evidence (Proton, 2026-12-12 02:55-03:05, branch at 182c54b, one launch)
+
+Setup: save_quick (Fangroot Forest) patched before launch: Slimethor -> Wizard (level 10, WIS 10, Archmage Hat in
+slot 0, the wizard skill list), Raven -> Blood Mage (level 10, dagger in slot 4, the blood mage list with Blood Lance
+1, mana 0), +10 `item_bones01`. Config as found (enemy-health and melee-accuracy on). Save, config and DLL restored
+after; language set back to English. Log: every pattern resolved (incl. the new optional `monster_armor` 0x1e3db0
+and `selected_hero` 0x442284), all mods active, no pattern miss, no panic, "clean exit"; data patches "applied 4
+of 4" for each of the 7 `text_common_<lang>` tables.
+
+- **bone-count**: "132 bones" centred on Raven's empty second bar (122 in the save + 10), legible at 3440x1440.
+  Blood Lance cast: bloodmage-cost logged `2:Raven cast (bones mode, cost 6): hp 20 -> 20, bones 132 -> 131`, the
+  HUD showed "131 bones"; a second cast `131 -> 130`, HUD "130 bones". Not tried: 0 bones (red), `with_mana`.
+- **bloodmage-cost** on the runtime scan: bones counted and taken as before (log lines above).
+- **party-numbers** on the moved hud helpers: numbers on all four portraits' bars as before.
+- **hidden-stats Spell Mana Cost on a Wizard** (backlog section 6 open line): Slimethor, Wizard with the Archmage
+  Hat: "Spell Mana Cost -2". Done.
+- **hidden-stats texts**: Armor vs Melee's description shows the Armor-worth sentence; Ranged Hit Chance's shows
+  the ranged-resistance paragraph.
+- **Tooltip rename**: English: Gravemantle Cloak "Armor vs melee +2", Buckler "Armor vs ranged +1". Language
+  switched live in Game Settings (no restart needed): German "Rüstung gegen Nahkampf +2" / "Rüstung gegen Fernkampf
+  +1"; French "Armure en mêlée +2" / "Armure à distance +1"; no overflow. Not looked at: es, pl, cs, ru (patches
+  applied per the log; the install test checks their text).
+- **enemy-health details** on a Burrower (def: armor 2, evasion 15, ranged 30, fire/ice/lightning/blood 10, poison
+  30): under the bar and its one status icon: "Armor 2  Evasion 15", "Resists ranged 30%, fire 10%, ice 10%,
+  lightning 10%, blood 10%, poison 30%" (matches the def). Hit line by selected hero (right stick):
+  Flandall "100% to hit (melee)" (melee-accuracy base 122 - 15, clamped), Slimethor "93% to hit (melee)"
+  (melee-accuracy logged base 108 for his attack: 108 - 15 = 93), Raven "can't reach (melee)" (dagger in the back
+  row; clicking her weapon gave the game's "Out of Reach"), Creaux "100% to hit (ranged)" (DEX 12, Lucky Farsight).
+  Not tried: an enemy with several status icons (bleed did not land), two enemies side by side, blindness.
