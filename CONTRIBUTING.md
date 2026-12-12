@@ -200,6 +200,15 @@ rip = { disp = 3, len = 7 }
   (`OnMonsterKilled(monster)`). A function a mod already detours on its own
   becomes a point by moving that mod onto it (PaySkillCost in
   `bloodmage-cost`, the skill slot in `extra-skill-slots`).
+- To check the shared points in game before a mod uses them (debug and
+  testing only, never for players), set `probe_shared = true` under
+  `[runtime]` in `uk_qol/config.toml`. The runtime then subscribes its own
+  callbacks to every point and logs to `uk_qol/uk_qol.log`: each
+  `MonsterKilled` (monster pointer and XP), `RecalcStats` (hero, armor
+  before and after; rate-limited, it runs often) and any other point (its
+  arguments, rate-limited). `probe_stat_bonus = 5` adds 5 armor after every
+  RecalcStats, so the character sheet shows the callback working. Both are
+  off by default and take effect at the next launch.
 - Addresses the runtime already knows are available from `on_load` on, so a
   mod doesn't need its own pattern: `savehook::party()`,
   `savehook::party_heroes()` and `savehook::party_inventory()` (the party's
