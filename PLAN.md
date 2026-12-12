@@ -32,7 +32,8 @@ Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
 ## Next, in order
 
 1. Watch for player reports on v1.1.x (Steam threads, GitHub issues), above all `new-equipment` saves,
-   `custom-portraits` pictures and running next to Awakened Evil; coordinate with its author (Krugmods).
+   `custom-portraits` pictures and running next to Awakened Evil; a reply from its author (Krugmods, messaged on
+   Nexus 2026-12-12: do AE's checks run again later, could they follow a jump already at a head).
 2. Optional Proton spot checks (`grep -n '\[ \]' docs/plan/done.md`): `item-highlight` lever or wall button,
    forest boulder, tree hole, village barrels, non-switchable brazier, the mid-session fallback look;
    `learned-recipes` mark on a moving item.
@@ -57,5 +58,6 @@ go in; ours also broke its enchanting (`itemmap`'s GetDef), casting enchantments
 to its call sites alone wasn't enough (AE checks the calls too). Fix: hooks installed at the game's first winmm
 call, patterns resolved on the exe file. Tested in game with AE installed (then removed, game folder verified
 against a hash manifest); details in done.md section 2 (save hooks). AE's files and the player's logs are in the
-untracked `3rdparty/` (local exclude).
+untracked `3rdparty/` (local exclude). The user messaged Krugmods on Nexus; decided: no Mod Framework plugin build of
+our runtime (players who want it get it from GitHub like everyone else).
 Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).

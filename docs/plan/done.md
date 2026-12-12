@@ -256,7 +256,10 @@ still carry open sub-checks (`- [ ]`, mostly in-game checks): `grep -n '\[ \]' d
     the framework's "starting the game") before resolving patterns and
     installing hooks, and `host::own_image` maps the exe file from disk,
     so patterns match whatever others patched and our detours chain on
-    top of theirs.
+    top of theirs. The user messaged AE's author (Krugmods, on Nexus) the
+    same day to coordinate; decided 2026-12-12: no Mod Framework plugin
+    build of our runtime ("they can grab it from GitHub like everyone
+    else").
   - [x] In game 1.0.7 (Proton, 2026-12-12) with framework 1.0.5 + AE 1.9.2
     and 21 of our mods on: AE's warnings match a run without us (three
     unrelated ones); its save check, GetDef hook, casting enchantments,
