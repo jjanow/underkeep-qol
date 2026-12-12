@@ -14,7 +14,10 @@
 //!   empty) and hands it to the mods ([`Host::load_save`]); a mod with no
 //!   entry gets an empty state, so it resets. A sidecar that exists but
 //!   can't be read (newer format, broken) is never overwritten by a save to
-//!   the same name.
+//!   the same name. Hooked at its two calls ([`HookSet::call_site`]), not at
+//!   its first bytes, because other mods hook it too and look for those
+//!   bytes (Awakened Evil's save check, 2026-12-12); the function itself is
+//!   detoured only when the calls aren't found.
 //! - **Save_DeleteFile**: deletes that save's sidecar (cloud and local), if
 //!   there is one.
 //! - **Party_InitFromPartySetup** (a new game): mods get an empty state.
@@ -296,17 +299,22 @@ pub fn install(hooks: &mut HookSet, patterns: &BTreeMap<String, u32>, base: usiz
     if let Some(&rva) = patterns.get("g_party") {
         G_PARTY.store(base + rva as usize, Ordering::Release);
     }
+    let mut done = Vec::new();
+    if install_load_calls(hooks, patterns, base) {
+        done.push("game_load_from_slot (at its calls)");
+    }
+    let load_head = (
+        "game_load_from_slot",
+        &ORIG_LOAD,
+        load_from_slot as LoadFn as usize,
+    );
     let detours: [(&str, &AtomicUsize, usize); 4] = [
         (
             "savegame_write",
             &ORIG_WRITE,
             save_write as WriteFn as usize,
         ),
-        (
-            "game_load_from_slot",
-            &ORIG_LOAD,
-            load_from_slot as LoadFn as usize,
-        ),
+        load_head,
         (
             "save_delete_file",
             &ORIG_DELETE,
@@ -318,8 +326,10 @@ pub fn install(hooks: &mut HookSet, patterns: &BTreeMap<String, u32>, base: usiz
             new_game as NewGameFn as usize,
         ),
     ];
-    let mut done = Vec::new();
     for (name, orig, detour) in detours {
+        if name == load_head.0 && ORIG_LOAD.load(Ordering::Acquire) != 0 {
+            continue;
+        }
         let Some(&rva) = patterns.get(name) else {
             crate::log(&format!("save hooks: {name} not found; that hook is off"));
             continue;
@@ -335,6 +345,87 @@ pub fn install(hooks: &mut HookSet, patterns: &BTreeMap<String, u32>, base: usiz
         }
     }
     crate::log(&format!("save hooks registered: {}", done.join(", ")));
+}
+
+/// Names of the patterns of Game_LoadFromSlot's two calls (core.toml).
+const LOAD_CALLS: [&str; 2] = ["game_load_call_1", "game_load_call_2"];
+
+/// Hooks Game_LoadFromSlot at its two calls. Returns false, with nothing
+/// registered and a log line, if they can't both be hooked; the caller then
+/// detours the function itself.
+fn install_load_calls(hooks: &mut HookSet, patterns: &BTreeMap<String, u32>, base: usize) -> bool {
+    let head = patterns
+        .get("game_load_from_slot")
+        .map(|&r| base + r as usize);
+    // SAFETY: reads of the exe's own code, checked by `read_bytes`.
+    let read = |a: usize| unsafe { game::read_bytes(a, crate::hook::x64::CALL_REL32_LEN) };
+    let sites = match load_call_sites(patterns, base, head, read) {
+        Ok(s) => s,
+        Err(e) => {
+            crate::log(&format!(
+                "save hooks: {e}; hooking game_load_from_slot itself instead"
+            ));
+            return false;
+        }
+    };
+    let detour = load_from_slot as LoadFn as usize;
+    // SAFETY (both): checked above to be `call rel32` to Game_LoadFromSlot,
+    // whose signature the detour has.
+    let first = match unsafe { hooks.call_site(sites[0], detour) } {
+        Ok(t) => t,
+        Err(e) => {
+            log_hook_error(LOAD_CALLS[0], &e);
+            return false;
+        }
+    };
+    ORIG_LOAD.store(first, Ordering::Release);
+    if let Err(e) = unsafe { hooks.call_site(sites[1], detour) } {
+        // The first call stays hooked (a set can't drop one registration).
+        // Detouring the function too would run the load hook twice on that
+        // path, so the other path goes without. Both sites share one relay
+        // slab, so this is all but impossible.
+        log_hook_error(LOAD_CALLS[1], &e);
+        crate::log(
+            "save hooks: only one call of game_load_from_slot is hooked; loads through \
+             the other don't bring mod state back",
+        );
+    }
+    true
+}
+
+/// The addresses of Game_LoadFromSlot's two calls: both patterns resolved,
+/// both `call rel32` to the same function, and that function is `head`
+/// when its own pattern resolved. `read` gives the 5 bytes at an address.
+fn load_call_sites(
+    patterns: &BTreeMap<String, u32>,
+    base: usize,
+    head: Option<usize>,
+    read: impl Fn(usize) -> Option<Vec<u8>>,
+) -> Result<[usize; 2], String> {
+    let mut sites = [0; 2];
+    let mut target = None;
+    for (i, name) in LOAD_CALLS.iter().enumerate() {
+        let rva = patterns
+            .get(*name)
+            .ok_or_else(|| format!("{name} not found"))?;
+        let site = base + *rva as usize;
+        let to = read(site)
+            .and_then(|b| crate::hook::x64::call_rel32_target(&b, site as u64))
+            .ok_or_else(|| format!("{name}: no call at {site:#x}"))? as usize;
+        if target.is_some_and(|t| t != to) {
+            return Err(format!("{name} calls {to:#x}, the other call doesn't"));
+        }
+        target = Some(to);
+        sites[i] = site;
+    }
+    if let (Some(h), Some(t)) = (head, target)
+        && h != t
+    {
+        return Err(format!(
+            "the calls go to {t:#x}, not to game_load_from_slot at {h:#x}"
+        ));
+    }
+    Ok(sites)
 }
 
 fn log_hook_error(name: &str, e: &HookError) {
@@ -556,6 +647,45 @@ mod tests {
         it[ITEM_TYPE..ITEM_TYPE + 4].copy_from_slice(&ty.to_le_bytes());
         it[ITEM_STACK_COUNT..ITEM_STACK_COUNT + 4].copy_from_slice(&count.to_le_bytes());
         it
+    }
+
+    #[test]
+    fn load_call_sites_checks_both_calls() {
+        use crate::hook::x64::call_rel32;
+        let base = 0x1_4000_0000usize;
+        let head = base + 0x16_0bb0;
+        let (a, b) = (base + 0xd_8b36, base + 0xd_8af4);
+        let pats = |list: &[(&str, usize)]| -> BTreeMap<String, u32> {
+            list.iter()
+                .map(|(n, at)| (n.to_string(), (at - base) as u32))
+                .collect()
+        };
+        let both = pats(&[("game_load_call_1", a), ("game_load_call_2", b)]);
+        let calls_to =
+            |to: usize| move |at: usize| Some(call_rel32(at as u64, to as u64).unwrap().to_vec());
+        assert_eq!(
+            load_call_sites(&both, base, Some(head), calls_to(head)),
+            Ok([a, b])
+        );
+        // The head's own pattern missing (hooked by other software) is fine.
+        assert_eq!(
+            load_call_sites(&both, base, None, calls_to(head)),
+            Ok([a, b])
+        );
+        // Calls to another function than the head pattern found.
+        assert!(load_call_sites(&both, base, Some(head), calls_to(head + 16)).is_err());
+        // The two calls disagree.
+        let split = |at: usize| {
+            let to = if at == a { head } else { head + 16 };
+            Some(call_rel32(at as u64, to as u64).unwrap().to_vec())
+        };
+        assert!(load_call_sites(&both, base, None, split).is_err());
+        // Not a call there, or unreadable.
+        assert!(load_call_sites(&both, base, None, |_| Some(vec![0x90; 5])).is_err());
+        assert!(load_call_sites(&both, base, None, |_| None).is_err());
+        // A pattern missing.
+        let one = pats(&[("game_load_call_1", a)]);
+        assert!(load_call_sites(&one, base, Some(head), calls_to(head)).is_err());
     }
 
     #[test]

@@ -128,6 +128,8 @@ mod tests {
         for n in [
             "savegame_write",
             "game_load_from_slot",
+            "game_load_call_1",
+            "game_load_call_2",
             "save_delete_file",
             "party_init_from_setup",
             "g_party",
@@ -184,11 +186,42 @@ mod tests {
                 "attack_result" => Some(0x1293a0),
                 "get_def" => Some(0x104150),
                 "can_cast_skill" => Some(0x182300),
+                "game_load_from_slot" => Some(0x160bb0),
+                "game_load_call_1" => Some(0xd8b36),
+                "game_load_call_2" => Some(0xd8af4),
                 _ => None,
             };
             if let (true, Some(w)) = (is_107, want) {
                 assert_eq!(r.rva, w, "{}", def.name);
             }
+        }
+    }
+
+    /// With game_load_from_slot's first bytes overwritten by another mod's
+    /// jump, it and its two calls still resolve (through a call).
+    #[test]
+    fn load_resolves_with_a_hooked_head() {
+        let Ok(dir) = std::env::var("UNDERKEEP_DIR") else {
+            eprintln!("UNDERKEEP_DIR not set; skipped");
+            return;
+        };
+        let bytes = std::fs::read(Path::new(&dir).join("underkeep.exe")).unwrap();
+        let mut mapped = crate::pe::map_file(&bytes).unwrap();
+        let f = PatternFile::parse(PATTERNS).unwrap();
+        let def = |n: &str| f.patterns.iter().find(|p| p.name == n).unwrap();
+        let head = {
+            let image = Image::new(&mapped).unwrap();
+            host::resolve_pattern(&image, def("game_load_from_slot"), None)
+                .unwrap()
+                .rva as usize
+        };
+        mapped[head..head + 5].copy_from_slice(&[0xE9, 0x11, 0x22, 0x33, 0x04]);
+        let image = Image::new(&mapped).unwrap();
+        let r = host::resolve_pattern(&image, def("game_load_from_slot"), None).unwrap();
+        assert_eq!(r.rva as usize, head);
+        assert_eq!(r.candidate, 1);
+        for n in ["game_load_call_1", "game_load_call_2"] {
+            host::resolve_pattern(&image, def(n), None).unwrap();
         }
     }
 }

@@ -234,6 +234,21 @@ still carry open sub-checks (`- [ ]`, mostly in-game checks): `grep -n '\[ \]' d
     Save_DeleteFile → delete the sidecar; Party_InitFromPartySetup (only
     called for a new game) → empty state. Saving starts from the state of
     the game in play, not from the target file's old sidecar.
+  - Game_LoadFromSlot is hooked at its two calls (1.0.7: 0x1400d8b36 with
+    silent = 1, 0x1400d8af4 with silent = 0, both in the game-state switch
+    0x1400d8450; patterns `game_load_call_1`/`_2`) with
+    `HookSet::call_site`, not at its first bytes (2026-12-12, v1.1.1).
+    Awakened Evil (Nexus mod 18, on the Underkeep Mod Framework) looks for
+    those bytes in memory for its save check ("Save check 1.9.2 is off:
+    Game_LoadFromSlot head not found") and turned it off when our jump was
+    there first; in the other order our own pattern missed and the load
+    hook was off. Now the function's bytes stay as shipped, a detour of it
+    by another mod runs inside ours, and `game_load_from_slot` also
+    resolves through `game_load_call_1` when its head is hooked. If the
+    calls aren't found, the function itself is detoured as before. Tests:
+    `hook::win_tests::call_site_hook_leaves_the_callee_alone` (Wine),
+    `savehook::tests::load_call_sites_checks_both_calls`,
+    `corehooks::tests::load_resolves_with_a_hooked_head` (real exe).
   - The game writes saves only through `ISteamRemoteStorage` (1.0.5).
     Sidecars go there too (next item); the local fallback is
     `uk_qol/saves/<account>/<save>.qol.toml`, `<account>` from

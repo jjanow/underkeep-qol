@@ -29,6 +29,29 @@ pub fn jmp_rel32(from: u64, to: u64) -> Option<[u8; JMP_REL32_LEN]> {
     Some([0xE9, d[0], d[1], d[2], d[3]])
 }
 
+/// Length of `call rel32`.
+pub const CALL_REL32_LEN: usize = 5;
+
+/// `call rel32` placed at `from`, calling `to`; `None` if `to` is out of
+/// rel32 range.
+pub fn call_rel32(from: u64, to: u64) -> Option<[u8; CALL_REL32_LEN]> {
+    let j = jmp_rel32(from, to)?;
+    Some([0xE8, j[1], j[2], j[3], j[4]])
+}
+
+/// Target of the `call rel32` whose bytes (at least 5) start `code`, placed at
+/// `from`; `None` if `code` doesn't start with one.
+pub fn call_rel32_target(code: &[u8], from: u64) -> Option<u64> {
+    if code.len() < CALL_REL32_LEN || code[0] != 0xE8 {
+        return None;
+    }
+    let disp = i32::from_le_bytes(code[1..5].try_into().ok()?);
+    Some(
+        from.wrapping_add(CALL_REL32_LEN as u64)
+            .wrapping_add(disp as i64 as u64),
+    )
+}
+
 /// Position-independent `jmp qword ptr [rip+0]; dq to` (works from anywhere).
 pub fn jmp_abs(to: u64) -> [u8; JMP_ABS_LEN] {
     let mut b = [0u8; JMP_ABS_LEN];
@@ -252,6 +275,19 @@ mod tests {
                 assert_eq!(jmp_target(back, &r.code, dst), SRC + 5);
             }
         }
+    }
+
+    #[test]
+    fn call_rel32_round_trips() {
+        let c = call_rel32(SRC, NEAR).unwrap();
+        assert_eq!(c[0], 0xE8);
+        assert_eq!(call_rel32_target(&c, SRC), Some(NEAR));
+        assert!(call_rel32(SRC, FAR).is_none());
+        // Backwards, and not a call.
+        let back = call_rel32(SRC, SRC - 0x1000).unwrap();
+        assert_eq!(call_rel32_target(&back, SRC), Some(SRC - 0x1000));
+        assert_eq!(call_rel32_target(&[0xE9, 0, 0, 0, 0], SRC), None);
+        assert_eq!(call_rel32_target(&[0xE8, 0, 0], SRC), None);
     }
 
     #[test]

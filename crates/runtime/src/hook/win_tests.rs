@@ -558,3 +558,89 @@ fn shared_point_leaves_short_callers_frame_alone() {
     );
     drop(a);
 }
+
+extern "C" fn plus_two(x: u64) -> u64 {
+    x + 2
+}
+
+/// `sub rsp,40; call plus_two; add rsp,40; ret`: the call at +4 is the site.
+#[unsafe(naked)]
+extern "C" fn caller_fn(_x: u64) -> u64 {
+    naked_asm!(
+        "sub rsp, 40",
+        "call {t}",
+        "add rsp, 40",
+        "ret",
+        t = sym plus_two,
+    )
+}
+
+static SITE_ORIG: AtomicUsize = AtomicUsize::new(0);
+
+/// Multiplies what the original call returns by 10.
+extern "C" fn site_detour(x: u64) -> u64 {
+    call(SITE_ORIG.load(Ordering::SeqCst), x) * 10
+}
+
+detour_fn!(head_detour, HEAD_ORIG);
+
+/// A call-site hook: the call goes to the detour, the callee's bytes never
+/// change, and another set's detour on the callee's head still runs.
+#[test]
+fn call_site_hook_leaves_the_callee_alone() {
+    let caller = addr(caller_fn);
+    let callee = addr(plus_two);
+    let site = caller + 4;
+    let caller_before = sys::read(caller, 16).unwrap();
+    let callee_before = sys::read(callee, 16).unwrap();
+    assert_eq!(call(caller, 1), 3);
+
+    let mut set = HookSet::new("site");
+    // Not a call: refused.
+    assert!(matches!(
+        unsafe { set.call_site(caller, addr(site_detour)) },
+        Err(HookError::Relocate(_))
+    ));
+    let orig = unsafe { set.call_site(site, addr(site_detour)) }.unwrap();
+    assert_eq!(orig, callee);
+    SITE_ORIG.store(orig, Ordering::SeqCst);
+    assert_eq!(sys::read(caller, 16).unwrap(), caller_before);
+
+    set.enable().unwrap();
+    assert_eq!(call(caller, 1), 30);
+    assert_eq!(sys::read(callee, 16).unwrap(), callee_before);
+    // Direct calls of the callee are untouched.
+    assert_eq!(call(callee, 1), 3);
+
+    // Another mod detours the callee's head: both run, theirs inside ours.
+    let mut head = HookSet::new("head");
+    HEAD_ORIG.store(
+        unsafe { head.detour(callee, addr(head_detour)) }.unwrap(),
+        Ordering::SeqCst,
+    );
+    head.enable().unwrap();
+    assert_eq!(call(caller, 1), 10030);
+    // The site is claimed.
+    let mut other = HookSet::new("other");
+    assert!(matches!(
+        unsafe { other.call_site(site, addr(site_detour)) },
+        Err(HookError::Busy(_))
+    ));
+
+    set.disable().unwrap();
+    assert_eq!(sys::read(caller, 16).unwrap(), caller_before);
+    assert_eq!(call(caller, 1), 1003);
+    drop(head);
+    assert_eq!(call(caller, 1), 3);
+
+    // Claims go with the set. Registered while enabled: written at once;
+    // dropped: restored.
+    drop(set);
+    let mut late = HookSet::new("late");
+    late.enable().unwrap();
+    unsafe { late.call_site(site, addr(site_detour)) }.unwrap();
+    assert_eq!(call(caller, 1), 30);
+    drop(late);
+    assert_eq!(sys::read(caller, 16).unwrap(), caller_before);
+    assert_eq!(call(caller, 1), 3);
+}

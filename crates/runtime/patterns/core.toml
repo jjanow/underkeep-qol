@@ -13,9 +13,29 @@ pattern = "48 89 5C 24 10 48 89 74 24 18 57 48 83 EC 40 4D 8B D0 48 8B F2 48 8B 
 
 # Game_LoadFromSlot(const SaveInfo* info, bool silent) -> bool. SaveInfo
 # +0x08 is the save's file name (String). The only path that loads a save;
-# the heroes are restored when it returns.
+# the heroes are restored when it returns. Found by its first bytes, or
+# through its call in game_load_call_1 when other software has hooked
+# those (both must agree when both match).
 [game_load_from_slot]
+[[game_load_from_slot.candidates]]
 pattern = "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 4C 89 74 24 20 55 48 8D 6C 24 D0 48 81 EC 30 01 00 00 0F B6 DA 48 8B F9 E8 ?? ?? ?? ?? C6 05 ?? ?? ?? ?? 00 BA 01 00 00 00 48 8D 0D"
+[[game_load_from_slot.candidates]]
+pattern = "90 83 BD 00 02 00 00 00 74 ?? B2 01 48 8D 8D 00 02 00 00 E8 ?? ?? ?? ?? 0F B6 D8"
+offset = 19
+call = true
+
+# The game's only two calls of Game_LoadFromSlot, both in the game-state
+# switch (1.0.7: 0x1400d8450). The save hooks change these calls, not the
+# function, so other mods that hook or look for its first bytes (like
+# Awakened Evil's save check) still find them. `_1` passes silent = 1 and
+# checks the result; `_2` passes silent = 0 and ignores it.
+[game_load_call_1]
+pattern = "90 83 BD 00 02 00 00 00 74 ?? B2 01 48 8D 8D 00 02 00 00 E8 ?? ?? ?? ?? 0F B6 D8"
+offset = 19
+
+[game_load_call_2]
+pattern = "48 8D 8D 00 02 00 00 E8 ?? ?? ?? ?? 90 33 D2 48 8D 8D 00 02 00 00 E8 ?? ?? ?? ?? 90 48 8D 8D 00 02 00 00 E8"
+offset = 22
 
 # Save_DeleteFile(const String* name). Logs "Save: Deleting file %1..." and
 # deletes the Steam Cloud file. Called from the save menu.

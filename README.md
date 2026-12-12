@@ -165,7 +165,9 @@ game's data and loads mods from a `mods` folder). They use different DLL
 names, and the framework itself doesn't change the game code our mods
 hook. Its mods can bring their own DLLs, though: if one of those changes a
 function a mod here needs, that mod turns itself off and the mod menu says
-why. On Linux each needs its own DLL
+why. The save hooks leave the game's load function as it is (since
+1.1.1), so mods that check it, like Awakened Evil's save check, still
+find it. On Linux each needs its own DLL
 override, in one launch option:
 `WINEDLLOVERRIDES="version=n,b;winmm=n,b" %command%`. The manager's **Set
 it in Steam for me** adds ours to an override that is already there and

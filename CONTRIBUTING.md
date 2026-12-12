@@ -189,6 +189,13 @@ rip = { disp = 3, len = 7 }
   first; if the function is taken, detour a callee or caller instead
   (`item-cooldowns` hooks the item tooltip builder because
   `learned-recipes` has the item tooltip function).
+- **Call-site hooks** (`hooks.call_site(site, detour)`, returns the
+  original target) change one `call rel32` instead of the function's first
+  bytes. Prefer them for functions with few callers that other mod
+  loaders' mods also hook or search for (the Underkeep Mod Framework's
+  mods do): the function stays as shipped and a detour of it by someone
+  else still runs. Hook every call, or the paths you skip go unhooked; the
+  save hooks do this for Game_LoadFromSlot (`game_load_call_1`/`_2`).
 - **Shared hooks** (`runtime::shared`) are for functions several mods need:
   the runtime owns the detour and runs each subscribed mod's callback in a
   chain, in load order. Subscribe in `on_load` with

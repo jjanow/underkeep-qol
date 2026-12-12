@@ -12,6 +12,14 @@
 //! `jmp [rip+0]` straight to the detour instead, and the trampoline (placed
 //! anywhere) can only relocate RIP-relative operands it can still reach.
 //!
+//! # Call-site hooks
+//! [`HookSet::call_site`] leaves the called function alone and changes one
+//! `call rel32` to it instead: the call goes to a relay (in a slot within
+//! ±2 GB of the call) that jumps to the detour, and the detour calls the
+//! original target as it is. Use it when other mods may detour or look for
+//! the function's first bytes: their hook keeps working (we call through
+//! it), and its bytes stay as the game shipped them.
+//!
 //! # Byte patches
 //! [`HookSet::patch`] saves the original bytes when registered; enable writes
 //! the new ones and disable puts the originals back.
@@ -102,7 +110,9 @@ struct Write {
     addr: usize,
     new: Vec<u8>,
     old: Vec<u8>,
-    /// For detours through a relay: (relay address, detour, trampoline).
+    /// For detours and call-site hooks through a relay: (relay address,
+    /// detour, where to go instead when bypassed: the trampoline, or the
+    /// call's original target).
     relay: Option<(usize, usize, usize)>,
 }
 
@@ -226,6 +236,56 @@ impl HookSet {
         });
         self.writes.push(w);
         Ok(tramp)
+    }
+
+    /// Registers a hook of the `call rel32` at `site`: while enabled, that
+    /// call goes to `detour` instead (through a relay near the site). Returns
+    /// the call's original target, which the detour calls to run the
+    /// original function; it may itself be hooked by other software, and
+    /// calling it runs their hook too. Nothing at the target is changed.
+    /// If the set is already enabled, the call is changed immediately.
+    ///
+    /// # Safety
+    /// `site` must be the start of a `call rel32` instruction in executable
+    /// memory, and `detour` a function with the callee's ABI and signature.
+    pub unsafe fn call_site(&mut self, site: usize, detour: usize) -> Result<usize, HookError> {
+        if site == 0 || detour == 0 {
+            return Err(HookError::Memory("null hook address".into()));
+        }
+        let mut claims = claims();
+        let end = site + x64::CALL_REL32_LEN;
+        if overlaps(&claims, site, end) {
+            return Err(HookError::Busy(site));
+        }
+        let code = sys::read_code(site, x64::CALL_REL32_LEN)?;
+        let target = x64::call_rel32_target(&code, site as u64)
+            .ok_or_else(|| HookError::Relocate(format!("no call rel32 at {site:#x}")))?
+            as usize;
+        let slot = sys::alloc_slot(Some(site))?
+            .ok_or_else(|| HookError::Memory("no memory free near the call site".into()))?;
+        let call = x64::call_rel32(site as u64, slot as u64)
+            .ok_or_else(|| HookError::Memory("relay slot out of rel32 range".into()))?;
+        // SAFETY: the slot is ours, freshly allocated and SLOT bytes long.
+        unsafe { sys::write(slot, &relay_bytes(detour))? };
+        let w = Write {
+            addr: site,
+            old: code[..x64::CALL_REL32_LEN].to_vec(),
+            new: call.to_vec(),
+            // Bypassing the detour (see `restore`) jumps to the original
+            // target, which is what the call did.
+            relay: Some((slot, detour, target)),
+        };
+        if self.enabled {
+            // SAFETY: the claim check above makes the site ours.
+            unsafe { apply(&w)? };
+        }
+        claims.push(Claim {
+            start: site,
+            end,
+            set: self.id,
+        });
+        self.writes.push(w);
+        Ok(target)
     }
 
     /// Registers an in-place patch of `bytes` at `addr`. If the set is already
@@ -451,6 +511,10 @@ mod tests {
         ));
         assert!(matches!(
             unsafe { s.patch(f, &[0x90]) },
+            Err(HookError::Unsupported)
+        ));
+        assert!(matches!(
+            unsafe { s.call_site(f, f) },
             Err(HookError::Unsupported)
         ));
     }
