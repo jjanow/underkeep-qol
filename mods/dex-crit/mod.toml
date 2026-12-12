@@ -2,7 +2,29 @@ id = "dex-crit"
 name = "Dexterity crit"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "TODO"
+description = "More critical chance from Dexterity: the game gives Dexterity / 10 for melee and Dexterity / 7 for ranged (10 Dexterity = 1% melee crit); this raises it to Dexterity / 3 (default) or / 2 for both, or a formula of your own. Crit-immune enemies stay immune. The character sheet shows the new chances, and its descriptions the new formula. Off by default: it changes the game's balance."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = false
+
+[[settings]]
+key = "preset"
+type = "enum"
+choices = ["vanilla", "dex_div_3", "dex_div_2", "custom"]
+default = "dex_div_3"
+label = "Crit chance from Dexterity"
+description = "dex_div_3: Dexterity / 3 for melee and ranged crit (12 Dexterity = 4%). dex_div_2: Dexterity / 2. vanilla: the game's Dexterity / 10 melee, / 7 ranged. custom: the two formulas below. Divisions round toward zero, as the game's do. Crit chance stays within 0 to 100. The chances change at once; the character sheet's descriptions of the formula change at the next game start."
+
+[[settings]]
+key = "melee_formula"
+type = "string"
+default = "floor(DEX / 3)"
+label = "Melee crit formula (custom)"
+description = "The melee crit chance Dexterity gives, in place of the game's DEX / 10; item and skill bonuses are added as usual. Numbers, + - * / (or x), parentheses, min(a, b, ...), max(a, b, ...), floor(a). Variables: DEX, STR, END, WIS (the hero's current stats, gear included). Rounded at the end; floor() rounds down. Example: floor(DEX / 2) + 2. A formula with an error leaves melee crit to the game until fixed. The character sheet shows the formula from the next game start."
+
+[[settings]]
+key = "ranged_formula"
+type = "string"
+default = "floor(DEX / 3)"
+label = "Ranged crit formula (custom)"
+description = "The ranged crit chance Dexterity gives, in place of the game's DEX / 7. Same syntax and variables as the melee formula. A formula with an error leaves ranged crit to the game until fixed. The character sheet shows the formula from the next game start."

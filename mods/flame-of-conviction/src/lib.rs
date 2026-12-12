@@ -460,4 +460,51 @@ mod tests {
         assert_eq!(around(state, 0, |_, _, _| {}, || paladin_rule(5)), 15);
         assert!(!BUSY.load(Ordering::Relaxed));
     }
+
+    /// Resolves `text`'s patterns against the installed game's exe
+    /// (`UNDERKEEP_DIR`; skipped without it or on another build): name ->
+    /// RVA.
+    fn resolve_on_install(text: &str) -> Option<std::collections::BTreeMap<String, u32>> {
+        use uk_qol_runtime::host::resolve_pattern;
+        use uk_qol_runtime::pattern::Image;
+        let exe =
+            std::path::PathBuf::from(std::env::var_os("UNDERKEEP_DIR")?).join("underkeep.exe");
+        let file = std::fs::read(&exe).ok()?;
+        let build = uk_qol_runtime::build::detect_from_file(&exe)
+            .ok()?
+            .sha256_hex();
+        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
+            return None; // another game version
+        }
+        let mapped = uk_qol_runtime::pe::map_file(&file).unwrap();
+        let img = Image::new(&mapped).unwrap();
+        let pats = PatternFile::parse(text).unwrap();
+        Some(
+            pats.patterns
+                .iter()
+                .map(|p| {
+                    let r = resolve_pattern(&img, p, Some(&build))
+                        .unwrap_or_else(|e| panic!("{}: {e}", p.name));
+                    (p.name.clone(), r.rva)
+                })
+                .collect(),
+        )
+    }
+
+    #[test]
+    fn patterns_resolve_on_install() {
+        let Some(r) = resolve_on_install(new().patterns()) else {
+            return;
+        };
+        assert_eq!(r["skill_damage"], 0x186220);
+        assert_eq!(
+            r["skill_damage_zeal"] - r["skill_damage"],
+            ZEAL_RULE_OFFSET as u32
+        );
+        assert_eq!(r["skill_text"], 0x246b00);
+        assert_eq!(
+            r["skill_text_flame"] - r["skill_text"],
+            TEXT_RULE_OFFSET as u32
+        );
+    }
 }
