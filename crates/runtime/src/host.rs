@@ -114,17 +114,33 @@ pub trait Mod: Send {
     fn hud_display_only(&self) -> bool {
         false
     }
+    /// Whether the mod's HUD pass runs on any game screen, not only on the
+    /// plain HUD: for widgets on the game's menu screens (the character
+    /// creator), which [`crate::hud::HudState`] doesn't cover. Such a mod
+    /// checks itself, in [`Mod::has_hud`], that its screen is up. Default
+    /// false.
+    fn hud_anywhere(&self) -> bool {
+        false
+    }
     /// Draws the mod's widgets on the game's HUD (see [`crate::hud`] and
     /// CONTRIBUTING, "HUD widgets"). Called once per frame on the game's
     /// render thread while the mod menu is closed, the plain HUD is up
     /// ([`crate::hud::shown`]; for a [`Mod::hud_display_only`] mod, also
-    /// during a target pick) and [`Mod::has_hud`] is true. `ui` covers the
+    /// during a target pick; for a [`Mod::hud_anywhere`] mod, on any
+    /// screen) and [`Mod::has_hud`] is true. `ui` covers the
     /// whole window, in overlay points; place widgets with `ui.put` at
     /// [`crate::hud::rect`]s. A click on a widget that senses clicks is
     /// swallowed (the game doesn't see it); every other click goes to the
     /// game. Must not block; work that touches the game is best queued and
     /// done in `on_frame`.
     fn hud(&mut self, _ui: &mut egui::Ui) {}
+}
+
+/// Whether `m`'s HUD pass runs in the HUD state `st`: it has widgets now
+/// ([`Mod::has_hud`]) and either draws on any screen ([`Mod::hud_anywhere`])
+/// or the state suits it ([`crate::hud::HudState::draws`]).
+fn hud_runs(m: &dyn Mod, st: &crate::hud::HudState) -> bool {
+    m.has_hud() && (m.hud_anywhere() || st.draws(m.hud_display_only()))
 }
 
 /// Constructor of a built-in mod, as passed by the proxy.
@@ -1389,8 +1405,7 @@ impl Host {
     pub fn wants_hud(&self, st: &crate::hud::HudState) -> bool {
         self.order.iter().map(|&i| &self.slots[i]).any(|s| {
             s.status == Status::Active
-                && guard::call(&s.id, || s.m.has_hud() && st.draws(s.m.hud_display_only()))
-                    .unwrap_or(false)
+                && guard::call(&s.id, || hud_runs(s.m.as_ref(), st)).unwrap_or(false)
         })
     }
 
@@ -1398,7 +1413,7 @@ impl Host {
     /// in the HUD state `st`.
     pub fn hud(&mut self, ui: &mut egui::Ui, st: &crate::hud::HudState) {
         self.each_active(|m, _, _| {
-            if m.has_hud() && st.draws(m.hud_display_only()) {
+            if hud_runs(m, st) {
                 m.hud(ui);
             }
             false
@@ -1681,6 +1696,64 @@ mod tests {
 
     const SHA_A: &str = "d3158ad0f94d6770deb64b32d48aeb412a3c5ef3a0b2e37a0e092a7ce66bb4a4";
     const SHA_B: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
+    // ----- HUD pass
+
+    struct HudMod {
+        has: bool,
+        anywhere: bool,
+    }
+
+    impl Mod for HudMod {
+        fn id(&self) -> &'static str {
+            "hud-test"
+        }
+        fn manifest(&self) -> &'static str {
+            ""
+        }
+        fn patterns(&self) -> &'static str {
+            ""
+        }
+        fn on_load(&mut self, _cx: &mut LoadCtx) -> Result<(), String> {
+            Ok(())
+        }
+        fn has_hud(&self) -> bool {
+            self.has
+        }
+        fn hud_anywhere(&self) -> bool {
+            self.anywhere
+        }
+    }
+
+    #[test]
+    fn hud_anywhere_runs_off_the_hud() {
+        let menu = crate::hud::HudState {
+            game_state: Some(5),
+            hud_mode: Some(0),
+            menu: Some(0),
+            interaction: Some(0),
+        };
+        let play = crate::hud::HudState {
+            game_state: Some(4),
+            hud_mode: Some(1),
+            ..menu
+        };
+        let plain = HudMod {
+            has: true,
+            anywhere: false,
+        };
+        let anywhere = HudMod {
+            has: true,
+            anywhere: true,
+        };
+        let idle = HudMod {
+            has: false,
+            anywhere: true,
+        };
+        assert!(hud_runs(&plain, &play) && !hud_runs(&plain, &menu));
+        assert!(hud_runs(&anywhere, &play) && hud_runs(&anywhere, &menu));
+        assert!(!hud_runs(&idle, &menu) && !hud_runs(&idle, &play));
+    }
 
     // ----- manifests
 

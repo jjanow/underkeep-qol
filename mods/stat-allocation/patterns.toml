@@ -1,0 +1,24 @@
+# Patterns for stat-allocation. Format: CONTRIBUTING.md, "Adding a mod".
+
+# Creator::Update(Creator* this, float dt), 0x1401b90a0 in 1.0.7: the
+# character creator's per-frame update and draw. `*this` is the creator
+# state (1 party, 2 difficulty, 3 class, 4 race, 5 face, 6 name, 7 skill);
+# it adds dt to this+0x68 and switches on the state (`cmp eax, 6` after
+# `dec`). It draws the current hero's quick info (stats) on every step.
+# Found from the "party_creator_title_select_*" strings.
+[creator_update]
+pattern = "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 55 41 56 41 57 48 8B EC 48 83 EC 60 0F 29 74 24 50 0F 28 F1 48 8B F1 0F 28 C1 F3 0F 58 41 68 F3 0F 11 41 68 8B 01 FF C8 45 33 F6 4C 8D 3D ?? ?? ?? ?? 83 F8 06"
+
+# The index (dword) of the party hero the creator is making
+# (0x140442284 in 1.0.7). From Creator::Update's skill step: `movsxd rbx,
+# [index]; call; lea rcx, [rsi+0x50]; movaps xmm1, xmm6; call`, before
+# `imul rax, rbx, 0x2d0` (the hero's place in the party array).
+[creator_hero_index]
+pattern = "48 63 1D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8D 4E 50 0F 28 CE E8"
+rip = { disp = 3, len = 7 }
+
+# Hero::RecalcStats(Hero*, bool), 0x14017bf20 in 1.0.7 (the runtime's core
+# pattern hero_recalc_stats): rebuilds the stat block from the base stats.
+# Called after a change, as the creator does after a roll.
+[hero_recalc_stats]
+pattern = "4C 8B DC 55 53 49 8D AB 98 FD FF FF 48 81 EC 58"

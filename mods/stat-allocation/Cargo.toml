@@ -1,0 +1,15 @@
+[package]
+name = "uk-qol-mod-stat-allocation"
+description = "Underkeep QoL mod: spend a new hero's base stat points yourself on the creation screen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "uk_qol_mod_stat_allocation"
+
+[dependencies]
+uk-qol-runtime.workspace = true
+uk-qol-dft.workspace = true
+toml = "1.2.1"

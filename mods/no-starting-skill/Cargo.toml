@@ -1,0 +1,13 @@
+[package]
+name = "uk-qol-mod-no-starting-skill"
+description = "Underkeep QoL mod: finish a new hero with the starting skill point unspent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "uk_qol_mod_no_starting_skill"
+
+[dependencies]
+uk-qol-runtime.workspace = true

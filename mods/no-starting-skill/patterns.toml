@@ -1,0 +1,12 @@
+# Patterns for no-starting-skill. Format: CONTRIBUTING.md, "Adding a mod".
+
+# The character creator's "Choose Starting Skill" step (creator state 7 of
+# Creator::Update, 0x1401b90a0 in 1.0.7) enables its Next button with
+# `SetButtonEnabled(this, "party_creator_next", hero.skill_points == 0)`:
+# `imul rax, rbx, 0x2d0; cmp [rax + r15 + <party heroes + 0x290>], r14d;
+# setz r8b` (rbx = the current hero's index, r15 = the image base, r14d = 0).
+# The match + 37 is that `setz r8b` (41 0F 94 C0, 0x1401b9423). Found from the
+# "party_creator_next" string's uses in Creator::Update.
+[next_enabled]
+pattern = "4C 89 75 D8 48 8D 05 ?? ?? ?? ?? 48 89 45 E0 C7 45 E8 12 00 00 00 48 69 C3 D0 02 00 00 46 39 B4 38 ?? ?? ?? ?? 41 0F 94 C0"
+offset = 37
