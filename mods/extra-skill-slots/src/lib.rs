@@ -26,7 +26,9 @@
 //! casts it for that hero (as its key does for the selected hero),
 //! right-click (or left-click on an empty slot) assigns it with the game's
 //! skill panel. Hovering a button with a skill shows the game's own skill
-//! tooltip, with a line about the slot added ([`tooltip`]).
+//! tooltip, with a line about the slot added ([`tooltip`]). The mouse wheel
+//! over a button switches its skill to the hero's next or previous one
+//! (`wheel_cycle`), as `skill-cycle` does on the hero's own skill slot.
 
 mod game;
 mod tooltip;
@@ -248,6 +250,11 @@ pub struct ExtraSkillSlots {
     slots: usize,
     /// The `hud_buttons` setting.
     hud_buttons: bool,
+    /// The `wheel_cycle` setting.
+    wheel_cycle: bool,
+    /// Wheel turns over a HUD button since the last frame: (hero, slot,
+    /// steps).
+    wheel: Vec<(usize, usize, i32)>,
     /// Slot keys pressed since the last frame.
     presses: Vec<usize>,
     /// HUD buttons clicked since the last frame: (hero, slot).
@@ -295,6 +302,50 @@ impl ExtraSkillSlots {
             .get("hud_buttons")
             .and_then(toml::Value::as_bool)
             .unwrap_or(true);
+        self.wheel_cycle = s
+            .get("wheel_cycle")
+            .and_then(toml::Value::as_bool)
+            .unwrap_or(true);
+    }
+
+    /// The HUD button (hero, slot) under `p` (overlay points), if any.
+    fn button_at(&self, p: egui::Pos2) -> Option<(usize, usize)> {
+        let t = hud::transform()?;
+        (0..HEROES).find_map(|hero| {
+            let r = hud::gui_rect(&hud::skill_slot_name(hero))?;
+            hud_cells(r, self.slots)
+                .into_iter()
+                .position(|c| t.rect_to_points(c).contains(p))
+                .map(|slot| (hero, slot))
+        })
+    }
+
+    /// The wheel turned by `steps` over extra slot `slot` of hero `hero`:
+    /// assign the hero's next (wheel down) or previous skill, in the order
+    /// of the game's skill picker.
+    fn cycle_slot(&mut self, hero: usize, slot: usize, steps: i32) {
+        let mut sh = shared();
+        let Some(g) = sh.game else { return };
+        let h = g.hero(hero);
+        // SAFETY: inside the static hero array; game thread (frame hook).
+        if !unsafe { game::hero_valid(h) } {
+            return;
+        }
+        // SAFETY: a valid party hero.
+        let (key, list) = unsafe { (game::hero_key(h), game::assignable_skills(h)) };
+        let slots = sh.assigned.entry(key.clone()).or_default();
+        let cur = slots[slot]
+            .as_ref()
+            .and_then(|s| list.iter().position(|c| c == s));
+        let Some(to) = cycle_index(list.len(), cur, -steps) else {
+            return;
+        };
+        log(&format!(
+            "{key}: slot {} = {} (wheel)",
+            slot + 1,
+            list[to].name
+        ));
+        slots[slot] = Some(list[to].clone());
     }
 
     /// Queues extra slot `slot` of the selected hero (a key press).
@@ -738,6 +789,19 @@ impl Mod for ExtraSkillSlots {
     }
 
     fn on_input(&mut self, ev: &InputEvent) -> bool {
+        if let InputEvent::Wheel { steps, .. } = *ev {
+            if !(self.wheel_cycle && self.hud_buttons && hud::shown()) || shared().game.is_none() {
+                return false;
+            }
+            let Some((hero, slot)) = ev.pointer().and_then(|p| self.button_at(p)) else {
+                return false;
+            };
+            // Part of a step (smooth wheel, touchpad): swallowed, no switch.
+            if steps != 0 {
+                self.wheel.push((hero, slot, steps));
+            }
+            return true;
+        }
         for (slot, key) in KEYS.iter().enumerate().take(self.slots) {
             if hotkey::pressed(ID, key, ev) {
                 self.presses.push(slot);
@@ -748,6 +812,9 @@ impl Mod for ExtraSkillSlots {
     }
 
     fn on_frame(&mut self, _cx: &mut FrameCtx) {
+        for (hero, slot, steps) in std::mem::take(&mut self.wheel) {
+            self.cycle_slot(hero, slot, steps);
+        }
         for slot in std::mem::take(&mut self.presses) {
             self.activate(slot);
         }
@@ -783,6 +850,22 @@ impl Mod for ExtraSkillSlots {
     fn hud(&mut self, ui: &mut egui::Ui) {
         self.draw_hud(ui);
     }
+}
+
+/// The index `delta` places on from `cur` in a list of `len`, wrapping
+/// around; an empty slot (`None`) starts at the first entry going forward,
+/// the last going back. `None` if nothing changes.
+fn cycle_index(len: usize, cur: Option<usize>, delta: i32) -> Option<usize> {
+    if len == 0 || delta == 0 {
+        return None;
+    }
+    let n = len as i64;
+    let to = match cur {
+        Some(at) => (at as i64 + delta as i64).rem_euclid(n),
+        None if delta > 0 => (delta as i64 - 1).rem_euclid(n),
+        None => (delta as i64).rem_euclid(n),
+    } as usize;
+    (Some(to) != cur).then_some(to)
 }
 
 /// Largest side of an extra slot's HUD button, in GUI units (the game's
@@ -944,6 +1027,8 @@ pub fn new() -> Box<dyn Mod> {
     Box::new(ExtraSkillSlots {
         slots: DEFAULT_SLOTS,
         hud_buttons: true,
+        wheel_cycle: true,
+        wheel: Vec::new(),
         presses: Vec::new(),
         hud_casts: Vec::new(),
         picker: None,
@@ -963,7 +1048,8 @@ mod tests {
         let m = new();
         let manifest = Manifest::parse(m.manifest()).unwrap();
         assert_eq!(manifest.id, m.id());
-        assert_eq!(manifest.settings.len(), 2 + MAX_SLOTS);
+        assert_eq!(manifest.settings.len(), 3 + MAX_SLOTS);
+        assert_eq!(manifest.defaults()["wheel_cycle"].as_bool(), Some(true));
         for k in KEYS {
             assert!(manifest.setting(k).is_some(), "{k}");
         }
@@ -1011,6 +1097,19 @@ mod tests {
                 assert_eq!(r.rva, *want, "{}", p.name);
             }
         }
+    }
+
+    #[test]
+    fn wheel_cycles_and_wraps() {
+        assert_eq!(cycle_index(3, Some(0), 1), Some(1));
+        assert_eq!(cycle_index(3, Some(2), 1), Some(0));
+        assert_eq!(cycle_index(3, Some(0), -1), Some(2));
+        assert_eq!(cycle_index(3, None, 1), Some(0));
+        assert_eq!(cycle_index(3, None, -1), Some(2));
+        assert_eq!(cycle_index(1, Some(0), 1), None);
+        assert_eq!(cycle_index(1, None, -1), Some(0));
+        assert_eq!(cycle_index(0, None, 1), None);
+        assert_eq!(cycle_index(3, Some(1), 0), None);
     }
 
     #[test]

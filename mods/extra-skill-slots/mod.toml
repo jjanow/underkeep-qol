@@ -21,7 +21,14 @@ key = "hud_buttons"
 type = "bool"
 default = true
 label = "Buttons on the HUD"
-description = "Shows each hero's extra slots next to their skill slot: left-click casts, right-click assigns, hover shows the game's skill tooltip. A slot turns red while its skill is on cooldown."
+description = "Shows each hero's extra slots next to their skill slot: left-click casts, right-click assigns, the mouse wheel switches skills, hover shows the game's skill tooltip. A slot turns red while its skill is on cooldown."
+
+[[settings]]
+key = "wheel_cycle"
+type = "bool"
+default = true
+label = "Mouse wheel switches a slot's skill"
+description = "Turning the mouse wheel over one of the HUD buttons assigns the hero's next skill (wheel down) or previous one (wheel up), in the order of the game's skill list. Like skill-cycle on the hero's own skill slot."
 
 [[settings]]
 key = "slot_1_key"
