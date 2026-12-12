@@ -2,7 +2,43 @@ id = "feel-the-flow"
 name = "Feel the Flow"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "TODO"
+description = "The Wizard's Feel the Flow passive also feeds the wizard mana, scaling with its level, on top of its usual max mana bonus. Pick how: mana when the party kills an enemy (default, like the Gravemind Link mutation), mana when the wizard's own weapon attack hits, or cheaper spells. Off by default: it changes the game's balance."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = false
+
+[[settings]]
+key = "mode"
+type = "enum"
+choices = ["mana_on_kill", "mana_on_hit", "spell_cost"]
+default = "mana_on_kill"
+label = "Mode"
+description = "What Feel the Flow adds. mana_on_kill: every wizard with the skill gets mana whenever the party kills an enemy, by any means. mana_on_hit: the wizard gets mana when their own melee or ranged weapon attack hits and deals damage (not spells, not thrown items). spell_cost: the wizard's skills cost less mana (never below 1); the wizard still needs the full cost in mana to start casting, and the skill tooltip shows the full cost. The max mana bonus stays in every mode."
+
+[[settings]]
+key = "mana_per_kill"
+type = "string"
+default = "2, 3, 4, 5, 6"
+label = "Mana per kill, levels 1-5 (mana_on_kill)"
+description = "Mana restored per kill, one number per skill level 1 to 5, separated by commas. Gravemind Link gives 5. Never above max mana."
+
+[[settings]]
+key = "mana_per_hit"
+type = "string"
+default = "1, 1, 2, 2, 3"
+label = "Mana per weapon hit, levels 1-5 (mana_on_hit)"
+description = "Mana restored per weapon hit that deals damage, one number per skill level 1 to 5, separated by commas. A second shot or a counterattack is another hit. Never above max mana."
+
+[[settings]]
+key = "cost_cut"
+type = "string"
+default = "1, 1, 2, 2, 3"
+label = "Spell cost cut, levels 1-5 (spell_cost)"
+description = "Mana taken off each skill the wizard casts, one number per skill level 1 to 5, separated by commas. A skill never costs less than 1; free skills stay free."
+
+[[settings]]
+key = "tooltip_text"
+type = "bool"
+default = true
+label = "Mention it in the skill tooltip (English)"
+description = "Adds a sentence for the chosen mode to Feel the Flow's English summary. Applies at the next launch, with the mode chosen then."
