@@ -1,8 +1,8 @@
 id = "pre-ending-save"
-name = "Save before the ending"
+name = "Saves before the point of no return and the ending"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "When an ending starts, the game first writes one extra save, \"Before the ending\" in the Load Game list, so you can load it afterwards and keep playing from that moment (after the last fight or choice), with the party where it stood. For the endings in the Tower, the Tower's door to the outside has been shut since the meeting with the wizard (the game's point of no return), so from there you can explore the Tower and the Undertower but probably not walk back out. Your own saves, the quick save and the autosave are never touched; the next ending you reach replaces this one save, and you can delete it in the save menu like any other."
+description = "Keeps two extra saves you can load to keep exploring, without touching your own saves, the quick save or the autosave. \"Before the Tower\" is written when you meet the wizard on Tower Level 5, the moment the game shuts the Tower's door to the outside for good (its point of no return): load it to roam the whole world again, for example to hunt the enemies you missed. It is taken inside that meeting, which is used up in it, so it is for exploring; finish the game from your own saves. \"Before the ending\" is written when an ending starts, at the moment it began (after the last fight or choice); for the Tower endings the way out is already shut there, so from it you can explore the Tower and the Undertower. The next time either moment comes, its save is replaced; delete them in the save menu like any other."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = true
@@ -13,3 +13,17 @@ type = "string"
 default = "Before the ending"
 label = "Name in the save list"
 description = "The name the extra save shows in the Load Game list."
+
+[[settings]]
+key = "pnr_save"
+type = "bool"
+default = true
+label = "Save before the point of no return"
+description = "Write the extra save when you meet the wizard in the Tower, before the way out is shut."
+
+[[settings]]
+key = "pnr_name"
+type = "string"
+default = "Before the Tower"
+label = "Its name in the save list"
+description = "The name the point-of-no-return save shows in the Load Game list."
