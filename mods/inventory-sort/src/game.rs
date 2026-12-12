@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::sort::{self, Entry};
+use crate::sort::{self, Entry, Pins};
 
 /// `Inventory` fields.
 const INV_NEXT_SEQ: usize = 0x00;
@@ -226,7 +226,7 @@ impl Game {
     ///
     /// # Safety
     /// As for [`Game::can_sort`]; on the game's main thread.
-    pub unsafe fn sort(&self, merge: bool) -> Result<Sorted, String> {
+    pub unsafe fn sort(&self, merge: bool, pins: &Pins) -> Result<Sorted, String> {
         unsafe {
             let (before, stackable) = self.read()?;
             let totals = Self::totals(&before);
@@ -255,7 +255,7 @@ impl Game {
             if Self::totals(&entries) != totals {
                 return Err("item counts changed while merging stacks (nothing sorted)".into());
             }
-            let order = sort::order(&entries);
+            let order = sort::order(&entries, pins);
             if merged == 0 && sort::is_sorted(&entries, &order) {
                 return Ok(Sorted::AlreadySorted {
                     entries: entries.len(),
@@ -281,8 +281,11 @@ impl Game {
     }
 
     /// Sets every listener's "inventory changed" flag, as the game's own
-    /// add and remove do, so the panels rebuild their layout.
-    unsafe fn mark_changed(&self) {
+    /// add and remove do, so the panels rebuild their layout (and sort).
+    ///
+    /// # Safety
+    /// As for [`Game::can_sort`]; on the game's main thread.
+    pub unsafe fn mark_changed(&self) {
         unsafe {
             let n = r32(self.inventory + INV_LISTENER_COUNT);
             let list = rptr(self.inventory + INV_LISTENERS);

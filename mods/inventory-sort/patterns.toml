@@ -65,3 +65,12 @@ pattern = "40 55 57 48 83 EC 38 48 89 5C 24 50 33 FF 48 8B EA 48 89 74 24 58 48 
 # order of the others), marks the listeners changed.
 [inventory_remove]
 pattern = "40 53 48 83 EC 20 48 63 41 08 45 33 C9 48 8B D9 85 C0 7E ?? 4C 8B 59 10 4C 8B D0 49 8B C3 45 8B C1 48 39 10 74"
+
+# bool CompareEntries(const Entry* a, const Entry* b), 0x14019a230 (1.0.7):
+# the item grids' sort comparator, (category of Item+0x100, then entry seq
+# +0xc). Both grid layouts (0x14019acc0, 0x14019af90) pass it to std::sort
+# and draw a section header wherever the category changes. Detoured for
+# pins on top of the inventory. Prologue: sub rsp,0x28; mov rax,[rcx];
+# mov r9,rcx; mov r8,rdx; mov ecx,[rax+0x100]; call category; ...
+[grid_compare]
+pattern = "48 83 EC 28 48 8B 01 4C 8B C9 4C 8B C2 8B 88 00 01 00 00 E8 ?? ?? ?? ?? 49 8B 08 44 8B D0 8B 89 00 01 00 00 E8"
