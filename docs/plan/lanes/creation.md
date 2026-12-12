@@ -29,3 +29,40 @@ Work in progress. Findings first; test evidence and README paragraphs follow as 
 - Totals reachable per race (any class, depends on the primary stat's roll): every race and class can make a
   total from 24 to 28 for at least one primary-stat roll; dwarf thief/archer can't go below 24, slugman
   bloodmage not above 28. Hence `stat-total`'s setting range 24..28.
+
+## Item `no-starting-skill` (section 9)
+
+- Mod `mods/no-starting-skill`, QoL, on by default, no settings. Pattern `next_enabled` (the research pattern,
+  match + 37 = `setz r8b` 41 0F 94 C0 at 0x1401b9423); on load it checks those four bytes, then patches them to
+  `mov r8b, 1; nop` (41 B0 01 90).
+- Confirmed statically: the button helper 0x1401be150 stores `!enabled` at button+0x18 (its third argument is
+  "enabled"), so the patch enables Next. The party overview's Next/Start (0x1401bc2f0) only checks that all
+  four slots hold a hero, never skill points.
+
+## Item `stat-allocation` (section 10), as two mods
+
+- (a) `mods/stat-total`, QoL, on by default: a settings patch on `def/def.txt`, `expect`s on each race's
+  `global_params.base_stats_<race>.stats_range` (1.0.7 values), then both ends set to the `total` setting
+  (int, default 25, 24..28: the range every race and class can reach; see the findings above). No code.
+- (b) `mods/stat-allocation`, QoL, on by default (it only adds buttons; the stats stay inside the game's own
+  roll limits and total, and the save stays vanilla): a - and + button right of each of STR/DEX/END/WIS in
+  the creator's hero panel and a "Points left: n" line under them. Settings: `total` (int, default 25, 20..30,
+  the points the four stats may add up to) and `<race>_limits` for the six races (string, empty = the game's
+  limits; else four ranges "3-8, 4-9, 3-8, 4-9" in STR/DEX/END/WIS order for every class of that race).
+  - Limits are per race **and class**: the race's roll ranges, but the class's main stat is the class range +
+    the race's modifier (horemount warrior STR 12-14, not the race's 8-11). Read at load from the install's
+    `base/def_def.txt.rfile` (`global_params.base_stats_*`), fallback the 1.0.7 table in `rules.rs` (a unit
+    test checks the two agree).
+  - Hooks: detour of Creator::Update 0x1401b90a0 (pattern `creator_update`; doesn't overlap
+    `no-starting-skill`'s byte patch in the same function). Each creator frame it records the step and the
+    creator's hero (`creator_hero_index` = 0x140442284, hero = `savehook::party()` + 0x10 + index x 0x2d0),
+    then applies the panel's queued clicks: write +0xb0..+0xbc, call RecalcStats(hero, 0) (pattern
+    `hero_recalc_stats`, the core pattern's bytes), copy max HP/stamina/mana +0xec..+0xf4 to +0xfc..+0x104,
+    exactly what the game does after a roll. Only there, so nothing is written outside the creator.
+  - "Keep the reroll button too" (from the request): there is no reroll button in 1.0.7 (see findings); picking
+    the class or race again still re-rolls, and the panel starts from whatever the roll gave. So no setting.
+  - Gamepad: not supported (HUD widgets have no pad focus in the runtime); mouse only. The game's pad controls
+    of the creator are untouched.
+  - Runtime addition (additive): `Mod::hud_anywhere()` (default false) in `crates/runtime/src/host.rs`; when
+    true the mod's HUD pass runs on every game screen (it gates itself in `has_hud`). `Host::wants_hud` and
+    `Host::hud` use a new `hud_runs` helper (unit test `hud_anywhere_runs_off_the_hud`).
