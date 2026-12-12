@@ -3566,6 +3566,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "uk-qol-mod-no-starting-skill"
+version = "1.0.20"
+dependencies = [
+ "uk-qol-runtime",
+]
+
+[[package]]
 name = "uk-qol-mod-party-numbers"
 version = "1.0.20"
 dependencies = [
@@ -3643,6 +3650,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "uk-qol-mod-stat-total"
+version = "1.0.20"
+dependencies = [
+ "toml",
+ "uk-qol-dft",
+ "uk-qol-runtime",
+]
+
+[[package]]
 name = "uk-qol-mod-stillstrike"
 version = "1.0.20"
 dependencies = [
@@ -3680,6 +3696,7 @@ dependencies = [
  "uk-qol-mod-item-highlight",
  "uk-qol-mod-learned-recipes",
  "uk-qol-mod-melee-accuracy",
+ "uk-qol-mod-no-starting-skill",
  "uk-qol-mod-party-numbers",
  "uk-qol-mod-provoking-shout",
  "uk-qol-mod-quickshot",
@@ -3689,6 +3706,7 @@ dependencies = [
  "uk-qol-mod-shop-sort",
  "uk-qol-mod-skip-logos",
  "uk-qol-mod-spell-impact",
+ "uk-qol-mod-stat-total",
  "uk-qol-mod-stillstrike",
  "uk-qol-mod-weapon-swap",
  "uk-qol-runtime",

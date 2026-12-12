@@ -33,6 +33,8 @@ members = [
     "mods/riposte",
     "mods/flame-of-conviction",
     "mods/blood-lance",
+    "mods/no-starting-skill",
+    "mods/stat-total",
 ]
 
 [workspace.package]
@@ -72,6 +74,8 @@ uk-qol-mod-dex-crit = { path = "mods/dex-crit" }
 uk-qol-mod-riposte = { path = "mods/riposte" }
 uk-qol-mod-flame-of-conviction = { path = "mods/flame-of-conviction" }
 uk-qol-mod-blood-lance = { path = "mods/blood-lance" }
+uk-qol-mod-no-starting-skill = { path = "mods/no-starting-skill" }
+uk-qol-mod-stat-total = { path = "mods/stat-total" }
 
 # Same as Underkeeper except `panic`: the runtime catches panics around every
 # hook (a failing mod is disabled, the game keeps running), which needs

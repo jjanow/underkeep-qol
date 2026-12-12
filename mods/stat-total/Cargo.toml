@@ -1,0 +1,17 @@
+[package]
+name = "uk-qol-mod-stat-total"
+description = "Underkeep QoL mod: every race rolls the same base stat total"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "uk_qol_mod_stat_total"
+
+[dependencies]
+uk-qol-runtime.workspace = true
+toml = "1.2.1"
+
+[dev-dependencies]
+uk-qol-dft.workspace = true
