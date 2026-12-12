@@ -1,4 +1,4 @@
-//! Shared hooks (PLAN §9 groundwork): game functions that several mods
+//! Shared hooks (PLAN section 9 groundwork): game functions that several mods
 //! may want to hook at once.
 //!
 //! The hook layer allows one detour per address ([`HookError::Busy`]), so

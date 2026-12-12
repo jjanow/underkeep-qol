@@ -1,4 +1,4 @@
-//! Declarative data patches for DfT documents (PLAN §3): path-based
+//! Declarative data patches for DfT documents (PLAN section 3): path-based
 //! set / add / remove on records, written as TOML.
 //!
 //! ```toml
@@ -1239,7 +1239,7 @@ mod tests {
         assert_eq!(d, doc());
     }
 
-    /// With `UNDERKEEP_DIR` set: the skills that §9 mods patch are found by
+    /// With `UNDERKEEP_DIR` set: the skills that section 9 mods patch are found by
     /// name in the game's `def/def_skill.txt` (positions as of 1.0.7).
     #[test]
     fn game_skills_select_by_name() {

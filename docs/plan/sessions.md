@@ -2,28 +2,28 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
-- 2026-12-11 (latest before the walk-through): §9 groundwork built: `[key=value]` selectors and an `expect` op in
+- 2026-12-11 (latest before the walk-through): section 9 groundwork built: `[key=value]` selectors and an `expect` op in
   data patches (checked on the game's skill file), the party inventory in the runtime (inventory-sort, weapon-swap,
   item-cooldowns, bloodmage-cost moved onto it), shared hook points RecalcStats and OnMonsterKilled (a chain of mod
   callbacks; live test under Wine). User's answers: Feel the Flow gets all three options as a setting; skill-cycle on
   the mouse wheel, right-click unchanged; Soulforge level left to us (Outer Halls).
-- 2026-12-11 (night): the Tower potion goes (user). Four research lanes checked every §9 and §10 item against game
+- 2026-12-11 (night): the Tower potion goes (user). Four research lanes checked every sections 9 and 10 item against game
   1.0.7 (static analysis; nothing in game yet): verdicts under each backlog item, details in docs/plan/research.md.
   The save research is done (saves name everything by string; an unknown entity in a saved level is a fatal load
   error), races and classes turned out to be compiled in, and a groundwork item (shared hooks, skill-by-name patch
-  op) leads §9. All requests stay in the plan for the user to peel out.
+  op) leads section 9. All requests stay in the plan for the user to peel out.
 - 2026-12-11 (evening): the players' feature-request comments on the developers' "Over a Month in Underkeep!" post
-  went into backlog §10 (none decided yet). Equipment, races and classes count as moddable, behind a save research
+  went into backlog section 10 (none decided yet). Equipment, races and classes count as moddable, behind a save research
   item. A map editor was started as the sister repo `jjanow/underkeep-map-editor` (level reader, `ukmap` CLI; all 41
   levels round-trip byte-identical); custom levels are meant to load through this runtime.
-- 2026-12-11 (later): a Steam post on game balance (ConsideredHamster) went into the backlog as §9: one mod per
+- 2026-12-11 (later): a Steam post on game balance (ConsideredHamster) went into the backlog as section 9: one mod per
   change, off by default, build now; ranged gets real numbers plus a flexible `ranged-balance` mod; Feel the Flow's
   option after RE. Then the author's earlier post went in too, and the Forgetfulness potion is doubled (Soulforge
   and The Furnace). Open: Riposte's accuracy bonus (after RE).
 - 2026-12-11: game 1.0.7 ("Weapon Swap") broke nine mods. Four parallel lanes fixed the patterns and struct offsets
   (hero 0x2d0, item and status entries 0x2d0), retired `weapon-swap` to a handover of slot II weapons, and a fifth
   lane updated the Steam guide to v27 (published). Proton test of the local build; v1.0.20 released. Details: the
-  1.0.7 line in done.md §2.
+  1.0.7 line in done.md section 2.
 - 2026-11-25: v1.0.19, item-highlight colors per group (a player's report), apple trees, campfires, dug graves,
   see-through items; Proton-tested. 2026-12-09: PLAN.md split into an index plus docs/plan/ (backlog.md, done.md).
 - Before 2026-11-25: `git log`.

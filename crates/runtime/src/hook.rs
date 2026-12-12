@@ -1,5 +1,5 @@
 //! Hook layer: function detours and in-place byte patches, grouped per mod
-//! so a mod's hooks are applied and removed as a unit (PLAN §2).
+//! so a mod's hooks are applied and removed as a unit (PLAN section 2).
 //!
 //! # Detours
 //! [`HookSet::detour`] copies the target's first whole instructions (at

@@ -1,4 +1,4 @@
-//! Hotkeys (PLAN §4): key specs, matching against [`InputEvent`]s, and the
+//! Hotkeys (PLAN section 4): key specs, matching against [`InputEvent`]s, and the
 //! per-mod bindings.
 //!
 //! A hotkey is a mod setting of type `key`; its value is a spec string:

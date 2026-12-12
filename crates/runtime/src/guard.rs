@@ -1,4 +1,4 @@
-//! Failure containment (PLAN §2): every hook body and mod callback runs
+//! Failure containment (PLAN section 2): every hook body and mod callback runs
 //! inside [`call`], which catches Rust panics and turns the failing mod off
 //! for the session.
 //!

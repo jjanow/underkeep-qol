@@ -1,4 +1,4 @@
-//! In-game overlay (PLAN §4): the mod menu, drawn with egui on the game's
+//! In-game overlay (PLAN section 4): the mod menu, drawn with egui on the game's
 //! OpenGL context, and the input routing behind hotkeys.
 //!
 //! [`install`] hooks four SDL3 functions in `underkeep.exe`'s import table

@@ -1,4 +1,4 @@
-//! Input events as mods see them, independent of SDL (PLAN §4). The overlay
+//! Input events as mods see them, independent of SDL (PLAN section 4). The overlay
 //! converts SDL events into these.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

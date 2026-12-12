@@ -1,4 +1,4 @@
-//! Save sidecars (PLAN §2): `<save name>.qol.toml`, one table per mod, keyed
+//! Save sidecars (PLAN section 2): `<save name>.qol.toml`, one table per mod, keyed
 //! by hero.
 //!
 //! ```toml

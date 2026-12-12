@@ -1,8 +1,8 @@
-# Done items (§0–§8)
+# Done items (sections 0–8)
 
 The checked-off roadmap items with their findings, addresses, patterns and test evidence, moved out of PLAN.md
-(2026-12-09). Section numbers and item names are unchanged: "PLAN §2" in code comments and docs means section 2
-here. The open §6 items are in [backlog.md](backlog.md). Some done items still carry open sub-checks (`- [ ]`,
+(2026-12-09). Section numbers and item names are unchanged: "PLAN section 2" in code comments and docs means section 2
+here. The open section 6 items are in [backlog.md](backlog.md). Some done items still carry open sub-checks (`- [ ]`,
 mostly Windows and in-game checks): `grep -n '\[ \]' docs/plan/done.md`.
 
 ## 0. Groundwork
@@ -10,7 +10,7 @@ mostly Windows and in-game checks): `grep -n '\[ \]' docs/plan/done.md`.
 - [x] Cargo workspace: `crates/proxy`, `crates/runtime`, `crates/dft`,
       `crates/manager`; edition 2024, release profile as in Underkeeper.
   - Deviation: `panic = "unwind"` (Underkeeper uses abort). Panic containment
-    in §2 needs unwinding, and Cargo can't set `panic` per package.
+    in section 2 needs unwinding, and Cargo can't set `panic` per package.
   - `dft` is Underkeeper's `dft.rs`, with the save-fragment hex test replaced
     by a hand-built document (no game data in the repo). With `UNDERKEEP_DIR`
     set, all 107 DfT files of the current install round-trip byte for byte.
@@ -66,11 +66,11 @@ mostly Windows and in-game checks): `grep -n '\[ \]' docs/plan/done.md`.
 - [x] Confirm it loads on **Windows** with no extra setup.
   - 2026-11-14, the user's first Windows test: it loads and runs. Found:
     the HUD widgets covered the game's cursor, slot II looked flat, and a
-    held drag into slot II bounced back (all fixed, see §6 weapon-swap).
+    held drag into slot II bounced back (all fixed, see section 6 weapon-swap).
   - 2026-11-14, second Windows test (build d545bbd): the cursor layering is
     fixed; drops into slot II still bounce back to the hand, and the Sort
     button seemed to do nothing. Neither reproduces under Proton with a
-    real (uinput) mouse (§6). The Sort button only logged its result (now a
+    real (uinput) mouse (section 6). The Sort button only logged its result (now a
     toast). For the drops, the log now carries what's needed: the build's
     commit on the first line, the window / pixel / point geometry
     (`overlay: window …`), and for the first 60 mouse presses while HUD
@@ -290,7 +290,7 @@ mostly Windows and in-game checks): `grep -n '\[ \]' docs/plan/done.md`.
 
 - [x] `dft` crate: read and write the DfT format (header, string table,
       varint records, value types). Round-trip test on every `base/*.txt.rfile`.
-      Reuse Underkeeper's `dft.rs` as the starting point. (Done in §0.)
+      Reuse Underkeeper's `dft.rs` as the starting point. (Done in section 0.)
 - [x] Hook the rfile loader and apply in-memory patches from `patches/`.
   - `runtime::datapatch`: detour of DefTable_Parse (data, size, name), the
     funnel of every DfT parse (defs, text, levels, saves, profile). Patches
@@ -673,7 +673,7 @@ In order of difficulty; each ships when done, with settings and tests.
     (the press is never seen; no human drag is that fast). The HUD hand
     slot takes no clicks while the sheet is open (game behaviour), so it
     can't be a drag source there. Cause found on Windows: the unacknowledged
-    notice gate (§1), now removed.
+    notice gate (section 1), now removed.
   - 2026-11-17 (player request: slot II showed no game tooltip): a filled
     slot II shows the game's own item tooltip (`tooltip.rs`). The game has
     one tooltip, armed per frame by `tooltip_show` 0x140167270 (text, pos,
@@ -787,7 +787,7 @@ In order of difficulty; each ships when done, with settings and tests.
     "Swap Weapons (Hero)" listed in Keyboard Controls?
 - [x] `extra-skill-slots`: 3 extra slots (1–5), HUD layout data patch,
       right-click to assign, unbound keys, sidecar persistence.
-  - Deviation: overlay HUD buttons instead of a layout data patch (§5).
+  - Deviation: overlay HUD buttons instead of a layout data patch (section 5).
   - 2026-11-14: HUD buttons in a column right of each hero's skill slot
     (9 GUI units, smaller for 4–5 slots), the skill's initials, full name
     on hover; left-click casts for that hero (the same queue path as the
@@ -855,7 +855,7 @@ In order of difficulty; each ships when done, with settings and tests.
     emulated path (`mods/borderless-compat/patterns.toml`); the pattern
     matches once in 1.0.5. Leaving the mode uses the game's own state
     flag, so windowed and exclusive still work.
-  - [x] Test in game: HDR and Alt+Tab on Windows (§1).
+  - [x] Test in game: HDR and Alt+Tab on Windows (section 1).
     - Proton, 2026-11-14, game 1.0.5: with `fullscreen 1` and
       `borderless_fullscreen_mode 0` (Performance; both are the game's
       defaults, so `game_config.txt` leaves them out), the game log says
@@ -1082,7 +1082,7 @@ In order of difficulty; each ships when done, with settings and tests.
 - [x] Self-update and mod/pattern updates from GitHub releases with
       SHA-256 checks.
   - `manager::update`: every download is checked against `SHA256SUMS`.
-    Exercised against the 1.0.0 release (§8 test matrix).
+    Exercised against the 1.0.0 release (section 8 test matrix).
 
 ## 8. Release
 
@@ -1095,7 +1095,7 @@ In order of difficulty; each ships when done, with settings and tests.
     `macos-14` images are retired; now `macos-15`, and the rerun (run
     43648802829) passed every job.
   - 2026-11-14: version 1.0.0 (workspace and every `mod.toml`), tag `v1.0.0`
-    pushed for the first release; Windows testing (§1, §6) is done from
+    pushed for the first release; Windows testing (sections 1, 6) is done from
     that build.
   - 2026-11-14: release `v1.0.0` published (run 43656770879): both manager
     tarballs, the Windows manager, the runtime and patterns zips,
@@ -1177,7 +1177,7 @@ In order of difficulty; each ships when done, with settings and tests.
     (unless edited by hand). Also: `install` no longer asks to paste the
     launch option when it's set and the only other Steam account never ran
     the game.
-  - Windows: the user's tests (§1). Steam Deck: not tested; the user has
+  - Windows: the user's tests (section 1). Steam Deck: not tested; the user has
     no Deck (decided 2026-11-14: left to user reports).
 - [x] README: replace "planned" with real install steps and screenshots.
   - 2026-11-14: *Installing* section (Windows, Linux, Deck, macOS, by hand,
@@ -1209,7 +1209,7 @@ In order of difficulty; each ships when done, with settings and tests.
 
 ## 9. Balance mods
 
-Open §9 items are in backlog.md §9.
+Open section 9 items are in backlog.md section 9.
 
 - [x] Groundwork found by the 1.0.7 check (2026-12-11; research.md, "Cross-cutting findings"), before the
       first mod that needs it: (1) shared hook callbacks in the runtime core where two mods want one address
@@ -1222,7 +1222,7 @@ Open §9 items are in backlog.md §9.
     (string, or int when written bare; none or two is an error), so `skills[name=skill_quickshot].chance`;
     and an `expect` op (`expect = path`, optional `value`) that fails its patch file unless the entry
     matches. Checked on 1.0.7's `def/def_skill.txt` (`game_skills_select_by_name`: quickshot, stillstrike and
-    scarlet_shackles are found by name at 0, 9, 44). Documented in CONTRIBUTING, "Data patches". Every §9
+    scarlet_shackles are found by name at 0, 9, 44). Documented in CONTRIBUTING, "Data patches". Every section 9
     skill or level patch selects by name and starts with an `expect`.
   - (3) Core pattern `g_party_inventory` (0x140442450, weapon-swap's Unequip site); the core patterns are
     now published before the mods load (`corehooks::publish`, `corehooks::address`), so
@@ -1242,13 +1242,13 @@ Open §9 items are in backlog.md §9.
     function, a plain detour there refused, the original back after both leave).
     Not done on purpose: PaySkillCost (`bloodmage-cost` wraps it around its own state), the skill slot
     (`extra-skill-slots`) and the melee attack (`melee-accuracy`) stay plain detours until a second mod
-    needs one; that mod's change moves the owner onto a new point (see backlog.md §9 `feel-the-flow`).
+    needs one; that mod's change moves the owner onto a new point (see backlog.md section 9 `feel-the-flow`).
     - [ ] In game 1.0.7: the first mod on each point (a RecalcStats callback changes a stat on the
       character sheet; a kill callback fires once per kill from melee, spell and damage over time).
 
 ## 10. Players' feature requests
 
-Open §10 items are in backlog.md §10.
+Open section 10 items are in backlog.md section 10.
 
 - [x] **Saves and new defs (research first; decides `new-equipment`, `new-races`, `new-classes`).** Mods
       never alter saves, but the game itself writes a new item in a bag, or a hero of a new race or class, into
@@ -1257,7 +1257,7 @@ Open §10 items are in backlog.md §10.
       does on load with a reference it can't resolve (crash, skip, default); whether the save copies item stats
       or rereads the def. Then design the fallback for a save made with the mod and loaded without it (e.g. map
       an unknown item to its `parent` def on load, or refuse cleanly with a message). Saves are DfT like the defs
-      (`save_1`, `save_auto` reach DefTable_Parse, §3), so the `dft` crate can read them. Also check how levels
+      (`save_1`, `save_auto` reach DefTable_Parse, section 3), so the `dft` crate can read them. Also check how levels
       refer to entities (`last_static_entity_id`; the save likely records opened chests and dead enemies by
       entity id), which matters for the map editor too.
       **1.0.7 check (2026-12-11):** done (research): saves name everything by string; item stats re-read from
@@ -1269,7 +1269,7 @@ Open §10 items are in backlog.md §10.
 - [x] `new-races` (CatPrince, Romegotti): a race as data: stat ranges, traits, portrait set. New combinations of
       existing traits are a data patch; new portraits share the problem of `custom-portraits` (original art or
       runtime recolors). Pairs with `stat-allocation` (per-race min/max) and `race-traits`. Was blocked by the save
-      research (done.md §10).
+      research (done.md section 10).
       **1.0.7 check (2026-12-11):** not feasible as asked (L+): races are a fixed list of 6 compiled into the
       game, not defs. Realistic version: rebalance existing races (`race-traits`, `stat-allocation`). Details:
       research.md.
@@ -1277,7 +1277,7 @@ Open §10 items are in backlog.md §10.
 - [x] `new-classes` (CatPrince, e.g. a warrior-mage who enchants a sword with fire or lightning): the hardest:
       a skill tree, skill defs, class screen layout, text and skill behaviour. Skills built from existing
       effects may be data; new behaviour needs combat hooks. Several mods' worth of RE; maybe start with one
-      new skill for an existing class. Was blocked by the save research (done.md §10).
+      new skill for an existing class. Was blocked by the save research (done.md section 10).
       **1.0.7 check (2026-12-11):** a new class is not feasible (fixed list of 7 in code). New skills for
       existing classes are feasible as data where they reuse an existing skill behaviour (S-M each); an
       unknown skill in a save is skipped. Details: research.md.

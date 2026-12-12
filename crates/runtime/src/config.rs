@@ -1,4 +1,4 @@
-//! User settings: `uk_qol/config.toml`, one table per mod (PLAN §2).
+//! User settings: `uk_qol/config.toml`, one table per mod (PLAN section 2).
 //!
 //! ```toml
 //! [mods.skip-logos]

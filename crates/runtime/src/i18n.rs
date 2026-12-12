@@ -1,4 +1,4 @@
-//! Translatable strings for the overlay (PLAN §4).
+//! Translatable strings for the overlay (PLAN section 4).
 //!
 //! Each string has an id; [`tr`] looks it up in the current language and
 //! falls back to English. Only English is filled in. To translate, add

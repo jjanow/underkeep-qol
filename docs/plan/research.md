@@ -1,12 +1,12 @@
-# Research: §9 and §10 checked against game 1.0.7 (2026-12-11)
+# Research: sections 9 and 10 checked against game 1.0.7 (2026-12-11)
 
 Static analysis of game 1.0.7 (code in Ghidra, def and level data through the `dft` crate, copies of saves),
-done for every open §9 and §10 item before deciding what to build. Nothing here was tested in game: each item
+done for every open sections 9 and 10 item before deciding what to build. Nothing here was tested in game: each item
 lists the in-game checks it still needs. "Verified" = read in code or data; "inferred" = reasoned from it.
-Addresses are 1.0.7 (image base 0x140000000). The backlog items (backlog.md §9, §10) carry a one-line verdict
+Addresses are 1.0.7 (image base 0x140000000). The backlog items (backlog.md sections 9, 10) carry a one-line verdict
 and point here; grep this file by item name.
 
-Cross-cutting findings (they affect several items; the first three are handled by the §9 groundwork, done.md §9,
+Cross-cutting findings (they affect several items; the first three are handled by the section 9 groundwork, done.md section 9,
 2026-12-11):
 - **One detour per address.** The runtime refuses a second hook on an address another mod has hooked
   (`HookError::Busy`). Clashes found: Hero::RecalcStats (`ranged-balance`, `dex-crit`), melee attack
@@ -309,7 +309,7 @@ callback in core (preferred; S-M). No existing mod hooks RecalcStats, TakeDamage
 
 - What changed:
   - **Hit formula** (verified): 1.0.6 changed RecalcStats `ranged_hit += DEX * 9` (`lea eax,[rcx+rcx*8]` at
-    0x14017c5e3), x10 in 1.0.5 (done.md §2). 1.0.7 identical. The DEX block: melee crit `+0x180 += DEX/10`,
+    0x14017c5e3), x10 in 1.0.5 (done.md section 2). 1.0.7 identical. The DEX block: melee crit `+0x180 += DEX/10`,
     ranged hit `+0x168 += DEX*9`, evasion `+0x128 += DEX*2`, ranged crit `+0x184 += DEX/7`; 1.0.6 the same
     (fields from 0x154 on 4 lower).
   - **Enemy ranged resist** (data; pre-1.0.7 from the older tables, 67 enemies): 43 went 0->20, 5 went 0->30, 2 went 0->40 (Evil Ent, Frog King), 10->30 (Duskwither,
@@ -499,7 +499,7 @@ code or data; "inferred" = reasoned from it, not tested in game.
   `West_Dungeon_1` (Soulforge - Outer Halls, 357), `East_Garden` (1001), `West_Garden` (663): **ask the user which**
   (Outer Halls is the natural pick: a dungeon, entered first).
 - How levels and saves work (verified in code):
-  - Levels reach DefTable_Parse as `level/<Name>.level` (done.md §3, seen in the `log_defs` log), and
+  - Levels reach DefTable_Parse as `level/<Name>.level` (done.md section 3, seen in the `log_defs` log), and
     `runtime::datapatch::patched()` matches a patch's `file` against that name exactly, refusing only names
     starting with `save`/`player_profile` (read in source). So a `file = "level/West_Dungeon_3.level"` patch
     should apply with no detour. Not yet done in game: no level patch has been applied so far.
@@ -723,7 +723,7 @@ code or data; "inferred" = reasoned from it, not tested in game.
   space on a Blood Mage portrait (screenshot of a Blood Mage with 0 max mana), text size/legibility at the
   portrait scale, and the count updating after a cast and after picking up bones.
 
-### inventory-sort pinned items (§10)
+### inventory-sort pinned items (section 10)
 - Status (verified in source and done.md): the game itself keeps the party inventory ordered by
   (category, entry seq): every grid layout update (0x14019ab10 on 1.0.7) sorts the entries with comparator
   0x14019a230, which calls the category function 0x1400ee4a0(item_type) for both items, then compares seq. The
@@ -918,7 +918,7 @@ defs dumped from base/*.rfile; code via retrore on uk5-d. "Verified" = seen in d
 - Open checks: in game, which creator actions re-roll (class change, race change, face, name) and whether the
   displayed derived stats (HP/mana) refresh after a direct write.
 
-### no-starting-skill (§9)
+### no-starting-skill (section 9)
 - Status in 1.0.7 (verified, code): creator state 7 ("Choose Starting Skill", FUN 0x1401b90a0) sets the "Next"
   button with `FUN_1401be150(this, "party_creator_next", hero.skill_points == 0)` where hero +0x290 is
   `skill_points` (verified from the save reader). So Next stays unusable until the starting point is spent.

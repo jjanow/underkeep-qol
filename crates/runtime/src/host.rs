@@ -1,4 +1,4 @@
-//! Mod host (PLAN §2): the `Mod` trait, mod manifests (`mod.toml`) and
+//! Mod host (PLAN section 2): the `Mod` trait, mod manifests (`mod.toml`) and
 //! patterns (`patterns.toml`), loading and unloading.
 //!
 //! Built-in mods are crates under `mods/`; the proxy passes them to
@@ -249,7 +249,7 @@ pub const HOTKEY_MODIFIERS: [&str; 3] = ["Shift", "Ctrl", "Alt"];
 /// `[Shift+][Ctrl+][Alt+]<Key>` (modifiers in any order, case-insensitive,
 /// each at most once). `<Key>` and `<Button>` are names of letters and
 /// digits (`S`, `F10`, `PageUp`, `DpadLeft`); which names exist is up to
-/// the hotkey system (PLAN §4), so they aren't checked here.
+/// the hotkey system (PLAN section 4), so they aren't checked here.
 pub fn check_hotkey(s: &str) -> Result<(), String> {
     if s.is_empty() {
         return Ok(());

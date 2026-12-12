@@ -1,4 +1,4 @@
-//! Data patches in memory (PLAN §3): the game's definition documents are
+//! Data patches in memory (PLAN section 3): the game's definition documents are
 //! changed as the game parses them, never on disk.
 //!
 //! A detour of `DefTable_Parse(data, size, name)` (pattern in

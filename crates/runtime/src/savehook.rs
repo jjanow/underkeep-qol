@@ -1,4 +1,4 @@
-//! Save hooks (PLAN §2): mod state follows the game's saves through
+//! Save hooks (PLAN section 2): mod state follows the game's saves through
 //! sidecars ([`crate::save`]), one per save. The game's own save files are
 //! never read or written.
 //!

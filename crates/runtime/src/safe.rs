@@ -1,4 +1,4 @@
-//! Safe mode (PLAN §2): if the game exited abnormally twice in a row after
+//! Safe mode (PLAN section 2): if the game exited abnormally twice in a row after
 //! mods loaded, or Shift is held at start, the session runs with all mods off.
 //!
 //! State is one file, `uk_qol/session.toml`:

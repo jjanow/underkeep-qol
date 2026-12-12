@@ -46,7 +46,7 @@ In order of difficulty; each ships when done, with settings and tests.
     hook: `Mod::hud_display_only`, drawn also in interaction mode 1
     (target pick); clickable widgets stay plain-HUD only.
   - Game 1.0.7: the hero grew to 0x2d0 bytes, so heroes 2-4 came from the
-    wrong address until the core `HERO_SIZE` fix (§2). The bar fields and
+    wrong address until the core `HERO_SIZE` fix (section 2). The bar fields and
     class (+0x94, +0xec..+0x108) and the portrait bar drawing are unchanged.
     Not tried in game on 1.0.7.
   - [x] Proton: numbers line up with the bars; Zeal 0/5 -> 1/5 after a
@@ -206,7 +206,7 @@ User's choices (2026-12-11):
 - Mods still never alter saves or game files: skill and recipe changes are in-memory def patches (data patches
   first, see the 2026-11-20 sustainability review) or detours.
 
-Groundwork (shared hooks, select-by-name, inventory lookup, `expect`): done 2026-12-11, done.md §9. Data
+Groundwork (shared hooks, select-by-name, inventory lookup, `expect`): done 2026-12-11, done.md section 9. Data
 patches select skills by name (`skills[name=skill_x]`) and start with an `expect`; RecalcStats and
 OnMonsterKilled are shared points (`cx.hooks.shared`); PaySkillCost, the skill slot and the melee attack become
 points when a second mod needs them, by moving the owning mod (`bloodmage-cost`, `extra-skill-slots`,
@@ -359,7 +359,7 @@ each, balance mods off by default; QoL ones on by default, as usual).
       **1.0.7 check (2026-12-11):** needs in-game check, S-M, data: the "few sparks" is Fireball's projectile
       death effect, a particle def; reusable explosions exist (`fx_smoke_bomb_explosion`,
       `fx_swamp_boss_smoke_explosion`). The look can only be judged in game. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep, normal priority (with the other §9 data mods).
+      **User's decision (2026-12-11, walk-through):** keep, normal priority (with the other section 9 data mods).
 - [ ] `no-starting-skill` (QoL): character creation forces a skill pick (an unarmed Thief must take a
       dagger/sword skill). Allow finishing a character with the point unspent. Known workaround: change the
       class in the editor and skip the skill (Neo007 in the thread), so the game already handles a hero with
@@ -423,10 +423,10 @@ that mods are a good way to get changes that don't fit their vision.
 User (2026-12-11): every suggestion goes in the backlog. All of them were checked against game 1.0.7 on 2026-12-11
 (verdicts under each item, details in research.md) and all went into the plan (user, 2026-12-11); the user
 went through them one by one the same day (decision under each item): `new-races`, `new-classes` and
-`tavern-crow` were dropped (done.md §10), the rest stay. Each is tagged **moddable**, **done** (an existing mod covers it) or **content** (new maps and story:
+`tavern-crow` were dropped (done.md section 10), the rest stay. Each is tagged **moddable**, **done** (an existing mod covers it) or **content** (new maps and story:
 out of reach for this project, listed so nothing is lost; maps go to the sister project `underkeep-map-editor`).
 Equipment, races and classes were first filed as content and moved to moddable on 2026-12-11 (user); the save
-research (done.md §10) then showed races and classes are compiled into the game.
+research (done.md section 10) then showed races and classes are compiled into the game.
 
 Moddable:
 
@@ -435,7 +435,7 @@ Moddable:
       new item can be a copy of an existing one with its own name, stats, requirements and an existing icon.
       Effects the game already has (element damage, stat bonuses, procs) are fields; a new kind of effect needs
       code. Where they appear: shop stock, loot tables, or placed in levels. Text through `text_*_en` patches.
-      Original icons possible later (no game art in the repo). Was blocked by the save research (done.md §10).
+      Original icons possible later (no game art in the repo). Was blocked by the save research (done.md section 10).
       **1.0.7 check (2026-12-11):** feasible with caveats, S-M: data patches; with the runtime installed, map
       an unknown item to its `parent` def on load to avoid losses. Uninstalled: bag items vanish, a new item
       on a floor or in an opened chest makes the save unloadable, so keep new items out of level placement and
@@ -465,7 +465,7 @@ Moddable:
       slot's HUD rect; to check), so no clash with `extra-skill-slots`; check whether its own slots should cycle the same way.
 - [ ] `inventory-sort` pinned items (Skinner): sort "manually or automatically", with bones first so their
       count shows at a glance, and the Mortar & Pestle near the front. Extension of the existing mod: a setting
-      listing item types or names to put first (default: none, or bones + Mortar & Pestle). Ties in with §9
+      listing item types or names to put first (default: none, or bones + Mortar & Pestle). Ties in with section 9
       `bone-count` (bones in the HUD), which answers the same wish.
       **1.0.7 check (2026-12-11):** feasible: the game always groups by category, so pins work within a
       section (bones first in "other", S). First in the whole inventory means detouring the sort comparator
