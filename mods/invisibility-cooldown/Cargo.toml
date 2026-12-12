@@ -1,0 +1,17 @@
+[package]
+name = "uk-qol-mod-invisibility-cooldown"
+description = "Underkeep QoL mod: Invisibility cooldown (balance, off by default)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "uk_qol_mod_invisibility_cooldown"
+
+[dependencies]
+uk-qol-runtime.workspace = true
+toml = "1.2.1"
+
+[dev-dependencies]
+uk-qol-dft.workspace = true

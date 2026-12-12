@@ -1,0 +1,17 @@
+[package]
+name = "uk-qol-mod-feel-the-flow"
+description = "Underkeep QoL mod: Feel the Flow (balance, off by default)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "uk_qol_mod_feel_the_flow"
+
+[dependencies]
+uk-qol-runtime.workspace = true
+toml = "1.2.1"
+
+[dev-dependencies]
+uk-qol-dft.workspace = true

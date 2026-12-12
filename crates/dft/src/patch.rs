@@ -313,6 +313,13 @@ pub enum Op {
         path: Path,
         value: Option<toml::Value>,
     },
+    /// In the string at `path`, replaces the one occurrence of `find` with
+    /// `value`; fails unless `find` occurs exactly once.
+    Replace {
+        path: Path,
+        find: String,
+        value: String,
+    },
 }
 
 impl Op {
@@ -321,7 +328,8 @@ impl Op {
             Op::Set { path, .. }
             | Op::Add { path, .. }
             | Op::Remove { path }
-            | Op::Expect { path, .. } => path,
+            | Op::Expect { path, .. }
+            | Op::Replace { path, .. } => path,
         }
     }
 
@@ -331,6 +339,7 @@ impl Op {
             Op::Add { .. } => "add",
             Op::Remove { .. } => "remove",
             Op::Expect { .. } => "expect",
+            Op::Replace { .. } => "replace",
         }
     }
 }
@@ -359,6 +368,8 @@ pub enum ErrorKind {
     Ambiguous { at: String, count: usize },
     /// `expect` found another value.
     Unexpected { found: String },
+    /// `replace` found its text `count` times instead of once.
+    FindCount { count: usize },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -393,6 +404,9 @@ impl fmt::Display for PatchError {
                 write!(f, "`{at}` matches {count} elements, not one")
             }
             ErrorKind::Unexpected { found } => write!(f, "the entry is {found}"),
+            ErrorKind::FindCount { count } => {
+                write!(f, "the text to replace occurs {count} times, not once")
+            }
         }
     }
 }
@@ -477,9 +491,10 @@ impl Patch {
 fn parse_op(t: &toml::Table) -> Result<Op, String> {
     let mut verb = None;
     let mut value = None;
+    let mut find = None;
     for (k, v) in t {
         match k.as_str() {
-            "set" | "add" | "remove" | "expect" => {
+            "set" | "add" | "remove" | "expect" | "replace" => {
                 if let Some((other, _)) = verb {
                     return Err(format!("both `{other}` and `{k}`; one op per [[op]]"));
                 }
@@ -490,10 +505,20 @@ fn parse_op(t: &toml::Table) -> Result<Op, String> {
                 verb = Some((k.as_str(), path));
             }
             "value" => value = Some(v.clone()),
+            "find" => {
+                let f = v.as_str().ok_or("`find` must be a string")?;
+                if f.is_empty() {
+                    return Err("`find` is empty".into());
+                }
+                find = Some(f.to_owned());
+            }
             _ => return Err(format!("unknown key `{k}`")),
         }
     }
-    let (verb, path) = verb.ok_or("needs one of `set`, `add`, `remove`, `expect`")?;
+    let (verb, path) = verb.ok_or("needs one of `set`, `add`, `remove`, `expect`, `replace`")?;
+    if find.is_some() && verb != "replace" {
+        return Err("`find` belongs to `replace` only".into());
+    }
     if path.0.contains(&Seg::Append) && verb != "add" {
         return Err("`[]` (append) is only valid in `add`".into());
     }
@@ -501,6 +526,12 @@ fn parse_op(t: &toml::Table) -> Result<Op, String> {
         return Err("`add` can't end in a `[key=value]` step".into());
     }
     match (verb, value) {
+        ("replace", Some(toml::Value::String(value))) => Ok(Op::Replace {
+            path,
+            find: find.ok_or("`replace` needs a `find` string")?,
+            value,
+        }),
+        ("replace", Some(_)) => Err("`replace` needs a string `value`".into()),
         ("expect", value) => Ok(Op::Expect { path, value }),
         ("set", Some(value)) => Ok(Op::Set { path, value }),
         ("add", Some(value)) => Ok(Op::Add { path, value }),
@@ -544,6 +575,15 @@ impl Strings<'_> {
             return i as u32;
         }
         self.strings.push(s.as_bytes().to_vec());
+        self.widths.push(1);
+        (self.strings.len() - 1) as u32
+    }
+
+    fn intern_bytes(&mut self, b: Vec<u8>) -> u32 {
+        if let Some(i) = self.strings.iter().position(|x| *x == b) {
+            return i as u32;
+        }
+        self.strings.push(b);
         self.widths.push(1);
         (self.strings.len() - 1) as u32
     }
@@ -732,6 +772,28 @@ fn apply_op(doc: &mut Doc, op: &Op) -> Result<(), ErrorKind> {
             if let Some(v) = value {
                 check_value(&parent[i].value, v, &s)?;
             }
+        }
+        Op::Replace { find, value, .. } => {
+            let i = found.ok_or_else(not_found)?;
+            let Value::Str(idx) = parent[i].value else {
+                return Err(ErrorKind::TypeMismatch {
+                    expected: type_name(&parent[i].value),
+                    found: "a string",
+                });
+            };
+            // Bytes, not text: the string table needn't be UTF-8.
+            let old = &s.strings[idx as usize];
+            let f = find.as_bytes();
+            let at: Vec<usize> = (0..=old.len().saturating_sub(f.len()))
+                .filter(|&p| old.len() >= f.len() && old[p..].starts_with(f))
+                .collect();
+            if at.len() != 1 {
+                return Err(ErrorKind::FindCount { count: at.len() });
+            }
+            let mut new = old[..at[0]].to_vec();
+            new.extend_from_slice(value.as_bytes());
+            new.extend_from_slice(&old[at[0] + f.len()..]);
+            parent[i].value = Value::Str(s.intern_bytes(new));
         }
         Op::Add { value, .. } => {
             let v = new_value(value, &mut s)?;
@@ -977,6 +1039,43 @@ mod tests {
         );
         assert!(bad("file = \"f\"\n[[op]]\nset = \"a..b\"\nvalue = 1").contains("bad path"));
         assert!(bad("file = \"f\"\n[[op]]\nvalue = 1").contains("needs one of"));
+    }
+
+    #[test]
+    fn replace_text() {
+        let d = apply("[[op]]\nreplace = \"hud.name\"\nfind = \"wor\"\nvalue = \"pea\"\n").unwrap();
+        assert_eq!(
+            get(&d, "hud.name"),
+            &Value::Str(d.find_str("spead").unwrap())
+        );
+        // Not found, found twice, not a string, wrong keys.
+        let e =
+            apply("[[op]]\nreplace = \"hud.name\"\nfind = \"axe\"\nvalue = \"b\"\n").unwrap_err();
+        assert_eq!(e.kind, ErrorKind::FindCount { count: 0 });
+        assert!(e.to_string().contains("occurs 0 times"), "{e}");
+        let mut d = doc();
+        d.strings[4] = b"aXbXc".to_vec();
+        let e = patch("[[op]]\nreplace = \"hud.name\"\nfind = \"X\"\nvalue = \"y\"\n")
+            .apply(&mut d)
+            .unwrap_err();
+        assert_eq!(e.kind, ErrorKind::FindCount { count: 2 });
+        assert!(matches!(
+            apply("[[op]]\nreplace = \"hud.x\"\nfind = \"1\"\nvalue = \"2\"\n")
+                .unwrap_err()
+                .kind,
+            ErrorKind::TypeMismatch { .. }
+        ));
+        for bad in [
+            "[[op]]\nreplace = \"hud.name\"\nvalue = \"b\"\n",
+            "[[op]]\nreplace = \"hud.name\"\nfind = \"\"\nvalue = \"b\"\n",
+            "[[op]]\nreplace = \"hud.name\"\nfind = \"w\"\nvalue = 3\n",
+            "[[op]]\nset = \"hud.name\"\nfind = \"w\"\nvalue = \"b\"\n",
+        ] {
+            assert!(
+                Patch::parse(&format!("file = \"def/t.txt\"\n{bad}")).is_err(),
+                "{bad:?} should not parse"
+            );
+        }
     }
 
     #[test]

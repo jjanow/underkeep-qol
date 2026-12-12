@@ -27,6 +27,20 @@ uk-qol-mod-party-numbers.workspace = true
 uk-qol-mod-enemy-health.workspace = true
 uk-qol-mod-hidden-stats.workspace = true
 uk-qol-mod-item-cooldowns.workspace = true
+uk-qol-mod-provoking-shout.workspace = true
+uk-qol-mod-divine-guard.workspace = true
+uk-qol-mod-invisibility-cooldown.workspace = true
+uk-qol-mod-quickshot.workspace = true
+uk-qol-mod-ranger-unarmed.workspace = true
+uk-qol-mod-stillstrike.workspace = true
+uk-qol-mod-alchemy-recipes.workspace = true
+uk-qol-mod-spell-impact.workspace = true
+uk-qol-mod-scarlet-shackles.workspace = true
+uk-qol-mod-feel-the-flow.workspace = true
+uk-qol-mod-dex-crit.workspace = true
+uk-qol-mod-riposte.workspace = true
+uk-qol-mod-flame-of-conviction.workspace = true
+uk-qol-mod-blood-lance.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

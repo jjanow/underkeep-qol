@@ -1,0 +1,8 @@
+id = "provoking-shout"
+name = "Provoking Shout crit immunity"
+version = "1.0.20"
+author = "underkeep-qol"
+description = "TODO"
+# Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
+game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
+enabled = false

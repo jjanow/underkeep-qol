@@ -15,6 +15,7 @@ pub mod build;
 pub mod config;
 pub mod corehooks;
 pub mod datapatch;
+pub mod formula;
 pub mod game;
 pub mod guard;
 pub mod hook;
@@ -25,6 +26,7 @@ pub mod i18n;
 pub mod iat;
 pub mod input;
 pub mod overlay;
+pub mod patchtext;
 pub mod pattern;
 pub mod pe;
 pub mod probe;
@@ -148,8 +150,12 @@ fn run(builtin: &'static [host::ModCtor]) {
     host::install(h);
     // Save and data-patch hooks, before the startup gate opens.
     if let Some(core) = core {
+        let refs: Vec<(String, &str, &str)> = mod_patches
+            .iter()
+            .map(|(id, f, t)| (id.clone(), f.as_str(), t.as_str()))
+            .collect();
         let patches = datapatch::PatchSet::collect(
-            &mod_patches,
+            &refs,
             dir.as_ref().map(|d| d.join("patches")).as_deref(),
             log,
         );

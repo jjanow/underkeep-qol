@@ -64,6 +64,15 @@ pub trait Mod: Send {
     fn patches(&self) -> &'static [(&'static str, &'static str)] {
         &[]
     }
+    /// Data patches built from the mod's effective settings, as (file name,
+    /// TOML text) pairs, applied after [`Mod::patches`]. Called once at
+    /// startup for the mods active then, like `patches`, so a change to a
+    /// setting that feeds them takes effect at the next launch (say so in
+    /// the setting's description). Build the TOML with the `toml` crate, not
+    /// by pasting values into text.
+    fn settings_patches(&self, _settings: &toml::Table) -> Vec<(String, String)> {
+        Vec::new()
+    }
 
     /// Registers hooks. Returning Err disables the mod with that reason.
     /// May run again after `on_unload` when the player turns the mod back on.
@@ -1397,14 +1406,26 @@ impl Host {
     }
 
     /// The data patches of every active mod, in load order: (mod id, file
-    /// name, TOML text).
-    pub fn active_patches(&self) -> Vec<(String, &'static str, &'static str)> {
-        self.order
+    /// name, TOML text); each mod's fixed [`Mod::patches`], then those it
+    /// builds from its settings ([`Mod::settings_patches`]).
+    pub fn active_patches(&self) -> Vec<(String, String, String)> {
+        let mut out = Vec::new();
+        for s in self
+            .order
             .iter()
             .map(|&i| &self.slots[i])
             .filter(|s| s.status == Status::Active)
-            .flat_map(|s| s.m.patches().iter().map(|&(f, t)| (s.id.clone(), f, t)))
-            .collect()
+        {
+            for &(f, t) in s.m.patches() {
+                out.push((s.id.clone(), f.to_owned(), t.to_owned()));
+            }
+            let built =
+                guard::call(&s.id, || s.m.settings_patches(&s.settings)).unwrap_or_default();
+            for (f, t) in built {
+                out.push((s.id.clone(), f, t));
+            }
+        }
+        out
     }
 
     /// Turns a mod on or off for this session (and in [`Host::config`]).
@@ -2145,6 +2166,11 @@ mod tests {
         fn on_settings(&mut self, s: &toml::Table) {
             event(format!("{} settings {}", self.id, s["n"]));
         }
+        fn settings_patches(&self, s: &toml::Table) -> Vec<(String, String)> {
+            s.get("n")
+                .map(|n| vec![("n.toml".into(), format!("# n = {n}"))])
+                .unwrap_or_default()
+        }
         fn on_save(&mut self, st: &mut ModSaveState) {
             st.global.insert("saved".into(), self.id.into());
         }
@@ -2347,6 +2373,16 @@ mod tests {
         assert_eq!(
             h.settings("l-base-swallow").unwrap()["n"],
             toml::Value::Integer(7)
+        );
+        // Patches built from settings use the effective ones, active mods only.
+        let built: Vec<_> = h
+            .active_patches()
+            .into_iter()
+            .filter(|(id, _, _)| id.starts_with("l-"))
+            .collect();
+        assert_eq!(
+            built,
+            [("l-base-swallow".into(), "n.toml".into(), "# n = 7".into())]
         );
 
         // Unload all: dependents first.

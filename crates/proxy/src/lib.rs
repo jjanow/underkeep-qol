@@ -155,6 +155,20 @@ static BUILTIN: &[uk_qol_runtime::host::ModCtor] = &[
     uk_qol_mod_enemy_health::new,
     uk_qol_mod_hidden_stats::new,
     uk_qol_mod_item_cooldowns::new,
+    uk_qol_mod_provoking_shout::new,
+    uk_qol_mod_divine_guard::new,
+    uk_qol_mod_invisibility_cooldown::new,
+    uk_qol_mod_quickshot::new,
+    uk_qol_mod_ranger_unarmed::new,
+    uk_qol_mod_stillstrike::new,
+    uk_qol_mod_alchemy_recipes::new,
+    uk_qol_mod_spell_impact::new,
+    uk_qol_mod_scarlet_shackles::new,
+    uk_qol_mod_feel_the_flow::new,
+    uk_qol_mod_dex_crit::new,
+    uk_qol_mod_riposte::new,
+    uk_qol_mod_flame_of_conviction::new,
+    uk_qol_mod_blood_lance::new,
 ];
 
 #[unsafe(no_mangle)]
