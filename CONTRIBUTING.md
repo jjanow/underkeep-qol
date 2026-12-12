@@ -236,8 +236,11 @@ work for `on_frame`.
 of a step from a smooth wheel or touchpad, so a mod that takes the wheel
 over an area swallows those too. `x`, `y` is the pointer in overlay points,
 rounded, the space of `hud::rect`: test it with
-`ev.pointer().is_some_and(|p| rect.contains(p))`. A wheel turn no mod
-swallows reaches the game; while the menu is open, the menu gets it.
+`ev.pointer().is_some_and(|p| rect.contains(p))`. The wheel comes whenever
+the menu is closed, also on the map, in shops and panels where the HUD
+rects still read but something else is on screen, so check `hud::shown()`
+before taking it over a HUD rect. A wheel turn no mod swallows reaches the
+game; while the menu is open, the menu gets it.
 
 ### Save state
 

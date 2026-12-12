@@ -464,7 +464,7 @@ Moddable:
       the game's skill picker.** The wheel probably needs no hook on the slot function (mouse input over the
       slot's HUD rect; to check), so no clash with `extra-skill-slots`; check whether its own slots should cycle the same way.
       **Runtime (2026-12-11):** mods now get the wheel: `InputEvent::Wheel { steps, x, y }` in `on_input`, the
-      pointer in overlay points (test with `hud::rect(&hud::skill_slot_name(i))`), true swallows it.
+      pointer in overlay points (test with `hud::rect(&hud::skill_slot_name(i))` and `hud::shown()`), true swallows it.
 - [ ] `inventory-sort` pinned items (Skinner): sort "manually or automatically", with bones first so their
       count shows at a glance, and the Mortar & Pestle near the front. Extension of the existing mod: a setting
       listing item types or names to put first (default: none, or bones + Mortar & Pestle). Ties in with section 9
