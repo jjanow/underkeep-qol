@@ -179,6 +179,8 @@ static BUILTIN: &[uk_qol_runtime::host::ModCtor] = &[
     uk_qol_mod_new_equipment::new,
     uk_qol_mod_custom_portraits::new,
     uk_qol_mod_ranged_balance::new,
+    uk_qol_mod_forgetfulness_potion::new,
+    uk_qol_mod_pre_ending_save::new,
 ];
 
 #[unsafe(no_mangle)]

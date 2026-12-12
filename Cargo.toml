@@ -43,6 +43,8 @@ members = [
     "mods/new-equipment",
     "mods/custom-portraits",
     "mods/ranged-balance",
+    "mods/forgetfulness-potion",
+    "mods/pre-ending-save",
 ]
 
 [workspace.package]
@@ -92,6 +94,8 @@ uk-qol-mod-ranger-hunting = { path = "mods/ranger-hunting" }
 uk-qol-mod-new-equipment = { path = "mods/new-equipment" }
 uk-qol-mod-custom-portraits = { path = "mods/custom-portraits" }
 uk-qol-mod-ranged-balance = { path = "mods/ranged-balance" }
+uk-qol-mod-forgetfulness-potion = { path = "mods/forgetfulness-potion" }
+uk-qol-mod-pre-ending-save = { path = "mods/pre-ending-save" }
 
 # Same as Underkeeper except `panic`: the runtime catches panics around every
 # hook (a failing mod is disabled, the game keeps running), which needs

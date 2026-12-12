@@ -51,6 +51,8 @@ uk-qol-mod-ranger-hunting.workspace = true
 uk-qol-mod-new-equipment.workspace = true
 uk-qol-mod-custom-portraits.workspace = true
 uk-qol-mod-ranged-balance.workspace = true
+uk-qol-mod-forgetfulness-potion.workspace = true
+uk-qol-mod-pre-ending-save.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

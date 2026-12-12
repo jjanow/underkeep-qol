@@ -3527,6 +3527,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "uk-qol-mod-forgetfulness-potion"
+version = "1.0.20"
+dependencies = [
+ "uk-qol-dft",
+ "uk-qol-runtime",
+]
+
+[[package]]
 name = "uk-qol-mod-hidden-stats"
 version = "1.0.20"
 dependencies = [
@@ -3605,6 +3613,14 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-party-numbers"
+version = "1.0.20"
+dependencies = [
+ "toml",
+ "uk-qol-runtime",
+]
+
+[[package]]
+name = "uk-qol-mod-pre-ending-save"
 version = "1.0.20"
 dependencies = [
  "toml",
@@ -3766,6 +3782,7 @@ dependencies = [
  "uk-qol-mod-extra-skill-slots",
  "uk-qol-mod-feel-the-flow",
  "uk-qol-mod-flame-of-conviction",
+ "uk-qol-mod-forgetfulness-potion",
  "uk-qol-mod-hidden-stats",
  "uk-qol-mod-inventory-sort",
  "uk-qol-mod-invisibility-cooldown",
@@ -3776,6 +3793,7 @@ dependencies = [
  "uk-qol-mod-new-equipment",
  "uk-qol-mod-no-starting-skill",
  "uk-qol-mod-party-numbers",
+ "uk-qol-mod-pre-ending-save",
  "uk-qol-mod-provoking-shout",
  "uk-qol-mod-quickshot",
  "uk-qol-mod-race-traits",
