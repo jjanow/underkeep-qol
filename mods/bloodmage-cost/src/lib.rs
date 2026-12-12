@@ -8,7 +8,9 @@
 //! cast). Both scan the party inventory for a bone and take their own "no
 //! bones" path when there is none.
 //!
-//! For a Blood Mage in `health` mode the mod detours both and, for the
+//! For a Blood Mage in `health` mode the mod hooks both (`PaySkillCost`
+//! through the runtime's shared point [`shared::Point::PaySkillCost`], so
+//! other mods can hook it too; the others are plain detours) and, for the
 //! duration of the original call only, sets the party inventory's item count
 //! to 0, so the bone scan finds nothing and the game's own health path runs
 //! (with its "red mask" cost reductions and its "not enough health" check).
@@ -34,6 +36,7 @@ use uk_qol_runtime::hotkey;
 use uk_qol_runtime::hud;
 use uk_qol_runtime::input::InputEvent;
 use uk_qol_runtime::savehook::{self, PartyHero};
+use uk_qol_runtime::shared::{self, Args, Next};
 use uk_qol_runtime::toast;
 
 const ID: &str = "bloodmage-cost";
@@ -202,7 +205,6 @@ fn default_mode(settings: &toml::Table) -> PayMode {
 /// Addresses resolved in `on_load` (0 = not loaded).
 static INV_COUNT: AtomicUsize = AtomicUsize::new(0);
 static SELECTED: AtomicUsize = AtomicUsize::new(0);
-static ORIG_PAY: AtomicUsize = AtomicUsize::new(0);
 static ORIG_CAN: AtomicUsize = AtomicUsize::new(0);
 static ORIG_LOSE: AtomicUsize = AtomicUsize::new(0);
 
@@ -321,28 +323,26 @@ fn restore_bones() {
     }
 }
 
-type PayFn = unsafe extern "system" fn(usize, usize, i32);
 type CanFn = unsafe extern "system" fn(usize, u64) -> i32;
 type LoseFn = unsafe extern "system" fn(usize, i32) -> usize;
 
-/// `Hero::PaySkillCost(Hero*, SkillInstance*, int cost)`.
-unsafe extern "system" fn pay_skill_cost(h: usize, skill: usize, cost: i32) {
-    // SAFETY: set before the hook was enabled.
-    let orig: PayFn = unsafe { std::mem::transmute(ORIG_PAY.load(Ordering::Relaxed)) };
-    // Only the decision runs in the guard: if it panics, the game pays as
-    // usual. The call itself is outside, so it never runs twice.
+/// `Hero::PaySkillCost(Hero*, SkillInstance*, int cost)`, a callback on
+/// the shared point: `next` runs the mods loaded after this one, then the
+/// game's function, with the game's arguments.
+fn pay_skill_cost(args: Args, next: Next) -> u64 {
+    let (h, cost) = (args[0], args[2] as i32);
+    // Only the decision runs in its own guard: if it panics, the game pays
+    // as usual. `next` is outside it, so it never runs twice.
     // SAFETY: the game passes a live Hero.
     let mode = guard::call(ID, || unsafe { blood_mode(h) }).flatten();
     let Some(mode) = mode else {
-        // SAFETY: the original with the game's arguments.
-        return unsafe { orig(h, skill, cost) };
+        return next(args);
     };
     // SAFETY: as above.
     let hp_before: i32 = unsafe { rd(h, HERO_HP) };
     let bones_before = bones();
     let hidden = mode == PayMode::Health && hide_bones();
-    // SAFETY: the original with the game's arguments.
-    unsafe { orig(h, skill, cost) };
+    let r = next(args);
     if hidden {
         restore_bones();
     }
@@ -358,6 +358,7 @@ unsafe extern "system" fn pay_skill_cost(h: usize, skill: usize, cost: i32) {
             mode.name()
         ));
     });
+    r
 }
 
 /// `Hero::CanCastSkill(Hero*, u64 skill ref) -> int` (0 = can cast).
@@ -418,7 +419,7 @@ impl Mod for BloodmageCost {
                 .map(|&rva| cx.base + rva as usize)
                 .ok_or_else(|| format!("pattern {name} not resolved"))
         };
-        let (pay, can, lose) = (at("pay_skill_cost")?, at("can_cast_skill")?, at("lose_hp")?);
+        let (can, lose) = (at("can_cast_skill")?, at("lose_hp")?);
         let inventory = uk_qol_runtime::savehook::party_inventory()
             .ok_or("the party inventory was not found (core pattern g_party_inventory)")?;
         INV_COUNT.store(
@@ -429,16 +430,13 @@ impl Mod for BloodmageCost {
         modes().default = Some(default_mode(cx.settings));
         self.badge = hud_badge(cx.settings);
         let e = |e: uk_qol_runtime::hook::HookError| e.to_string();
+        cx.hooks
+            .shared(shared::Point::PaySkillCost, pay_skill_cost)
+            .map_err(e)?;
         // SAFETY: each target is the start of the named function (verified
         // patterns); each detour has the same signature and ABI. The
         // trampolines are stored before the host enables the hooks.
         unsafe {
-            ORIG_PAY.store(
-                cx.hooks
-                    .detour(pay, pay_skill_cost as PayFn as usize)
-                    .map_err(e)?,
-                Ordering::Relaxed,
-            );
             ORIG_CAN.store(
                 cx.hooks
                     .detour(can, can_cast_skill as CanFn as usize)
@@ -527,7 +525,7 @@ mod tests {
         assert_eq!(default_mode(&manifest.defaults()), PayMode::Bones);
         assert!(hud_badge(&manifest.defaults()));
         let pats = PatternFile::parse(m.patterns()).unwrap();
-        assert_eq!(pats.patterns.len(), 4);
+        assert_eq!(pats.patterns.len(), 3);
     }
 
     #[test]

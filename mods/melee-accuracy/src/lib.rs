@@ -9,7 +9,9 @@
 //! from gear and mutations); the hero's melee attack function reads it once,
 //! when it rolls the hit.
 //!
-//! The mod detours that function and, for the length of the call, adds
+//! The mod hooks that function (the runtime's shared point
+//! [`shared::Point::MeleeAttack`], so other mods can hook it too) and, for
+//! the length of the call, adds
 //! `base - 100` to the attacker's melee bonus, where `base` is the chosen
 //! formula's hit chance (see [`formula`]):
 //! - `stat_bonus` (default): `100 + max(0, WSTAT x per_point)`, never below
@@ -32,13 +34,14 @@
 mod formula;
 
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use formula::{Formula, Vars};
 
 use uk_qol_runtime::guard;
 use uk_qol_runtime::host::{LoadCtx, Mod};
 use uk_qol_runtime::savehook;
+use uk_qol_runtime::shared::{self, Args, Next};
 use uk_qol_runtime::toast;
 
 const ID: &str = "melee-accuracy";
@@ -68,7 +71,6 @@ const HIT_CHECK_OFFSET: usize = 0x135;
 /// The formula in use, with a short name for the log; `None` leaves every
 /// attack to the game (a custom formula that doesn't parse).
 static RULES: Mutex<Option<(String, Formula)>> = Mutex::new(None);
-static ORIG: AtomicUsize = AtomicUsize::new(0);
 /// Set while a call is adjusting a hero's bonus, so a nested call doesn't
 /// add a second one.
 static BUSY: AtomicBool = AtomicBool::new(false);
@@ -222,27 +224,19 @@ unsafe fn restore(hero: usize, saved: i32, ours: i32) {
     }
 }
 
-type AttackFn = unsafe extern "system" fn(usize, usize, usize, usize, usize, usize, usize) -> usize;
-
-/// The hero's melee attack (see `patterns.toml`): seven arguments, the
-/// first the result struct it fills and returns.
-unsafe extern "system" fn melee_attack(
-    out: usize,
-    hero: usize,
-    target: usize,
-    weapon: usize,
-    a5: usize,
-    a6: usize,
-    a7: usize,
-) -> usize {
-    // SAFETY: set before the hook was enabled.
-    let orig: AttackFn = unsafe { std::mem::transmute(ORIG.load(Ordering::Relaxed)) };
-    // SAFETY (each call below): the original with the game's arguments.
+/// The hero's melee attack (core pattern `melee_attack`), a callback on
+/// the shared point: seven arguments `(out, hero, target, weapon, a5,
+/// skill, a7)`, the first the result struct it fills and returns. `next`
+/// runs the mods loaded after this one, then the game's function, with the
+/// game's arguments; its return value (`out`) is passed back unchanged.
+fn melee_attack(args: Args, next: Next) -> u64 {
+    let [_, hero, target, weapon, _, a6, ..] = args;
     if target == 0 || BUSY.swap(true, Ordering::Relaxed) {
-        return unsafe { orig(out, hero, target, weapon, a5, a6, a7) };
+        return next(args);
     }
-    // Only the decision runs in the guard: if it panics, the attack is the
-    // game's own. The call itself is outside, so it never runs twice.
+    // Only the decision runs in its own guard: if it panics, the attack is
+    // the game's own. `next` is outside it, so it never runs twice, and
+    // the field and BUSY are always put back.
     let plan = guard::call(ID, || {
         let h = savehook::party_heroes()
             .into_iter()
@@ -272,7 +266,7 @@ unsafe extern "system" fn melee_attack(
         plan
     })
     .flatten();
-    let r = unsafe { orig(out, hero, target, weapon, a5, a6, a7) };
+    let r = next(args);
     if let Some((saved, ours)) = plan {
         // SAFETY: the same hero, still live (party heroes are static).
         unsafe { restore(hero, saved, ours) };
@@ -297,13 +291,13 @@ impl Mod for MeleeAccuracy {
     }
 
     fn on_load(&mut self, cx: &mut LoadCtx) -> Result<(), String> {
-        let at = |name: &str| {
-            cx.patterns
-                .get(name)
-                .map(|&rva| cx.base + rva as usize)
-                .ok_or_else(|| format!("pattern {name} not resolved"))
-        };
-        let (attack, check) = (at("melee_attack")?, at("melee_hit_chance")?);
+        let attack = shared::address(shared::Point::MeleeAttack)
+            .ok_or("the melee attack was not found (core pattern melee_attack)")?;
+        let check = cx
+            .patterns
+            .get("melee_hit_chance")
+            .map(|&rva| cx.base + rva as usize)
+            .ok_or("pattern melee_hit_chance not resolved")?;
         if check.wrapping_sub(attack) != HIT_CHECK_OFFSET {
             return Err(format!(
                 "melee_hit_chance is at melee_attack+{:#x}, expected +{HIT_CHECK_OFFSET:#x}",
@@ -312,17 +306,9 @@ impl Mod for MeleeAccuracy {
         }
         set_rules(cx.settings);
         BUSY.store(false, Ordering::Relaxed);
-        // SAFETY: the target is the start of the function (verified
-        // pattern); the detour has its signature and ABI. The trampoline is
-        // stored before the host enables the hook.
-        unsafe {
-            ORIG.store(
-                cx.hooks
-                    .detour(attack, melee_attack as AttackFn as usize)
-                    .map_err(|e| e.to_string())?,
-                Ordering::Relaxed,
-            );
-        }
+        cx.hooks
+            .shared(shared::Point::MeleeAttack, melee_attack)
+            .map_err(|e| e.to_string())?;
         Ok(())
     }
 
@@ -356,7 +342,7 @@ mod tests {
         let (_, text) = formula_text(&with(&d, FORMULA, "custom"));
         Formula::parse(&text).unwrap();
         let pats = PatternFile::parse(m.patterns()).unwrap();
-        assert_eq!(pats.patterns.len(), 2);
+        assert_eq!(pats.patterns.len(), 1);
     }
 
     fn with(t: &toml::Table, k: &str, v: impl Into<toml::Value>) -> toml::Table {

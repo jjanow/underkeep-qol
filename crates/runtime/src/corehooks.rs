@@ -133,6 +133,8 @@ mod tests {
             "g_party_inventory",
             "hero_recalc_stats",
             "on_monster_killed",
+            "pay_skill_cost",
+            "melee_attack",
             "deftable_parse",
             "g_gui_layout",
             "g_game_state",
@@ -171,6 +173,8 @@ mod tests {
                 "g_party_inventory" => Some(0x442450),
                 "hero_recalc_stats" => Some(0x17bf20),
                 "on_monster_killed" => Some(0x138320),
+                "pay_skill_cost" => Some(0x185c80),
+                "melee_attack" => Some(0x130e10),
                 _ => None,
             };
             if let (true, Some(w)) = (is_107, want) {
