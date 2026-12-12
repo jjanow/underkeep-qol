@@ -16,10 +16,11 @@
 //! name on to the entity), so the next save still writes the mod's name and
 //! the item is whole again when the mod comes back.
 //!
-//! The table lives in `uk_qol/item_fallbacks.toml` (`[items] name =
-//! "fallback"`), read at startup whether or not the mod that wrote it is
-//! on; mods add to it with [`remember`] from `on_load`. Entries are never
-//! removed, so an item a mod no longer adds keeps its fallback. Nothing
+//! The table comes from every built-in mod's `Mod::item_fallbacks` at
+//! startup, on or off ([`register`]), plus `uk_qol/item_fallbacks.toml`
+//! (`[items] name = "fallback"`), which mods add to with [`remember`] from
+//! `on_load` and which is never pruned, so an item a later version of a mod
+//! no longer adds keeps its fallback. Nothing
 //! changes for names the game knows: the detour only acts when the game's
 //! own lookup returned null.
 
@@ -116,6 +117,16 @@ fn load(file: &Path) {
     }
     ANY.store(!m.is_empty(), Ordering::Release);
     crate::log(&format!("item fallbacks: {n} from {}", file.display()));
+}
+
+/// Adds `pairs` to the table in memory only. The runtime calls it at
+/// startup with every built-in mod's [`crate::host::Mod::item_fallbacks`],
+/// on or off, so the fallbacks work on a machine where the mod was never
+/// turned on (saves travel through Steam Cloud).
+pub fn register(pairs: &[(&str, &str)]) {
+    let mut m = map();
+    merge(&mut m, pairs);
+    ANY.store(!m.is_empty(), Ordering::Release);
 }
 
 /// Adds `pairs` (item def name, vanilla item it falls back to) to the

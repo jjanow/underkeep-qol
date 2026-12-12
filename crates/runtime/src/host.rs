@@ -73,6 +73,12 @@ pub trait Mod: Send {
     fn settings_patches(&self, _settings: &toml::Table) -> Vec<(String, String)> {
         Vec::new()
     }
+    /// Item defs the mod adds, each with the game item it should load as
+    /// when the mod is off (`runtime::itemmap`), so saves keep the items.
+    /// Read at startup from every built-in mod, on or off.
+    fn item_fallbacks(&self) -> &'static [(&'static str, &'static str)] {
+        &[]
+    }
 
     /// Registers hooks. Returning Err disables the mod with that reason.
     /// May run again after `on_unload` when the player turns the mod back on.
@@ -1403,6 +1409,15 @@ impl Host {
             }
             false
         });
+    }
+
+    /// The item fallbacks ([`Mod::item_fallbacks`]) of every mod, whether
+    /// on or off.
+    pub fn all_item_fallbacks(&self) -> Vec<(&'static str, &'static str)> {
+        self.slots
+            .iter()
+            .flat_map(|s| s.m.item_fallbacks().iter().copied())
+            .collect()
     }
 
     /// The data patches of every active mod, in load order: (mod id, file

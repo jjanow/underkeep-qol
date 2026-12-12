@@ -249,6 +249,27 @@ unsafe fn has_effect(hero: usize, kind: i32) -> bool {
     }
 }
 
+/// The stable (positive) mutations' status ids (1.0.7).
+const STABLE_MUTATIONS: std::ops::RangeInclusive<i32> = 0x64..=0x7b;
+
+/// How many of `hero`'s status effects have a type in `kinds`.
+///
+/// # Safety
+/// `hero` must be a live Hero.
+unsafe fn count_effects(hero: usize, kinds: std::ops::RangeInclusive<i32>) -> usize {
+    // SAFETY: forwarded; the effect array holds `count` entries.
+    unsafe {
+        let n: i32 = rd(hero, HERO_EFFECT_COUNT);
+        let list: usize = rd(hero, HERO_EFFECTS);
+        if list == 0 {
+            return 0;
+        }
+        (0..n.max(0) as usize)
+            .filter(|&i| kinds.contains(&rd::<i32>(list + i * EFFECT_SIZE, 0)))
+            .count()
+    }
+}
+
 /// `Hero::RecalcStats(hero, bool)`: the extra Stonebound armor.
 fn after_recalc(args: Args, next: Next) -> u64 {
     let r = next(args);
@@ -327,6 +348,8 @@ unsafe extern "system" fn init_race_traits(hero: usize) {
     if race != RACE_RAVEN || extra <= 0 || roll == 0 {
         return;
     }
+    // SAFETY: the hero's effect list, read as for has_effect.
+    let before = unsafe { count_effects(hero, STABLE_MUTATIONS) };
     // SAFETY: the game's stable mutation roller, called as InitRaceTraits
     // itself calls it (hero, false), on the game's thread.
     unsafe {
@@ -335,8 +358,10 @@ unsafe extern "system" fn init_race_traits(hero: usize) {
             f(hero, 0);
         }
     }
+    // SAFETY: as above.
+    let after = unsafe { count_effects(hero, STABLE_MUTATIONS) };
     uk_qol_runtime::log(&format!(
-        "{ID}: Raven hero {hero:#x}: {extra} extra stable mutation(s) rolled"
+        "{ID}: Raven hero {hero:#x}: rolled {extra} extra stable mutation(s); stable mutations {before} -> {after}"
     ));
 }
 

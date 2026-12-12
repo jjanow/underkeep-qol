@@ -5,10 +5,12 @@
 //! Two modes (the setting `mode`):
 //!
 //! - `ranger` (default), code: a callback on the shared `AttackResult`
-//!   point notes who hit which monster (its `attacker_name` String is a
-//!   copy of the hero's name, so its byte pointer is the hero's; melee,
-//!   ranged, thrown and skill damage all pass there, damage over time
-//!   doesn't). On `MonsterKilled`, if the last hit on that monster was a
+//!   point notes who last landed an attack on which monster (its
+//!   `attacker_name` String is a copy of the hero's name, so its byte
+//!   pointer is the hero's; melee, ranged and skill damage pass there with
+//!   the hero's name, a thrown item with its own name, so thrown kills
+//!   don't count). On `MonsterKilled`, if the last landed hit on that
+//!   monster was a
 //!   party Ranger's (class 3) and the monster is one of [`BEASTS`] (its
 //!   entity's def name, with the game's `animal` flag `Monster+0x165`
 //!   set), the mod calls the game's `SpawnLoot` 0x140147920 the way the
@@ -76,6 +78,7 @@ const ENTITY_OFFSET: usize = 0x48; // float2
 const ENTITY_DEF_NAME: usize = 0x78; // String
 const HERO_NAME_DATA: usize = savehook::HERO_NAME + game::STRING_DATA;
 const HERO_HP: usize = 0xfc;
+const RESULT_OUTCOME: usize = 0x04; // i32: 0 landed, 1 missed, 2 out of reach
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Mode {
@@ -168,10 +171,12 @@ fn is_beast(def: &str) -> bool {
 
 /// `AttackResult(result, attacker_name, target)`.
 fn attack_result(args: Args, next: Next) -> u64 {
-    let [_, name, target, ..] = args;
-    if RANGER_MODE.load(Ordering::Relaxed) && name != 0 && target != 0 {
-        // SAFETY: the String the game passes; checked read.
-        if let Some(data) = unsafe { game::read::<usize>(name + game::STRING_DATA) } {
+    let [res, name, target, ..] = args;
+    if RANGER_MODE.load(Ordering::Relaxed) && res != 0 && name != 0 && target != 0 {
+        // SAFETY: the result struct and String the game passes; checked
+        // reads. Only landed attacks count (outcome 0 at +4).
+        let landed = unsafe { game::read::<i32>(res + RESULT_OUTCOME) } == Some(0);
+        if landed && let Some(data) = unsafe { game::read::<usize>(name + game::STRING_DATA) } {
             note_hit(&mut hits(), target, data);
         }
     }

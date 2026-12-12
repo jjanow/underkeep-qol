@@ -14,11 +14,12 @@
 //! is uninstalled; a bought item lives in the party inventory, where a
 //! missing def only drops the item.
 //!
-//! Saves keep only item names. On `on_load` the mod gives the runtime's
-//! item fallback table (`runtime::itemmap`, `uk_qol/item_fallbacks.toml`)
-//! each item's vanilla look-alike, so with uk-qol installed and this mod
-//! off a new item loads as that game item (still under its own name in the
-//! save) instead of vanishing.
+//! Saves keep only item names. The mod gives the runtime's item fallback
+//! table (`runtime::itemmap`) each item's vanilla look-alike through
+//! `Mod::item_fallbacks`, read at startup even while the mod is off (and
+//! from `on_load` into `uk_qol/item_fallbacks.toml`), so with uk-qol
+//! installed and this mod off a new item loads as that game item instead of
+//! vanishing.
 
 use uk_qol_runtime::host::{LoadCtx, Mod};
 use uk_qol_runtime::itemmap;
@@ -634,8 +635,18 @@ fn patches() -> Vec<(String, String)> {
 }
 
 /// (item, fallback) for the runtime's table.
+const FALLBACKS: [(&str, &str); ITEMS.len()] = {
+    let mut a = [("", ""); ITEMS.len()];
+    let mut i = 0;
+    while i < ITEMS.len() {
+        a[i] = (ITEMS[i].name, ITEMS[i].fallback);
+        i += 1;
+    }
+    a
+};
+
 fn fallbacks() -> Vec<(&'static str, &'static str)> {
-    ITEMS.iter().map(|i| (i.name, i.fallback)).collect()
+    FALLBACKS.to_vec()
 }
 
 pub struct NewEquipment;
@@ -655,6 +666,10 @@ impl Mod for NewEquipment {
 
     fn settings_patches(&self, _settings: &toml::Table) -> Vec<(String, String)> {
         patches()
+    }
+
+    fn item_fallbacks(&self) -> &'static [(&'static str, &'static str)] {
+        &FALLBACKS
     }
 
     fn on_load(&mut self, _cx: &mut LoadCtx) -> Result<(), String> {

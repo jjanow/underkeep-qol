@@ -148,6 +148,7 @@ fn run(builtin: &'static [host::ModCtor]) {
         log(&line);
     }
     let mod_patches = h.active_patches();
+    itemmap::register(&h.all_item_fallbacks());
     host::install(h);
     // Save and data-patch hooks, before the startup gate opens.
     if let Some(core) = core {
