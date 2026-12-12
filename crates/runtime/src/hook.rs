@@ -294,8 +294,24 @@ impl HookSet {
         if self.enabled {
             return Ok(());
         }
-        // Before taking the claims: attaching may install a shared detour.
-        crate::shared::attach(self.id, &self.owner, &self.shared)?;
+        // Before taking the claims: attaching may install a shared detour
+        // (whose own set has no callbacks, so it never comes back here).
+        if !self.shared.is_empty() {
+            crate::shared::attach(self.id, &self.owner, &self.shared)?;
+        }
+        let r = self.write_all();
+        // After the claims are released: `detach` takes the shared lock.
+        if r.is_err() && !self.shared.is_empty() {
+            crate::shared::detach(self.id);
+        }
+        r?;
+        self.enabled = true;
+        Ok(())
+    }
+
+    /// Writes every registration under the claims lock; on a failure,
+    /// restores those already written.
+    fn write_all(&self) -> Result<(), HookError> {
         let _claims = claims();
         for (i, w) in self.writes.iter().enumerate() {
             // SAFETY: every write's range is claimed by this set and was
@@ -305,11 +321,9 @@ impl HookSet {
                     // SAFETY: as above; restoring our own bytes.
                     let _ = unsafe { restore(done, &self.owner) };
                 }
-                crate::shared::detach(self.id);
                 return Err(e);
             }
         }
-        self.enabled = true;
         Ok(())
     }
 
@@ -320,7 +334,9 @@ impl HookSet {
         if !self.enabled {
             return Ok(());
         }
-        crate::shared::detach(self.id);
+        if !self.shared.is_empty() {
+            crate::shared::detach(self.id);
+        }
         let _claims = claims();
         let mut first = None;
         for w in self.writes.iter().rev() {

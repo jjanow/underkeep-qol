@@ -212,6 +212,12 @@ OnMonsterKilled are shared points (`cx.hooks.shared`); PaySkillCost, the skill s
 points when a second mod needs them, by moving the owning mod (`bloodmage-cost`, `extra-skill-slots`,
 `melee-accuracy`) onto the point in the same change.
 
+- [ ] Shared points not built yet (deferred from the groundwork, 2026-12-11): PaySkillCost (`bloodmage-cost` owns
+      it; needed by `feel-the-flow`'s spell-cost mode and a Bloodfall bone cost), the melee attack 0x140130e10
+      (`melee-accuracy`; `feel-the-flow`'s mana-on-hit mode), the skill slot (`extra-skill-slots`; only if
+      `skill-cycle` ends up hooking it). Each: add the point, move the owning mod onto it, re-test that mod in
+      game.
+
 Items, in the post's order:
 
 - [ ] `provoking-shout` (Warrior): Provoking Shout redirects damage but isn't worth five skill points. Add

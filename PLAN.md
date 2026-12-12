@@ -26,7 +26,8 @@ All of §0–§5, §7 and §8 are done; all 14 mods of §6 are released. Latest 
 1.0.7 ("Weapon Swap"). The five open §6 items are released: four are Proton-tested, `melee-accuracy` formulas still
 needs its Proton check, and all five need Windows. §9 groundwork is done (unreleased, on main): data patches select
 list items by a field and can `expect` values, the runtime owns the party-inventory lookup (four mods moved onto it),
-and RecalcStats and OnMonsterKilled are shared hook points. Not tested in game yet.
+and RecalcStats and OnMonsterKilled are shared hook points (PaySkillCost, the melee attack and the skill slot are
+deferred: backlog.md §9). Not tested in game yet, including the four mods moved onto the inventory lookup.
 
 ## Next, in order
 

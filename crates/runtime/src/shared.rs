@@ -113,14 +113,14 @@ type Chain = Arc<Vec<(String, Around)>>;
 struct State {
     subs: Vec<Sub>,
     chains: [Option<Chain>; POINTS],
-    /// Never dropped: the detours stay in once installed.
-    hooks: Option<HookSet>,
+    /// One set per point, never dropped once enabled: the detours stay in.
+    hooks: [Option<HookSet>; POINTS],
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
     subs: Vec::new(),
     chains: [None, None],
-    hooks: None,
+    hooks: [None, None],
 });
 /// Each point's trampoline (the game's function); 0 until installed.
 static ORIG: [AtomicUsize; POINTS] = [AtomicUsize::new(0), AtomicUsize::new(0)];
@@ -153,20 +153,19 @@ fn install(st: &mut State, point: Point) -> Result<(), HookError> {
         return Ok(());
     }
     let target = address(point).ok_or_else(|| missing(point))?;
-    let hooks = st.hooks.get_or_insert_with(|| HookSet::new("shared"));
+    // A set of its own, still disabled: the trampoline is stored before the
+    // jump is written, so the detour never runs without it.
+    let mut hooks = HookSet::new("shared");
     // SAFETY: the core pattern locates the start of the function; the
     // detour forwards all four argument registers and the return value.
     let tramp = unsafe { hooks.detour(target, point.detour()) }?;
-    // The set is enabled once, with its first detour; later detours are
-    // written as they are registered.
-    if !hooks.is_enabled()
-        && let Err(e) = hooks.enable()
-    {
-        // Only the first detour can fail here: drop the set, releasing it.
-        st.hooks = None;
+    ORIG[point.index()].store(tramp, Ordering::Release);
+    if let Err(e) = hooks.enable() {
+        // Nothing was written; dropping the set releases its claim.
+        ORIG[point.index()].store(0, Ordering::Release);
         return Err(e);
     }
-    ORIG[point.index()].store(tramp, Ordering::Release);
+    st.hooks[point.index()] = Some(hooks);
     crate::log(&format!(
         "shared hooks: {} installed at {target:#x}",
         point.pattern()
