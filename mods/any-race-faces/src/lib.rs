@@ -14,7 +14,8 @@
 //! The creator's random face (a race change, a new hero) picks from the same
 //! list, so with the wider lists it would mostly roll other races' faces. Two
 //! optional detours keep it vanilla: while the random-face function runs,
-//! the face list it asks for is cut down to the race's own faces (if any).
+//! the face list it asks for is cut down to the race's own faces (if any),
+//! leaving out the player's own pictures from `custom-portraits` too.
 //!
 //! Saves keep the game's own face names, so they load the same without the
 //! mod; a hero keeps whatever face was picked.
@@ -140,6 +141,8 @@ const LIST_COUNT: usize = 0x00;
 const LIST_DATA: usize = 0x08;
 const FACE_SIZE: usize = 0x40;
 const FACE_PRIMARY_RACE: usize = 0x2c;
+/// Faces of `custom-portraits` (`qol_portrait_<name>`): never a random pick.
+const CUSTOM_PORTRAIT_PREFIX: &str = "qol_portrait_";
 /// Sanity limit on the face list (95 faces in 1.0.7).
 const MAX_FACES: i32 = 4096;
 
@@ -153,7 +156,8 @@ static ORIG_RANDOM_FACE: AtomicUsize = AtomicUsize::new(0);
 static RANDOM_RACE: AtomicI32 = AtomicI32::new(-1);
 
 /// Keeps only the entries of the face list at `list` whose primary race is
-/// `race`, if there is at least one; the others are dropped from the count
+/// `race` (and that aren't `custom-portraits` pictures), if there is at
+/// least one; the others are dropped from the count
 /// (their strings keep one reference, a few bytes). Returns the new count.
 ///
 /// # Safety
@@ -172,7 +176,12 @@ unsafe fn keep_own_race(list: usize, race: i32) -> Option<i32> {
             return None;
         }
         let own: Vec<usize> = (0..n)
-            .filter(|&i| game::read::<i32>(data + i * FACE_SIZE + FACE_PRIMARY_RACE) == Some(race))
+            .filter(|&i| {
+                let e = data + i * FACE_SIZE;
+                game::read::<i32>(e + FACE_PRIMARY_RACE) == Some(race)
+                    && !game::read_string(e)
+                        .is_some_and(|name| name.starts_with(CUSTOM_PORTRAIT_PREFIX))
+            })
             .collect();
         if own.is_empty() || own.len() == n {
             return Some(n as i32);
