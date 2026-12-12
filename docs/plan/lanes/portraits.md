@@ -70,9 +70,8 @@ Design (save-safe by one invariant: a picture's name never reaches a save file):
   level, nearest, clamp) in a new texture proxy, copies a loaded game face sprite (size, pivot, colour, quad),
   points it at the texture with UVs over the whole texture, and fills the face's sprite and blink proxies.
 - Hero writer detour 0x14017a950: if hero+0x30 is a picture's name, the String is swapped for a literal of a
-  game face for the call and put back after. The face written: the hero's own earlier face (remembered when
-  a picture is picked in the menu, and kept in the sidecar as `fallback`), else the first plain face (not
-  special, no DLC) of the hero's race.
+  game face for the call and put back after. The face written: the sidecar's `fallback` if it is still a game
+  face, else the first plain face (not special, no DLC) of the hero's race.
 - Sidecar (`[mods.custom-portraits.heroes."<id>:<name>"]`): `portrait = "<stem>"`, `fallback = "<face>"`.
   `on_load_save` gives the hero the picture's face again (name + HeroFaceDef copy, references added like the
   game's String copy); if the picture isn't there it logs and keeps the entry for the next save, and the
@@ -138,7 +137,7 @@ exact multiple such as 120x140). File names may use letters, digits, `_` and `-`
 `<name>_blink.png` next to `<name>.png` is shown when the hero blinks; without one the face doesn't blink.
 A name ending in `_f` marks the face as female. The pictures are offered at character creation in every
 race's face list (among the human faces under Humans, at the end of the others). Random faces ("Random Party", a race change) never pick your pictures. Saves keep one
-of the game's faces (the hero's earlier face, or the first face of its race), so a save loads fine without
+of the game's faces (the first face of the hero's race), so a save loads fine without
 the mod or without the picture: the hero then shows that face, and the picture comes back when both are
 there again. New pictures are read when the game starts. On by default (it changes nothing without
 pictures). No settings.

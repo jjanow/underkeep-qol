@@ -14,7 +14,7 @@
 //!   HUD, character sheet. `<name>_blink.png` is the blink; without one the
 //!   face doesn't blink.
 //! - **Saves stay vanilla:** the hero writer is detoured so `face_name` in a
-//!   save is always one of the game's faces (the hero's earlier face, or the
+//!   save is always one of the game's faces (the sidecar's `fallback`, or the
 //!   first plain face of the race); the picture's name goes in the mod's
 //!   sidecar and is put back on load. Without the mod, or without the
 //!   picture, the hero shows the game's face, never a blank one.
