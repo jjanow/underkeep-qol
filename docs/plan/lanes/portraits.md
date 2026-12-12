@@ -36,24 +36,21 @@ images from a folder. Game 1.0.7 (exe sha256 97d0124c...). Addresses are 1.0.7 V
   +0x08 mip count, +0x10 w, +0x14 h, +0x18 size, +0x20 pixel pointer. PNGs load straight (not premultiplied).
 - Faces are 60x70 sprites in `atlas1.atlas_0` (nearest, srgb flag, repeat).
 
-## (a) `any-race-faces` (new mod, on by default)
+## (a) any face for any race: dropped (the game already does it)
 
-- Data patch on `def/def.txt` built at start from the installed `base/def_def.txt.rfile` (so faces a game
-  update adds are covered): for every `hero_faces` entry, `expect` its `race` and `set` it to the old list
-  with every missing race appended in enum order (`human dwarf elk horemount raven slugman`). The first word
-  (the face's own race, +0x2c) is kept, so each race's own faces still come first in the creator's list.
-  DLC (`supporter_pack`) faces stay DLC-gated (the list builder checks ownership).
-- Two optional detours keep the random face vanilla: `random_face` 0x140187730 sets a flag with the hero's
-  race, `face_list` 0x140171890 (only while the flag is set) cuts the list down to faces whose primary race
-  is that race and that aren't `custom-portraits` pictures (if any remain). Without these patterns the data
-  patch still applies (logged).
-- **On by default, why:** looks only (no stats, no balance), additive (native faces first, nothing removed),
-  and save-safe (saves hold the game's own face names, so a save loads the same without the mod). The one
-  side effect that would surprise players, random faces from other races on a race change, is what the two
-  detours prevent.
-- Settings: none (`enabled` is the switch). Takes effect at the next start (data patch).
+- **Finding (in game, 2026-12-12, all mods of this lane off for the check):** the 1.0.7 creator's face screen
+  has race categories with arrows under the grid ("Humans", "Dwarfs", "Elks", ...), and any category can be
+  picked for any hero: a human Warrior was given a dwarf face from "Dwarfs" with no mod (screenshot
+  described: portrait box shows the dwarf face, label "Human"). The face list builder 0x140171890 is called
+  with the *category's* race (0x1401c12d0), not the hero's. research.md's "any face for any race needs a data
+  patch" missed this; the request (Romegotti, CatPrince) is answered by vanilla 1.0.7.
+- A data-patch mod (`any-race-faces`, widening every `hero_faces` `race` list, built from the install) was
+  built and seen working in game (launch 1: every category then listed all 95 faces, own race first; the
+  random face on a race change stayed in the race through two detours). It only blurred the categories, so it
+  was removed from the branch (commit b59fb97..ba84f01 has it if ever wanted). Nothing to fold into
+  README/done.md except this finding (backlog: tick part (a) as "already in the game since 1.0.7").
 
-## (b) `custom-portraits` (new mod, on by default; does nothing without pictures)
+## (b) `custom-portraits` (new mod, on by default: looks only, does nothing without pictures): done
 
 Design (save-safe by one invariant: a picture's name never reaches a save file):
 - Folder `uk_qol/portraits/*.png` read at start (settings_patches): each valid picture becomes a
@@ -74,6 +71,9 @@ Design (save-safe by one invariant: a picture's name never reaches a save file):
   `on_load_save` gives the hero the picture's face again (name + HeroFaceDef copy, references added like the
   game's String copy); if the picture isn't there it logs and keeps the entry for the next save, and the
   hero shows the game face from the save. New game: nothing touched (creator choices stay).
+- Random faces (creator race change, "Random Party") never pick a picture: optional detours of the random
+  face 0x140187730 (flag) and the face list 0x140171890 (while the flag is set, the pictures are dropped from
+  the list if any game face is left). Without these patterns the rest works (logged).
 - Menu: the folder, its problems, and per party hero a picker (game face or any picture).
 - `on_unload` (mod turned off in the menu) gives heroes with a picture their game face, since the writer
   detour goes away.
@@ -82,3 +82,52 @@ Design (save-safe by one invariant: a picture's name never reaches a save file):
 Runtime addition (additive): `runtime::texture` (`load_png`, `Image`, `spread_uvs`, `static_string`,
 `Resources { resource_get, proxies, create_texture }` with `id`, `object`, `set_object`, `upload`,
 `register_texture`, `sprite_from`, `register_sprite`); `sprite::decode_png` became `pub(crate)`.
+
+### In-game evidence (Proton, 3440x1440, 2026-12-12 02:09-02:33, four launches, commit 7c4d5a8 + ba84f01)
+Test pictures (made for the test, not committed): `qol_smiley.png` 60x70 (yellow smiley on blue, "QOL"),
+`qol_smiley_blink.png` (same, eyes shut), `big_f.png` 120x140 (smiley on pink).
+1. Log: `custom-portraits: 2 picture(s) in ...\uk_qol\portraits`, `def/def.txt: applied`, then
+   `big_f.png (120x140) is face qol_portrait_big_f` and `qol_smiley.png (60x70) is face
+   qol_portrait_qol_smiley` about 1.4 s after start (main menu). No pattern miss, no panic in any launch.
+2. Creator (New Game, Create Party, Add Hero): both pictures at the end of the face grid in every category
+   (Dwarfs, Elks; among the human faces in Humans, since a picture's first race is human), the 120x140 one
+   scaled into the 60x70 box. Picking the smiley showed it in the hero box and the party grid, then on the
+   difficulty screen.
+3. Started the game (Edit Hero gave hero 0, a human Ranger "Thordan", the smiley): HUD portrait and character
+   sheet (Equip tab) show the smiley; the blink picture appears for one frame now and then (caught in 1 of 40
+   screenshots).
+4. The new game's autosave and an F5 quicksave: `face_name = "face_300"` for Thordan in both saves (DfT dump),
+   `qol_portrait` occurs 0 times in `save_auto`, `save_quick` and `player_profile`; sidecar
+   `[mods.custom-portraits.heroes."0:Thordan"] fallback = "face_300", portrait = "qol_smiley"`. The HUD kept
+   the smiley after saving. F9 quickload: smiley back on the HUD.
+5. Picture removed (launch 2, mod on): the load list preview and the HUD show the game face `face_300` (no
+   blank), log `0:Thordan: picture qol_smiley.png isn't there; the game's face stays`; F5 kept the sidecar
+   entry (portrait + fallback), so the picture comes back when the file does.
+6. Mod off (launch 3, `custom-portraits` disabled in config.toml): the quicksave loads with `face_300` on the
+   HUD.
+7. Random faces (launch 4, picture folder back, mod on): 10 x "Random Party" = 40 random heroes, none with a
+   picture (pixel check for the pictures' background colours: 0 in every roll; ~3 expected without the
+   guard).
+Not tested in game: the menu picker for an existing hero (the F10 menu wouldn't scroll down to the mod with
+uinput wheel or drag this session), turning the mod off mid-session (`on_unload` path), a GL context change
+(texture objects would need re-uploading; the game itself never changed context in these runs), Windows.
+
+### README paragraph (ready to paste)
+
+```
+### `custom-portraits`
+
+Your own hero portraits. Put PNG pictures in `uk_qol/portraits/` in the game folder (make the folder if it
+isn't there): 60x70 pixels like the game's faces (other sizes are scaled to that box, so use 60x70 or an
+exact multiple such as 120x140). File names may use letters, digits, `_` and `-`. A picture named
+`<name>_blink.png` next to `<name>.png` is shown when the hero blinks; without one the face doesn't blink.
+A name ending in `_f` marks the face as female. The pictures are offered at character creation in every
+race's face list, after the game's faces, and the mod menu (F10) can give any hero of the party a picture or
+its game face back. Random faces ("Random Party", a race change) never pick your pictures. Saves keep one
+of the game's faces (the hero's earlier face, or the first face of its race), so a save loads fine without
+the mod or without the picture: the hero then shows that face, and the picture comes back when both are
+there again. New pictures are read when the game starts. On by default (it changes nothing without
+pictures). No settings.
+```
+Contributors: `runtime::texture` makes game textures and sprites from PNG files (see its module docs);
+other mods can use it for their own pictures (item icons etc.) with the same three patterns.
