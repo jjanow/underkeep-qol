@@ -3627,6 +3627,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "uk-qol-mod-skill-cycle"
+version = "1.0.20"
+dependencies = [
+ "toml",
+ "uk-qol-runtime",
+]
+
+[[package]]
 name = "uk-qol-mod-skip-logos"
 version = "1.0.20"
 dependencies = [
@@ -3687,6 +3695,7 @@ dependencies = [
  "uk-qol-mod-riposte",
  "uk-qol-mod-scarlet-shackles",
  "uk-qol-mod-shop-sort",
+ "uk-qol-mod-skill-cycle",
  "uk-qol-mod-skip-logos",
  "uk-qol-mod-spell-impact",
  "uk-qol-mod-stillstrike",

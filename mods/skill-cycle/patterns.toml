@@ -1,0 +1,29 @@
+# Patterns for skill-cycle. Format: CONTRIBUTING.md, "Adding a mod".
+# Addresses are 1.0.7 (Steam) VAs.
+
+# The input gate the game's hero-action controls check before queueing
+# (called with 2), 0x140141c50: false while a text field, menu, dialog,
+# target selection or loading is active. The HUD skill slot (0x14021eae0)
+# lets its right-click open the skill picker when this passes, or else when
+# the HUD itself takes input (the checks below). As in extra-skill-slots.
+[can_queue_hero_action]
+pattern = "48 89 5C 24 08 55 48 8B EC 48 83 EC 50 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 F0 8B D9 E8 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 83 3D ?? ?? ?? ?? 03"
+
+# bool HudInputBlocked(), 0x1400545b0: true while the console is open or the
+# window isn't focused. As in inventory-sort.
+[input_blocked]
+pattern = "48 83 EC 28 48 8B 05 ?? ?? ?? ?? 48 85 C0 74 06 80 78 08 00 75 46 48 8B 05 ?? ?? ?? ?? 48 85 C0 74 06 80 78 08 00 75 34"
+
+# A HUD modal screen id (dword; 0 = none), 0x1404435bc, part of the HUD's
+# input check. As in inventory-sort.
+[hud_modal]
+pattern = "83 3D ?? ?? ?? ?? 06 0F 85 ?? ?? ?? ?? 48 8D 0D ?? ?? ??"
+rip = { disp = 2, len = 7 }
+
+# PlaySlotSelectedSound(), 0x140136c20: plays "ui_slot_selected", what the
+# game's skill picker (0x140209070) plays when a skill is picked. Prologue:
+# sub rsp,0x68; xor ecx,ecx; mov dword [rsp+0x30],0x10; ...; lea rax,
+# "ui_slot_selected".
+[slot_selected_sound]
+pattern = "48 83 EC 68 33 C9 C7 44 24 30 10 00 00 00 48 89 4C 24 20 48 8D 05 ?? ?? ?? ?? 66 89 4C 24 4C"
+optional = true

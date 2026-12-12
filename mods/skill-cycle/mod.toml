@@ -1,0 +1,22 @@
+id = "skill-cycle"
+name = "Skill cycle"
+version = "1.0.20"
+author = "underkeep-qol"
+description = "Turn the mouse wheel over a hero's skill slot to switch to their next or previous skill. Right-click still opens the game's skill list."
+# Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
+game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
+enabled = true
+
+[[settings]]
+key = "reverse"
+type = "bool"
+default = false
+label = "Reverse the wheel"
+description = "Off: wheel down picks the next skill (the order of the game's skill list), wheel up the previous one. On: the other way round."
+
+[[settings]]
+key = "sound"
+type = "bool"
+default = true
+label = "Click sound"
+description = "Plays the game's skill-selected sound on each switch."
