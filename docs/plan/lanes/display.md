@@ -35,3 +35,69 @@ Addresses are 1.0.7 VAs.
   the hit; `global_params.hero_armor_damage_reduction = 60` in 1.0.7's `def/def.txt` (code default 60). So a
   point of a hero's Armor is worth 0.6 damage (rounded up over the total). Monsters' armor is not scaled.
 - **Tooltip lines** (`text_common_<lang>`): `item_info_part_blunt_protection` / `item_info_part_ranged_protection`.
+
+## What was built (code, unit tests; in-game evidence below)
+
+### Runtime (additive; this lane owns the party-inventory piece)
+- The party-inventory **lookup** was already in the runtime (done.md section 9 groundwork (3), 2026-12-11:
+  core pattern `g_party_inventory`, `savehook::party_inventory()`, `inventory_items`), and the four mods already
+  used it. What was missing was the typed scan, now in `savehook`: `ITEM_STACK_COUNT` (0xd0), `ITEM_TYPE` (0x100),
+  `ITEM_TYPE_BONE` (16), `inventory_stacks_of_type(inv, ty)`, `inventory_count_of_type(inv, ty)` and
+  `party_bones()`. `bloodmage-cost` (`bones()`, `first_bone_stack()`) uses them; same behaviour (negative stacks
+  count 0; its tests unchanged in substance). `inventory-sort`, `weapon-swap` and `item-cooldowns` only test
+  membership or need their own error paths, so they were left alone (not this lane's mods).
+- `hud`: `bar_geometry()` (the `hud_hero_hpbar` sprite), `bar_centre()`, `hero_bar_centre(i, n)` and
+  `outlined_text()`, moved out of `party-numbers` (which now calls them) for `bone-count`.
+
+### `melee-accuracy` (one additive function, not otherwise touched)
+- `pub unsafe fn base_hit_chance(hero, weapon) -> Option<i32>`: its formula's base for a plain melee attack while
+  the mod is loaded (an `ACTIVE` flag set in `on_load`, cleared in a new `on_unload`). `enemy-health` depends on the
+  crate for its hit line. Merge note: if another lane edits melee-accuracy, keep both.
+
+### `bone-count` (new, QoL, on by default)
+- Display only, no patterns of its own. For each living Blood Mage (class 6): the party's bones (`party_bones()`)
+  centred on the empty second bar (`hud::hero_bar_centre(i, 1)`); `N bones` / `1 bone`, red at 0. With max mana
+  > 0 (gear), `with_mana = beside` (default) puts it just right of the bar, `hide` skips that hero.
+- Settings: `shown`, `toggle_key`, `toggle_pad`, `with_mana` (beside | hide), `text_size` (6).
+
+### `hidden-stats`
+- Armor-worth line in the Armor vs Melee / Ranged / Animals descriptions: "Each point of armor takes 0.6 damage
+  off a hit: the hit loses 60% of this armor, rounded up over the total (8 armor: 5 less damage)." (60 verified:
+  `global_params.hero_armor_damage_reduction = 60` in 1.0.7, code default 60.)
+- Ranged text: Ranged Hit Chance's description says the target's ranged resistance cuts a ranged hit's physical
+  damage (most enemies have some since 1.0.7), that the game's Physical Damage row leaves it out, and that
+  `enemy-health` shows it per enemy. Ranged Damage and Ranged Damage Bonus say armor and ranged resistance come
+  off afterwards. No number is hard-coded (ranged-balance may change the resists).
+- Tooltip rename (setting `armor_tooltips`, default on, next launch): `item_info_part_blunt_protection` and
+  `item_info_part_ranged_protection` in all 7 languages, one patch per language (`armor_tooltips_<lang>.toml`,
+  built by `settings_patches`), each an `expect` of the game's current line then a `set`, separate from the rows'
+  text patches. New names use each language's own word for the stats page's Armor (`stats_armor`):
+
+  | lang | melee (game -> ours) | ranged (game -> ours) |
+  | --- | --- | --- |
+  | en | Melee protection -> Armor vs melee | Ranged protection -> Armor vs ranged |
+  | de | Nahkampf-Schadensreduktion -> Rüstung gegen Nahkampf | Fernkampf-Schadensreduktion -> Rüstung gegen Fernkampf |
+  | fr | Protection contre les dégâts de mêlée -> Armure en mêlée | Protection à distance -> Armure à distance |
+  | es | Protección cuerpo a cuerpo -> Armadura cuerpo a cuerpo | Protección a distancia -> Armadura a distancia |
+  | pl | Ochrona przed bronią białą -> Obrona przed bronią białą | Ochrona przed atakami dystansowymi -> Obrona przed atakami dystansowymi |
+  | cs | Ochrana proti útokům zblízka -> Zbroj proti útokům zblízka | Ochrana proti útokům na dálku -> Zbroj proti útokům na dálku |
+  | ru | Защита в ближнем бою -> Броня в ближнем бою | Защита от дальних атак -> Броня от дальних атак |
+
+  All 7 are kept (no language fell back): each swaps the game's own protection word for its own Armor word and
+  keeps the rest of the game's phrase. A test applies the patches to the installed 1.0.7 text tables
+  (`UNDERKEEP_DIR`).
+- Stale comment fixed (enemy hit 1.0.7 0x14012f700).
+
+### `enemy-health` details
+- In the status-row detour (game thread) it reads, per bar: armor through the game's `Monster::EffectiveArmor`
+  (new optional pattern `monster_armor`, 0x1401e3db0, called by address; a leaf that only reads), evasion and
+  melee/ranged evasion, resists (physical melee/ranged; fire, ice, lightning, blood, poison, void with the status
+  modifiers mirrored from 0x1401e3e30), and the selected hero's hit (new optional pattern `selected_hero`,
+  0x140442284, same as bloodmage-cost's). The hit mirrors the game: weapon in slot 4, ranged if
+  `Item+0x120 == 5`; melee `base + Hero+0x164 - ev - melee ev` with base 100 or melee-accuracy's formula; ranged
+  `Hero+0x168 - ev - ranged ev`; -50 blind; Lucky Farsight reroll `1-(1-p)^2`; clamp 0..100; "can't reach" for a
+  back-row melee hero behind a living front hero without a reach weapon; no line for a weapon the hero can't use.
+- Drawn as up to three lines under the status-icon row (`bar.max.y + bar.h + 1`): `Raven: 33% to hit (ranged)`,
+  `Armor 4  Evasion 10 (+5 melee, +20 ranged)`, `Resists ranged 20%, fire 50%, poison -25%` (only non-zero).
+- Settings: `details` (on), `hit_chance` (on), `details_size` (5). The mod itself stays off by default. A missing
+  optional pattern drops only the armor or the hit line.
