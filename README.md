@@ -54,6 +54,15 @@ expected to work but haven't been tested; reports are welcome in the
 | `enemy-health` | Each enemy's health as numbers (23/40, 23 or 58%) with the game's own enemy health bar. **Off by default**: the game shows only the bar. |
 | `hidden-stats` | The stats the game keeps hidden, added to each hero's stats page: hit chances, damage bonuses, armor ignored, armor against melee and ranged attacks, evasion cap, void resistance, element and spell bonuses, healing bonuses, immunities and more, each with a description. |
 | `item-cooldowns` | An item's tooltip shows how many turns its ability still needs before you can use it again (or **Ready**), so you can check a belt or ring in your bag without equipping it. |
+| `provoking-shout` | While Provoking Shout lasts, the Warrior is also immune to critical hits. **Off by default** (balance). |
+| `divine-guard` | Divine Guard's Armor lasts longer at higher skill levels (1 to 5 turns by default). **Off by default** (balance). |
+| `invisibility-cooldown` | Invisibility gets a cooldown (3 turns by default), so it can't hide the party every single round. **Off by default** (balance). |
+| `quickshot` | Quickshot's second shot is certain (or the chance you set). **Off by default** (balance). |
+| `ranger-unarmed` | Cloak of Swiftness also raises melee critical hit chance, which unarmed hits use. **Off by default** (balance). |
+| `stillstrike` | Stillstrike paralyzes more often and for longer. **Off by default** (balance). |
+| `alchemy-recipes` | Upgrade recipes take one lesser potion plus berries instead of two potions; the Hearty Mushroom Stew is made from the small one. **Off by default** (balance). |
+| `spell-impact` | Fireball ends in an explosion instead of a few sparks. Looks only. **Off by default**. |
+| `scarlet-shackles` | Scarlet Shackles' paralyze lasts 2 rounds (setting) instead of 1. **Off by default** (balance). |
 
 Details for each are in [Mod designs](#mod-designs).
 
@@ -724,6 +733,53 @@ equip the item. This mod adds a line at the bottom of the tooltip:
   game's state, files or saves changes. Turned on after the game has
   started, it uses English until the next start.
 
+### Balance mods from players' suggestions (game 1.0.7)
+
+These follow a player's detailed balance posts on the Steam forum. Each is
+its own mod, so you pick the changes you want, and each is **off by
+default**. They change the game's definitions in memory as the game reads
+them (never its files or your saves), so turning one on or off, or
+changing one of its settings, takes effect the next time the game starts.
+If a game update changes what a mod expects, that mod turns itself off
+(the log says why) instead of changing the wrong thing.
+
+- **`provoking-shout`** (Warrior): while Provoking Shout draws the enemies'
+  attacks, the Warrior is immune to critical hits, through the same
+  immunity Cloak of Ironveil gives (the game's log says "immune to
+  critical" when one is resisted). The English skill summary says so.
+- **`divine-guard`** (Paladin): the Armor that every Zeal spend gives lasts
+  **1 turn + 1 per level above 1** by default (the game: always 1).
+  Spending Zeal again refreshes it; it never stacks. Settings: turns at
+  level 1, extra turns per level.
+- **`invisibility-cooldown`** (Wizard): Invisibility gets a cooldown,
+  **3 turns** by default (setting). Without one, casting it as the last
+  action of each round hides the whole party from every enemy turn.
+- **`quickshot`** (Ranger): the second shot comes **every time** by default
+  (the game: 20% at level 1 to 40% at level 5). Settings: chance at level
+  1, extra chance per level. The second shot still can't crit or trigger
+  weapon effects.
+- **`ranger-unarmed`** (Ranger): Cloak of Swiftness also gives **+2% melee
+  crit per level** (setting), the crit unarmed hits use, like the Thief's
+  Cloak of Shadows.
+- **`stillstrike`** (Ranger): the paralyze chance is **50% at level 1, +10%
+  per level** (90% at level 5) and lasts **2 rounds** by default (the game:
+  25% to 45%, 1 round). Settings for each number. Enemies immune to
+  paralysis still are.
+- **`alchemy-recipes`**: the game's recipes that turn two lesser potions
+  into one stronger potion lose value (two Minor Mana potions restore 29 on
+  average, the Mana potion they make 21). With this mod those recipes take
+  **Empty Flask + one lesser potion + Crimsonspire Berries** (Healing,
+  Stamina, Mana), and the **Hearty Mushroom Stew** is made from a Minor
+  Mushroom Stew + a Mushroom + Crimsonspire Berries instead of four
+  mushrooms. A setting for each. Learned recipes stay learned and show the
+  new ingredients (`learned-recipes` keeps working).
+- **`spell-impact`** (looks only): Fireball ends in a flash, a burst of
+  flame, fast sparks and a puff of smoke where it lands. Settings: size,
+  smoke, and the Smoke Bomb's explosion sound (off by default).
+- **`scarlet-shackles`** (Blood Mage): the paralyze lasts **2 rounds**
+  (setting) instead of 1; the tooltip shows the new number in every
+  language. Only this skill's paralyze changes.
+
 ## Reliability (for a public release)
 
 - **Safe mode.** If the game exits abnormally twice in a row after the mods
@@ -763,6 +819,8 @@ mods/
   bloodmage-cost/  inventory-sort/  weapon-swap/  extra-skill-slots/  skip-logos/
   borderless-compat/  item-highlight/  melee-accuracy/  learned-recipes/
   shop-sort/  party-numbers/  enemy-health/  hidden-stats/  item-cooldowns/
+  provoking-shout/  divine-guard/  invisibility-cooldown/  quickshot/
+  ranger-unarmed/  stillstrike/  alchemy-recipes/  spell-impact/  scarlet-shackles/
 tools/
   pattern-diff.py  every pattern on two game builds, and what changed (game updates)
 ```
