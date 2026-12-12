@@ -65,9 +65,47 @@ the same section as bones (type `bone` = 16). So research.md's "inferred" is now
   (`InventoryView+0x100`) so the panels re-sort at once.
 - The 1.0.7 fix on main (sort on every character sheet tab, modes 6..9) is untouched.
 
-## In-game tests
+## In-game tests (2026-12-12, one launch, ~10 min, Proton)
 
-(pending)
+Release DLL of this branch; `save_quick` (Fangroot Forest, party Flandall paladin / Slimethor voidcaller / Raven
+and Creaux archers, 95 inventory entries incl. item_bones01..06 and item_mortar) patched before launch so Raven's
+Cloak of Swiftness is level 0; restored afterwards, with config.toml and the DLL. `uk_qol.log`: every pattern
+of the three mods resolved (grid_compare 0x19a230, slot_selected_sound 0x136c20), no miss, no panic.
+
+inventory-sort:
+- Default (`pin_place = "top"`, `pinned = "bone, mortar"`): right after loading, before any sort, the inventory
+  panel shows an "Other" section on top with the six bone stacks and the Mortar and Pestle, then Weapons. Scrolled
+  down, a second "Other" header follows Food with the remaining other items (as expected from the layout code;
+  looks like a normal section). Log: mortar is item type 15, category 7.
+- Z: "sorted 95 entries"; entries 0-5 bones, 6 mortar, 7.. weapons by price. Z again and the Sort button:
+  "already sorted" both times (the detoured game sort keeps exactly the mod's order).
+- config.toml `pin_place = "section"` (live reload): the panel re-sorted at once, Weapons on top again (pins only
+  on Sort in this mode). Z: sorted; Other section starts with the bones and the mortar (screenshot), then scrolls,
+  gems, tools, herbs. Sort button: "already sorted".
+- `pinned = ""`: Z sorted Other by item type as before this change (scrolls 14, mortar 15, bones 16). With
+  `pin_place = "top"` and empty pins: Weapons on top (game order), Z "already sorted".
+- Not tried: a shop or chest grid while pins are on top (the detour passes through any entry outside the party
+  inventory's array; unit-tested with a fake second inventory); the gamepad sort binding.
+
+skill-cycle:
+- Wheel down over Flandall's skill slot: Stun Undead -> Lay on Hands (slot icon and the game's tooltip changed).
+  Further turns: Righteous Strike (state 4) -> the Runeguard Tunic's item skill (pair (-1, 3)) -> wraps to Stun
+  Undead; wheel up goes back. 4 choices = exactly what the game's picker lists (right-click opened it afterwards:
+  same four, the current one highlighted).
+- Slimethor: 3 choices (Void Mend, belt skill slot 8, Ring of Lightning Bolt slot 10; his auras are passive and
+  skipped), cycling and wrapping both ways.
+- Raven (one active skill after the patch) and Creaux (one active skill): "nothing to switch to (1 choices)",
+  no change.
+- Right-click still opens the game's picker, in and out of combat; the wheel with the picker open does nothing.
+- Combat (Burrower): wheel switched Slimethor to the ring's Lightning; a left click on the slot cast it
+  ("Slimethor hits Burrower for 11 [lightning] damage", the slot went on its 20-round cooldown). Wheel on a hero who
+  had acted worked once the round finished; one turn sent while the round was still resolving did nothing.
+- Void Mend's "Who to cast on?" target pick open: the wheel over the slot did nothing.
+- The "ui_slot_selected" sound was not checked by ear (the call is made; no crash).
+
+extra-skill-slots `wheel_cycle`: wheel over Flandall's extra slot 1 button: Lay on Hands -> Righteous strike ->
+the Runeguard item skill (log "slot 1 = ... (wheel)", the button label changed to SB); the hero's own slot
+didn't change.
 
 ## README paragraphs (ready to paste)
 
@@ -96,3 +134,15 @@ the game's order.
 `extra-skill-slots`, new: the mouse wheel over one of the HUD buttons switches that slot to the hero's next or
 previous skill (setting `wheel_cycle`, on).
 ```
+
+## For the coordinator
+
+- Shared files touched: workspace `Cargo.toml` (member + dependency `uk-qol-mod-skill-cycle`),
+  `crates/proxy/Cargo.toml`, `crates/proxy/src/lib.rs` (BUILTIN list, appended after blood-lance).
+  `.github/workflows/build.yml` lists every mod crate in its Windows clippy step; `-p uk-qol-mod-skill-cycle`
+  is not added there (lanes don't touch CI): add it at merge.
+- No runtime changes. New detour: inventory-sort on 0x14019a230 (nobody else hooks it).
+- Pre-existing oddity, left alone: extra-skill-slots' `g_interaction_mode` pattern and the runtime's core one
+  resolve to 0x1404435bc (the same dword inventory-sort calls `hud_modal`); it does behave as the interaction
+  mode (1 target pick, 4 skill panel, 5 shop).
+- Mod versions not bumped (the release bumps them).
