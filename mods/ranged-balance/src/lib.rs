@@ -280,8 +280,10 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 static AURA_OK: AtomicBool = AtomicBool::new(false);
 /// Whether a hit formula that gave no number was logged (once per settings).
 static WARNED: AtomicBool = AtomicBool::new(false);
-/// The last stats logged per hero: (hit, flat, pct).
-static LAST: Mutex<Option<HashMap<usize, (i32, i32, i32)>>> = Mutex::new(None);
+/// A hero's ranged stats as logged: (hit, flat damage, damage %).
+type Stats = (i32, i32, i32);
+/// The last stats logged per hero.
+static LAST: Mutex<Option<HashMap<usize, Stats>>> = Mutex::new(None);
 
 fn set_rules(settings: &toml::Table) {
     let (r, errors) = rules(settings);

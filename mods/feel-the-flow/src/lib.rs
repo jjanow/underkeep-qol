@@ -443,7 +443,7 @@ fn in_party(ptr: usize) -> bool {
         let first = p + savehook::PARTY_HEROES;
         ptr >= first
             && ptr < first + savehook::HERO_COUNT * savehook::HERO_SIZE
-            && (ptr - first) % savehook::HERO_SIZE == 0
+            && (ptr - first).is_multiple_of(savehook::HERO_SIZE)
     })
 }
 
