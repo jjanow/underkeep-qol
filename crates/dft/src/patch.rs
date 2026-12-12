@@ -22,12 +22,36 @@
 //!
 //! [[op]]
 //! remove = "old_record.unused"
+//!
+//! [[op]]
+//! set = "skills[name=skill_quickshot].chance"   # a list element by a field
+//! value = 100
+//!
+//! [[op]]
+//! expect = "entities[29].id"        # stop unless the value is this
+//! value = 34
 //! ```
 //!
 //! Paths: names separated by `.`, list positions in brackets (`a.b[2].c`).
 //! A name with `.`, `[`, `]`, `"` or spaces is written in double quotes
 //! (`"odd.name".x`, `\"` and `\\` escape inside). `[]` (append) is only
 //! allowed as the last step of an `add`.
+//!
+//! `[key=value]` selects the one element of a list (a table of tables keyed
+//! 0, 1, …) whose `key` entry equals `value`: a string with that text, or,
+//! when `value` is written bare and is a whole number, also an int with that
+//! value. A quoted value (`[name="a b"]`) only matches strings. No match, or
+//! more than one, is an error, so a game update that reorders a list (the
+//! skills in `def/def_skill.txt` are a list) makes the patch fail instead of
+//! changing the wrong element. It can't be the last step of an `add`.
+//!
+//! `expect` changes nothing: it checks that the path exists and, with a
+//! `value`, that the entry equals it (an int takes an integer or bool, a
+//! float a float or integer, a string a string; tables can't be compared).
+//! Put it first, so a patch whose document has changed under it (a level
+//! whose entity ids moved, a reordered list) fails as a whole. It guards
+//! only the patch file it's in: ops that must apply together belong in one
+//! file.
 //!
 //! Values map from TOML: integer → int (must fit i32), float → float (f32),
 //! bool → int 0/1, string → string (added to the string table if new),
@@ -53,6 +77,13 @@ pub enum Seg {
     Index(u32),
     /// `[]`: one past the end of a list (`add` only).
     Append,
+    /// `[key=value]`: the one list element whose `key` entry equals `value`.
+    /// `quoted` values only match strings.
+    Select {
+        key: String,
+        value: String,
+        quoted: bool,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,6 +118,22 @@ impl fmt::Display for Path {
                 }
                 Seg::Index(n) => write!(f, "[{n}]")?,
                 Seg::Append => f.write_str("[]")?,
+                Seg::Select { key, value, quoted } => {
+                    write!(f, "[{key}=")?;
+                    if *quoted {
+                        f.write_str("\"")?;
+                        for c in value.chars() {
+                            if matches!(c, '"' | '\\') {
+                                f.write_str("\\")?;
+                            }
+                            write!(f, "{c}")?;
+                        }
+                        f.write_str("\"")?;
+                    } else {
+                        f.write_str(value)?;
+                    }
+                    f.write_str("]")?;
+                }
             }
         }
         Ok(())
@@ -105,24 +152,9 @@ impl std::str::FromStr for Path {
         while i < c.len() {
             match c[i] {
                 '[' => {
-                    let end = c[i..]
-                        .iter()
-                        .position(|&x| x == ']')
-                        .ok_or("unclosed `[`")?
-                        + i;
-                    let inner: String = c[i + 1..end].iter().collect();
-                    segs.push(if inner.is_empty() {
-                        Seg::Append
-                    } else if inner.bytes().all(|b| b.is_ascii_digit()) {
-                        Seg::Index(
-                            inner
-                                .parse()
-                                .map_err(|_| format!("index {inner} too large"))?,
-                        )
-                    } else {
-                        return Err(format!("bad list index `[{inner}]`"));
-                    });
-                    i = end + 1;
+                    let (seg, next) = parse_bracket(&c, i)?;
+                    segs.push(seg);
+                    i = next;
                     after_seg = true;
                 }
                 '.' if after_seg => {
@@ -185,17 +217,98 @@ impl std::str::FromStr for Path {
     }
 }
 
+/// Whether a bare selector value must be quoted to read back the same.
+fn value_needs_quotes(s: &str) -> bool {
+    s.is_empty()
+        || s.chars()
+            .any(|c| matches!(c, '[' | ']' | '=' | '"' | '\\') || c.is_whitespace())
+}
+
+/// Parses the bracket step starting at `c[i] == '['`: `[]`, `[n]` or
+/// `[key=value]`. Returns the step and the position after its `]`.
+fn parse_bracket(c: &[char], i: usize) -> Result<(Seg, usize), String> {
+    let mut j = i + 1;
+    let key_start = j;
+    while j < c.len() && (c[j].is_ascii_alphanumeric() || c[j] == '_') {
+        j += 1;
+    }
+    let key: String = c[key_start..j].iter().collect();
+    match c.get(j) {
+        None => return Err("unclosed `[`".into()),
+        Some(']') => {
+            let seg = if key.is_empty() {
+                Seg::Append
+            } else if key.bytes().all(|b| b.is_ascii_digit()) {
+                Seg::Index(key.parse().map_err(|_| format!("index {key} too large"))?)
+            } else {
+                return Err(format!("bad list index `[{key}]`; a selector is `[{key}=value]`"));
+            };
+            return Ok((seg, j + 1));
+        }
+        Some('=') if !key.is_empty() && !key.bytes().all(|b| b.is_ascii_digit()) => {}
+        Some(_) => {
+            let end = c[i..].iter().position(|&x| x == ']').map_or(c.len(), |p| p + i);
+            let inner: String = c[i + 1..end].iter().collect();
+            return Err(format!("bad list step `[{inner}]`"));
+        }
+    }
+    j += 1; // the `=`
+    let (value, quoted) = if c.get(j) == Some(&'"') {
+        let mut v = String::new();
+        j += 1;
+        loop {
+            match c.get(j) {
+                None => return Err("unclosed `\"`".into()),
+                Some('"') => break,
+                Some('\\') => {
+                    v.push(*c.get(j + 1).ok_or("unclosed `\"`")?);
+                    j += 2;
+                }
+                Some(&ch) => {
+                    v.push(ch);
+                    j += 1;
+                }
+            }
+        }
+        j += 1;
+        (v, true)
+    } else {
+        let start = j;
+        while j < c.len() && c[j] != ']' {
+            j += 1;
+        }
+        let v: String = c[start..j].iter().collect();
+        if value_needs_quotes(&v) {
+            return Err(format!("selector value `{v}` needs quotes"));
+        }
+        (v, false)
+    };
+    match c.get(j) {
+        Some(']') => Ok((Seg::Select { key, value, quoted }, j + 1)),
+        None => Err("unclosed `[`".into()),
+        Some(_) => Err(format!("expected `]` at position {j}")),
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Op {
     Set { path: Path, value: toml::Value },
     Add { path: Path, value: toml::Value },
     Remove { path: Path },
+    /// Changes nothing; fails unless `path` exists (and equals `value`).
+    Expect {
+        path: Path,
+        value: Option<toml::Value>,
+    },
 }
 
 impl Op {
     pub fn path(&self) -> &Path {
         match self {
-            Op::Set { path, .. } | Op::Add { path, .. } | Op::Remove { path } => path,
+            Op::Set { path, .. }
+            | Op::Add { path, .. }
+            | Op::Remove { path }
+            | Op::Expect { path, .. } => path,
         }
     }
 
@@ -204,6 +317,7 @@ impl Op {
             Op::Set { .. } => "set",
             Op::Add { .. } => "add",
             Op::Remove { .. } => "remove",
+            Op::Expect { .. } => "expect",
         }
     }
 }
@@ -228,6 +342,10 @@ pub enum ErrorKind {
     },
     /// A TOML value that can't be stored (datetime, int outside i32, …).
     BadValue(String),
+    /// A `[key=value]` step that matches more than one element.
+    Ambiguous { at: String, count: usize },
+    /// `expect` found another value.
+    Unexpected { found: String },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -258,6 +376,10 @@ impl fmt::Display for PatchError {
                 )
             }
             ErrorKind::BadValue(m) => write!(f, "bad value: {m}"),
+            ErrorKind::Ambiguous { at, count } => {
+                write!(f, "`{at}` matches {count} elements, not one")
+            }
+            ErrorKind::Unexpected { found } => write!(f, "the entry is {found}"),
         }
     }
 }
@@ -344,7 +466,7 @@ fn parse_op(t: &toml::Table) -> Result<Op, String> {
     let mut value = None;
     for (k, v) in t {
         match k.as_str() {
-            "set" | "add" | "remove" => {
+            "set" | "add" | "remove" | "expect" => {
                 if let Some((other, _)) = verb {
                     return Err(format!("both `{other}` and `{k}`; one op per [[op]]"));
                 }
@@ -358,11 +480,15 @@ fn parse_op(t: &toml::Table) -> Result<Op, String> {
             _ => return Err(format!("unknown key `{k}`")),
         }
     }
-    let (verb, path) = verb.ok_or("needs one of `set`, `add`, `remove`")?;
+    let (verb, path) = verb.ok_or("needs one of `set`, `add`, `remove`, `expect`")?;
     if path.0.contains(&Seg::Append) && verb != "add" {
         return Err("`[]` (append) is only valid in `add`".into());
     }
+    if verb == "add" && matches!(path.0.last(), Some(Seg::Select { .. })) {
+        return Err("`add` can't end in a `[key=value]` step".into());
+    }
     match (verb, value) {
+        ("expect", value) => Ok(Op::Expect { path, value }),
         ("set", Some(value)) => Ok(Op::Set { path, value }),
         ("add", Some(value)) => Ok(Op::Add { path, value }),
         ("remove", None) => Ok(Op::Remove { path }),
@@ -484,12 +610,50 @@ fn is_list(t: &[Entry]) -> bool {
         .all(|(i, e)| e.key == Key::Index(i as u32))
 }
 
-fn find(t: &[Entry], seg: &Seg, s: &Strings) -> Option<usize> {
-    t.iter().position(|e| match (seg, e.key) {
+/// Whether list element `e` is a table whose `key` entry equals `value`.
+fn selects(e: &Entry, key: &str, value: &str, quoted: bool, s: &Strings) -> bool {
+    let Value::Table(t) = &e.value else {
+        return false;
+    };
+    t.iter().any(|f| {
+        matches!(f.key, Key::Name(k) if s.is(k, key))
+            && match f.value {
+                Value::Str(i) => s.is(i, value),
+                Value::Int(i) => !quoted && value.parse::<i32>() == Ok(i),
+                _ => false,
+            }
+    })
+}
+
+/// The position of `seg` in `t`. `at` is the path up to and including it,
+/// for errors from a `[key=value]` step that matches more than once.
+fn find(
+    t: &[Entry],
+    seg: &Seg,
+    s: &Strings,
+    at: impl Fn() -> String,
+) -> Result<Option<usize>, ErrorKind> {
+    if let Seg::Select { key, value, quoted } = seg {
+        let mut hits = t
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| selects(e, key, value, *quoted, s))
+            .map(|(i, _)| i);
+        let first = hits.next();
+        let more = hits.count();
+        if more > 0 {
+            return Err(ErrorKind::Ambiguous {
+                at: at(),
+                count: more + 1,
+            });
+        }
+        return Ok(first);
+    }
+    Ok(t.iter().position(|e| match (seg, e.key) {
         (Seg::Name(n), Key::Name(k)) => s.is(k, n),
         (Seg::Index(n), Key::Index(k)) => *n == k,
         _ => false,
-    })
+    }))
 }
 
 /// The table that `segs` leads to.
@@ -501,12 +665,12 @@ fn walk<'t>(
     let mut t = root;
     for (n, seg) in segs.iter().enumerate() {
         let at = || Path(segs[..=n].to_vec()).to_string();
-        if matches!(seg, Seg::Index(_)) && !is_list(t) {
+        if matches!(seg, Seg::Index(_) | Seg::Select { .. }) && !is_list(t) {
             return Err(ErrorKind::NotAList {
                 at: Path(segs[..n].to_vec()).to_string(),
             });
         }
-        let i = find(t, seg, s).ok_or_else(|| ErrorKind::NotFound { at: at() })?;
+        let i = find(t, seg, s, at)?.ok_or_else(|| ErrorKind::NotFound { at: at() })?;
         t = match &mut t[i].value {
             Value::Table(child) => child,
             _ => return Err(ErrorKind::NotATable { at: at() }),
@@ -530,10 +694,10 @@ fn apply_op(doc: &mut Doc, op: &Op) -> Result<(), ErrorKind> {
     let (last, parent_segs) = segs.split_last().expect("paths are never empty");
     let parent = walk(root, parent_segs, &s)?;
     let parent_path = || Path(parent_segs.to_vec()).to_string();
-    if matches!(last, Seg::Index(_) | Seg::Append) && !is_list(parent) {
+    if matches!(last, Seg::Index(_) | Seg::Append | Seg::Select { .. }) && !is_list(parent) {
         return Err(ErrorKind::NotAList { at: parent_path() });
     }
-    let found = find(parent, last, &s);
+    let found = find(parent, last, &s, || op.path().to_string())?;
     let not_found = || ErrorKind::NotFound {
         at: op.path().to_string(),
     };
@@ -546,8 +710,14 @@ fn apply_op(doc: &mut Doc, op: &Op) -> Result<(), ErrorKind> {
         Op::Remove { .. } => {
             let i = found.ok_or_else(not_found)?;
             parent.remove(i);
-            if let Seg::Index(_) = last {
+            if let Seg::Index(_) | Seg::Select { .. } = last {
                 renumber(parent);
+            }
+        }
+        Op::Expect { value, .. } => {
+            let i = found.ok_or_else(not_found)?;
+            if let Some(v) = value {
+                check_value(&parent[i].value, v, &s)?;
             }
         }
         Op::Add { value, .. } => {
@@ -572,10 +742,46 @@ fn apply_op(doc: &mut Doc, op: &Op) -> Result<(), ErrorKind> {
                     let n = parent.len() as u32;
                     parent.push(Entry::new(Key::Index(n), v));
                 }
+                Seg::Select { .. } => unreachable!("refused when the patch is parsed"),
             }
         }
     }
     Ok(())
+}
+
+/// `expect`: whether `old` equals the TOML value `v`.
+fn check_value(old: &Value, v: &toml::Value, s: &Strings) -> Result<(), ErrorKind> {
+    let same = match (old, v) {
+        (Value::Int(i), toml::Value::Integer(j)) => i64::from(*i) == *j,
+        (Value::Int(i), toml::Value::Boolean(b)) => *i == *b as i32,
+        (Value::Float(bits), toml::Value::Float(f)) => f32::from_bits(*bits) == *f as f32,
+        (Value::Float(bits), toml::Value::Integer(j)) => f32::from_bits(*bits) == *j as f32,
+        (Value::Str(i), toml::Value::String(st)) => s.is(*i, st),
+        (Value::Table(_), _) => {
+            return Err(ErrorKind::BadValue(
+                "`expect` can't compare a table; name one of its entries".into(),
+            ));
+        }
+        _ => {
+            return Err(ErrorKind::TypeMismatch {
+                expected: type_name(old),
+                found: toml_type_name(v),
+            });
+        }
+    };
+    if same {
+        return Ok(());
+    }
+    let found = match old {
+        Value::Int(i) => i.to_string(),
+        Value::Float(b) => format!("{}", f32::from_bits(*b)),
+        Value::Str(i) => format!(
+            "{:?}",
+            String::from_utf8_lossy(s.strings.get(*i as usize).map_or(&[][..], |b| b))
+        ),
+        Value::Table(_) => unreachable!(),
+    };
+    Err(ErrorKind::Unexpected { found })
 }
 
 /// Renumbers a list's keys to 0..n after an insert or removal. Entries whose
@@ -622,12 +828,32 @@ mod tests {
             r#""a.b"."c\"d".e"#,
             r#""""#,
             "\"a b\"",
+            "skills[name=skill_quickshot].chance",
+            "e[id=34]",
+            r#"x[k="a ]=\"b"][0]"#,
+            r#"x[k=""]"#,
         ] {
             assert_eq!(p(s).to_string(), s);
         }
+        assert_eq!(
+            p("s[name=q]").0[1],
+            Seg::Select {
+                key: "name".into(),
+                value: "q".into(),
+                quoted: false
+            }
+        );
         for bad in [
             "", "a..b", "a.", ".a", "a[", "a[x]", "a]", "a[]b", "a[].b", "a b", "\"a", "a\"b\"",
             "a.[0]",
+            "a[=x]",
+            "a[k=]",
+            "a[k=a b]",
+            "a[k=\"x\"y]",
+            "a[k=x",
+            "a[k=\"x",
+            "a[1=x]",
+            "a[k-x=1]",
         ] {
             assert!(bad.parse::<Path>().is_err(), "{bad:?} should not parse");
         }
@@ -873,6 +1099,142 @@ mod tests {
             "op 2 (remove hud.q): path not found: no `hud.q`"
         );
         assert_eq!(d, doc());
+    }
+
+    /// `doc()` plus `skills`, a list of tables to select from.
+    const SKILLS: &str = "[[op]]\nadd = \"skills\"\nvalue = [\
+        { name = \"a\", n = 1 }, { name = \"b\", n = 2 }, { name = \"b\", n = 3 }, \
+        { id = 34, n = 4 }, { name = \"34\", n = 5 }, 7]\n";
+
+    #[test]
+    fn select_by_field() {
+        let d = apply(&format!(
+            "{SKILLS}[[op]]\nset = \"skills[name=a].n\"\nvalue = 10\n\
+             [[op]]\nset = \"skills[id=34].n\"\nvalue = 40\n\
+             [[op]]\nset = \"skills[name=\\\"34\\\"].n\"\nvalue = 50\n"
+        ))
+        .unwrap();
+        assert_eq!(get(&d, "skills[0].n"), &Value::Int(10));
+        assert_eq!(get(&d, "skills[3].n"), &Value::Int(40));
+        assert_eq!(get(&d, "skills[4].n"), &Value::Int(50));
+
+        // A bare number also matches a string field with that text; a quoted
+        // one only strings.
+        let d = apply(&format!(
+            "{SKILLS}[[op]]\nset = \"skills[name=34].n\"\nvalue = 51\n"
+        ))
+        .unwrap();
+        assert_eq!(get(&d, "skills[4].n"), &Value::Int(51));
+        assert_eq!(
+            kind(&format!(
+                "{SKILLS}[[op]]\nset = \"skills[id=\\\"34\\\"].n\"\nvalue = 0"
+            )),
+            ErrorKind::NotFound {
+                at: "skills[id=\"34\"]".into()
+            }
+        );
+    }
+
+    #[test]
+    fn select_errors_and_remove() {
+        assert_eq!(
+            kind(&format!("{SKILLS}[[op]]\nset = \"skills[name=b].n\"\nvalue = 0")),
+            ErrorKind::Ambiguous {
+                at: "skills[name=b]".into(),
+                count: 2
+            }
+        );
+        assert_eq!(
+            kind(&format!("{SKILLS}[[op]]\nset = \"skills[name=zz].n\"\nvalue = 0")),
+            ErrorKind::NotFound {
+                at: "skills[name=zz]".into()
+            }
+        );
+        assert_eq!(
+            kind(&format!("{SKILLS}[[op]]\nset = \"hud[name=a]\"\nvalue = 0")),
+            ErrorKind::NotAList { at: "hud".into() }
+        );
+        // Removing a selected element renumbers the list.
+        let d = apply(&format!("{SKILLS}[[op]]\nremove = \"skills[name=a]\"\n")).unwrap();
+        let Value::Table(t) = get(&d, "skills") else {
+            panic!()
+        };
+        assert_eq!(t.len(), 5);
+        assert!(is_list(t));
+        assert_eq!(get(&d, "skills[0].n"), &Value::Int(2));
+        // `add` can't end in a selector.
+        let e = Patch::parse("file = \"f\"\n[[op]]\nadd = \"s[name=a]\"\nvalue = 1")
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("can't end in"), "{e}");
+    }
+
+    #[test]
+    fn expect_guards_the_patch() {
+        // Passing checks change nothing.
+        let d = apply(
+            "[[op]]\nexpect = \"hud.x\"\nvalue = 10\n\
+             [[op]]\nexpect = \"hud.y\"\nvalue = 2.5\n\
+             [[op]]\nexpect = \"hud.name\"\nvalue = \"sword\"\n\
+             [[op]]\nexpect = \"list[0]\"\nvalue = true\n\
+             [[op]]\nexpect = \"hud\"\n",
+        )
+        .unwrap();
+        assert_eq!(d, doc());
+        assert_eq!(
+            kind("[[op]]\nexpect = \"hud.x\"\nvalue = 11"),
+            ErrorKind::Unexpected { found: "10".into() }
+        );
+        assert_eq!(
+            kind("[[op]]\nexpect = \"hud.name\"\nvalue = \"axe\""),
+            ErrorKind::Unexpected {
+                found: "\"sword\"".into()
+            }
+        );
+        assert_eq!(
+            kind("[[op]]\nexpect = \"hud.q\""),
+            ErrorKind::NotFound { at: "hud.q".into() }
+        );
+        assert!(matches!(
+            kind("[[op]]\nexpect = \"hud\"\nvalue = 1"),
+            ErrorKind::BadValue(_)
+        ));
+        // A failed expect leaves the document as it was, earlier ops included.
+        let mut d = doc();
+        let e = patch(
+            "[[op]]\nset = \"hud.x\"\nvalue = 99\n\
+             [[op]]\nexpect = \"list[2]\"\nvalue = 4\n",
+        )
+        .apply(&mut d)
+        .unwrap_err();
+        assert_eq!(e.to_string(), "op 2 (expect list[2]): the entry is 3");
+        assert_eq!(d, doc());
+    }
+
+    /// With `UNDERKEEP_DIR` set: the skills that §9 mods patch are found by
+    /// name in the game's `def/def_skill.txt` (positions as of 1.0.7).
+    #[test]
+    fn game_skills_select_by_name() {
+        let Some(dir) = std::env::var_os("UNDERKEEP_DIR") else {
+            return;
+        };
+        let bytes =
+            std::fs::read(std::path::Path::new(&dir).join("base/def_def_skill.txt.rfile")).unwrap();
+        for (name, pos) in [
+            ("skill_quickshot", 0),
+            ("skill_stillstrike", 9),
+            ("skill_scarlet_shackles", 44),
+        ] {
+            let text = format!(
+                "file = \"def/def_skill.txt\"\n\
+                 [[op]]\nexpect = \"skills[{pos}].name\"\nvalue = \"{name}\"\n\
+                 [[op]]\nexpect = \"skills[name={name}]\"\n"
+            );
+            Patch::parse(&text)
+                .unwrap()
+                .apply_bytes(&bytes)
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
     }
 
     /// With `UNDERKEEP_DIR` set: for every DfT document of the install, set

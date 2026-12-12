@@ -310,12 +310,28 @@ value = 3
 
 [[op]]
 remove = "old_record.unused"      # in a list, later items move up
+
+[[op]]
+expect = "skills[name=skill_quickshot].type"   # a check: change nothing,
+value = "generic"                              # stop the patch if different
 ```
 
 - **Paths** are names joined by `.`, with list positions in brackets:
   `a.b[2].c`. Quote a name that contains `.`, `[`, `]`, `"` or spaces:
   `"odd.name".x` (`\"` and `\\` escape inside quotes). `[]` means "after the
   last item" and is only allowed at the end of an `add` path.
+- **Select list items by a field, not by position:** `skills[name=skill_quickshot]`
+  is the one item of the list `skills` whose `name` is `skill_quickshot`
+  (a bare whole number also matches an int field: `entities[id=34]`; a
+  quoted value, `[name="a b"]`, only matches strings). No match or more
+  than one is an error. Use it for every list the game could reorder in an
+  update (the skills in `def/def_skill.txt` are a list): a position would
+  patch the wrong item silently. Not allowed at the end of an `add` path.
+- **`expect`** changes nothing: it fails the patch unless the path exists
+  and, with a `value`, equals it (compared like `set`; not on a table).
+  Put the checks first, for data a selector can't pin down (a level's
+  entity ids, a list position). It guards only the file it's in: ops that
+  must apply together go in one patch file.
 - **Values:** integer → int (must fit 32 bits), float → float (stored as
   f32), `true`/`false` → int 1/0, string → string (added to the document's
   string table if new), array → list, table → table of named entries. TOML
