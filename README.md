@@ -13,6 +13,8 @@ Underkeep has no official mod support. This project adds it in a way that:
   turns itself off and says so, and the game still starts normally;
 - **keeps your saves loadable without the mods**: the save file format is never
   changed. Anything a mod has to remember lives in a separate file next to the save.
+  One exception, off by default: items from [`new-equipment`](#new-equipment) need
+  uk-qol installed to load (read its section before uninstalling).
 
 **Status:** released. The current version is
 [1.0.20](https://github.com/jjanow/underkeep-qol/releases/latest), for the
@@ -23,9 +25,12 @@ Item-highlight's dug graves and floor braziers
 (new in 1.0.19) haven't been tried in game yet, and the manager keeping other
 launch options when it sets ours (new in 1.0.14) is unit-tested only. Every
 mod has been tried on game 1.0.7 with Proton. `weapon-swap` is
-retired since game 1.0.7 added weapon sets (see its section). The balance mods from
-players' suggestions (`provoking-shout` to `blood-lance`, see their section) are on the main branch, not in a
-release yet; they were tried with Proton on game 1.0.7. Steam Deck and macOS bottles are
+retired since game 1.0.7 added weapon sets (see its section). On the main branch, not in a
+release yet, and tried with Proton on game 1.0.7: the balance mods from players' suggestions
+(`provoking-shout` to `ranger-hunting`, see their section), the new mods `bone-count`,
+`no-starting-skill`, `stat-total`, `stat-allocation`, `skill-cycle`, `new-equipment` and
+`custom-portraits`, and new features in `enemy-health`, `hidden-stats`, `inventory-sort`,
+`extra-skill-slots`, `melee-accuracy`, `feel-the-flow` and `bloodmage-cost`. Steam Deck and macOS bottles are
 expected to work but haven't been tested; reports are welcome in the
 [issues](https://github.com/jjanow/underkeep-qol/issues).
 
@@ -44,9 +49,16 @@ expected to work but haven't been tested; reports are welcome in the
 | `learned-recipes` | Recipes you have already learned get a green check mark on their icon in the inventory and in shops, and every recipe's tooltip says **Learned** or **Not learned yet**. |
 | `shop-sort` | The merchant's list in every shop stays sorted: swords together, axes together, helmets together, boots together, and so on, cheapest first. |
 | `party-numbers` | Each hero's health and stamina, mana or Zeal as numbers on the portrait bars (34/50, 34 or 68%), so you don't have to open the character sheet to check them. |
-| `enemy-health` | Each enemy's health as numbers (23/40, 23 or 58%) with the game's own enemy health bar. **Off by default**: the game shows only the bar. |
+| `enemy-health` | Each enemy's health as numbers (23/40, 23 or 58%) with the game's own enemy health bar, and under it the selected hero's real chance to hit, the enemy's armor, evasion and resistances. **Off by default**: the game shows only the bar. |
 | `hidden-stats` | The stats the game keeps hidden, added to each hero's stats page: hit chances, damage bonuses, armor ignored, armor against melee and ranged attacks, evasion cap, void resistance, element and spell bonuses, healing bonuses, immunities and more, each with a description. |
 | `item-cooldowns` | An item's tooltip shows how many turns its ability still needs before you can use it again (or **Ready**), so you can check a belt or ring in your bag without equipping it. |
+| `bone-count` | A Blood Mage's spells cost bones: the party's bone count under each Blood Mage's portrait. |
+| `skill-cycle` | Turn the mouse wheel over a hero's skill slot to switch to their next or previous skill. |
+| `no-starting-skill` | Character creation no longer forces a starting skill: the hero keeps the point to spend later. |
+| `stat-total` | A new hero's four base stats add up to the same total (25 by default) whatever the race. |
+| `stat-allocation` | Point-buy at character creation: - and + buttons move base stat points between STR, DEX, END and WIS within the game's limits for the race and class. |
+| `custom-portraits` | Your own hero portraits: PNG pictures from a folder, offered at character creation; saves keep a game face, so they load without the mod. |
+| `new-equipment` | 11 new weapons, armor pieces and rings in the shops. **Off by default**; read its section before uninstalling uk-qol. |
 | `provoking-shout` | While Provoking Shout lasts, the Warrior is also immune to critical hits. **Off by default** (balance). |
 | `divine-guard` | Divine Guard's Armor lasts longer at higher skill levels (1 to 5 turns by default). **Off by default** (balance). |
 | `invisibility-cooldown` | Invisibility gets a cooldown (3 turns by default), so it can't hide the party every single round. **Off by default** (balance). |
@@ -61,6 +73,9 @@ expected to work but haven't been tested; reports are welcome in the
 | `riposte` | Riposte's counterattack gets extra hit chance per level and also fires when the Warrior dodges. **Off by default** (balance). |
 | `flame-of-conviction` | Flame of Conviction's damage per Zeal grows with skill level (3, 4, 5, 6, 8 by default); the tooltip shows it. **Off by default** (balance). |
 | `blood-lance` | Blood Lance options: hit the whole group on the target's tile, and pierce to the enemies behind it. **Off by default** (balance). |
+| `ranged-balance` | Control the last two updates' ranged nerfs: turned on, Dexterity x 10 for ranged hit chance again and 20 points off every enemy's ranged resistance, or your own formulas. **Off by default** (balance). |
+| `race-traits` | Stronger racial traits, a setting per race (Fast Learner, Deep Sight, Beastwarden, Stonebound, Eye Stalks, Twisted Blood). **Off by default** (balance). |
+| `ranger-hunting` | Beasts can drop a Ham, by default when a Ranger lands the last hit. **Off by default** (balance). |
 
 Details for each are in [Mod designs](#mod-designs).
 
@@ -268,10 +283,15 @@ mod. The overlay edits the same file.
   save, keyed by hero, whenever the game saves (menu, quick save,
   autosave), and read when it loads. Deleting a save in game deletes its
   sidecar; a new game starts every mod empty.
-- Saves always load without the mods. One leftover from before game 1.0.7:
+- Saves always load without the mods (one exception: `new-equipment`, below). One leftover from before game 1.0.7:
   a weapon in weapon-swap's old second weapon slot exists only in the
   sidecar file until the mod gives it back to the inventory and the game
   is saved. See [`weapon-swap`](#weapon-swap).
+- The one mod whose items the game itself writes into a save is
+  [`new-equipment`](#new-equipment) (off by default): with uk-qol installed such
+  a save always loads, but with uk-qol removed its new items vanish, and a new
+  item lying on a level's floor stops that save from loading. Its section says
+  what to do before uninstalling.
 - The game keeps its saves in Steam Cloud storage (its log says "Save
   location: Steam cloud"); on disk they are `save_1`, `save_auto`, … in
   Steam's `userdata/<account>/2411200/remote/` folder, not in the game folder
@@ -361,6 +381,13 @@ Sorts the open inventory (party stash or a hero's bag).
   sorted", "Inventory already sorted"): the game already keeps the sections
   apart, so a small inventory is often already in order.
 - Runs only when nothing is being dragged and no trade window is mid-transaction.
+- Pinned items: setting `pinned` (default `bone, mortar`) lists item types
+  (bone, mortar, potion, key, ...) or the start of item names (`item_bones`)
+  to put first, in that order. `pin_place`: `top` (default) keeps them at the
+  very top of the party inventory, ahead of the weapons, all the time (their
+  section's header then shows twice); `section` puts them first inside their
+  own section when you sort. Empty `pinned`: the game's order. Shops and
+  chests are never changed.
 
 ### `weapon-swap`
 
@@ -427,6 +454,9 @@ adds 3 more (configurable 1–5).
   to that short text. The added lines are in English.
 - The buttons show text labels, not the game's skill icons (setting
   `hud_buttons` turns them off).
+- The mouse wheel over a button switches that slot to the hero's next or
+  previous skill, like [`skill-cycle`](#skill-cycle) on the game's own slot
+  (setting `wheel_cycle`, on).
 
 ### `skip-logos`
 
@@ -537,7 +567,10 @@ in the game. Setting **formula** picks one:
   17 give 99, 18 give 104, 20 give 113: **heroes with less than 18 hit less
   often than in the game.** (Before game 1.0.6 ranged was DEX × 10 and so
   was this formula; for the old numbers, use `custom` with
-  `(STR + DEX + 5) / 2 * 10 + RS * 10`.) An attack
+  `(STR + DEX + 5) / 2 * 10 + RS * 10`.) While
+  [`ranged-balance`](#balance-mods-from-players-suggestions-game-107) is on,
+  it follows that mod's hit rule instead (x 10 or your formula, with the
+  average of Strength and Dexterity in place of Dexterity). An attack
   that Righteous Strike empowers gets a flat **+10** on top, at every rank,
   so Paladins, who also want END and WIS, keep up. Setting: **Righteous
   Strike hit bonus** (0 to 50, default 10).
@@ -672,6 +705,18 @@ with the game's bar. **Off by default**: it shows what the game keeps vague.
   and pad button, both unbound by default.
 - Only enemies the game shows a bar for get numbers: enemies whose bar the
   game hides stay hidden.
+- With `details` on (default), three small lines go under each enemy's bar,
+  below its status icons: the selected hero's real chance to hit that enemy
+  with the attack button ("Raven: 63% to hit (ranged)", or "can't reach" for
+  a melee hero in the back row; setting `hit_chance`), the enemy's armor and
+  evasion ("Armor 4  Evasion 10 (+20 ranged)"), and the resistances it has
+  ("Resists ranged 20%, fire 50%"). The hit chance is the game's own roll:
+  evasion, blindness and Lucky Farsight's second roll included, and
+  `melee-accuracy`'s formula when that mod is on. Armor comes off each of
+  your hits point for point (less your armor pierce); a resistance takes that
+  percent of the damage. Since game 1.0.7 most enemies resist part of ranged
+  damage, which the character screen doesn't show; with `ranged-balance` on,
+  the line shows the resistance that mod applies. Setting `details_size` (5).
 - Also shown while you pick a target for a skill or spell.
 - How: it detours the game's enemy-bar drawing to note each bar's position
   and the enemy's health as the game draws it, and paints the numbers with
@@ -701,6 +746,13 @@ and the panel beside the list says what it does, as for the game's own rows.
 - The numbers are the game's own, after gear, traits and active effects.
   With `melee-accuracy` on, the melee hit chance shown is the game's; the
   row's description says the mod's formula replaces it in attacks.
+- The Armor rows say what a point of armor is worth (it takes 0.6 damage off
+  a hit, rounded up over the total), and the ranged rows say that the
+  target's ranged resistance comes off a ranged hit too (`enemy-health`
+  shows each enemy's).
+- Setting `armor_tooltips` (on): item tooltips call melee and ranged
+  protection "Armor vs melee" and "Armor vs ranged", in all of the game's
+  languages, since that is what they are (next launch).
 - How: the game rebuilds the page's list of rows every frame; the mod
   adds its rows to that list, with text keys of its own added to the game's
   text tables in memory (English in every language for now, so a
@@ -731,11 +783,124 @@ equip the item. This mod adds a line at the bottom of the tooltip:
   game's state, files or saves changes. Turned on after the game has
   started, it uses English until the next start.
 
+### `bone-count`
+
+A Blood Mage's spells cost one bone each (any bone in the party inventory;
+with none left they cost health), but the game only shows bones as an
+inventory item. This mod writes the party's bone count under each Blood
+Mage's portrait, in the bar below the health bar that a Blood Mage leaves
+empty ("12 bones", red at 0). On by default.
+
+- Settings: `shown` (the toggle key flips it), `toggle_key` / `toggle_pad`
+  (unbound), `with_mana` (`beside`: if gear gives the Blood Mage mana, the
+  count goes just right of the mana bar; `hide`: no count then),
+  `text_size` (6).
+- How: it counts the bones the way `bloodmage-cost` does and paints the
+  number with the mod overlay. Display only.
+
+### `skill-cycle`
+
+Turn the mouse wheel over a hero's skill slot (the slot beside the weapon on
+each portrait) to switch that hero to their next skill (wheel down) or
+previous one (wheel up), in the order of the game's own skill list: learned
+active skills, then the skills of equipped items. Right-click on the slot
+still opens the game's skill list. Works whenever the game lets you open
+that list, in combat too; not while you pick a target. On by default.
+
+- `reverse` (off): wheel up for the next skill instead.
+- `sound` (on): the game's click sound on each switch.
+- `extra-skill-slots`' buttons take the wheel the same way.
+
+### `no-starting-skill`
+
+On the character creation screen the last step, "Choose Starting Skill", no
+longer needs a pick: Next works with the skill point unspent, and the hero
+keeps the point to spend later in the skill panel, like a level-up point.
+Useful for a Thief or Ranger whose weapon skill you want to choose once you
+know your gear. On by default, no settings.
+
+### `stat-total`
+
+A new hero's four base stats (STR, DEX, END, WIS) always add up to the same
+total, whatever the race. In the game the total is 22 to 24 for humans and
+elks, 23 to 25 for dwarves, Stoneborn and slugmen, and 22 to 25 for ravens.
+On by default.
+
+- Setting `total` (default 25, 24 to 28; every race and class can roll
+  those). Only heroes made after the change; it takes effect the next time
+  the game starts.
+
+### `stat-allocation`
+
+Stat point-buy on the character creation screen: a - and a + button next to
+STR, DEX, END and WIS in the hero panel move base stat points from one stat
+to another, and a line under them shows the points left. On by default.
+
+- Each stat stays within the game's own limits for the race and class (the
+  race's roll range; the class's main stat from the class range plus the
+  race's bonus): hover a button to see them.
+- The stats the game rolls are the starting point, and the game's dice on
+  the picked race still re-rolls. With [`stat-total`](#stat-total) at the
+  same number, every roll starts with no point left to spend.
+- Settings: `total` (default 25, the points the four stats may add up to)
+  and one `<race>_limits` per race (`human_limits`, `dwarf_limits`,
+  `elk_limits`, `horemount_limits` for the Stoneborn, `raven_limits`,
+  `slugman_limits`; empty: the game's limits; or four ranges such as
+  `3-8, 4-9, 3-8, 4-9` in STR, DEX, END, WIS order).
+- Mouse only (no gamepad buttons for the panel).
+- Heroes made this way are ordinary heroes in the save: they keep their
+  stats with the mod off or removed.
+
+### `custom-portraits`
+
+Your own hero portraits. Put PNG pictures in `uk_qol/portraits/` in the game
+folder (make the folder if it isn't there): 60x70 pixels like the game's
+faces (other sizes are scaled to that box, so use 60x70 or an exact multiple
+such as 120x140). On by default (it changes nothing without pictures); no
+settings.
+
+- File names may use letters, digits, `_` and `-`. A picture named
+  `<name>_blink.png` next to `<name>.png` is shown when the hero blinks;
+  without one the face doesn't blink. A name ending in `_f` marks the face as
+  female.
+- The pictures are offered at character creation in every race's face list
+  (among the human faces under Humans, at the end of the others). Random
+  faces ("Random Party", a race change) never pick your pictures.
+- Saves keep one of the game's faces (the first face of the hero's race), so
+  a save loads fine without the mod or without the picture: the hero then
+  shows that face, and the picture comes back when both are there again.
+  The picture to use is kept in the save's sidecar file.
+- New pictures are read when the game starts. The mod's menu section lists
+  the folder and any files it skipped.
+- Any face for any race needs no mod: since game 1.0.7 the face screen's
+  arrows under the grid switch between the races' face lists, for any hero.
+
+### `new-equipment`
+
+11 new items in the shops, using the game's own pictures: a Knight's Sword,
+Hunter's Spear (extra damage to animals), Recurve Bow, Brigandine, Studded
+Gloves and Scout's Helmet from Ronan, a War Pick, Tower Shield and Ring of
+the Bear (strength and health) from Brenna, and the Rings of the Fox
+(dexterity and critical hits) and Owl (wisdom and mana) from Barlo, one of
+each. Names and descriptions in all seven languages. They are only sold,
+never found in the dungeon. **Off by default**; it takes effect the next
+time the game starts.
+
+**Before uninstalling uk-qol:** this is the one mod whose items the game
+writes into your save. Without uk-qol, new items in your bag or equipped
+vanish from the save, and **a new item lying on the floor of a level you
+visited (dropped, thrown, or left in an alcove) makes that save fail to
+load**. Pick such items up or sell them first. A new item you sold to a
+merchant does no harm. With uk-qol installed and this mod turned off, new
+items load as a similar game item (the Ring of the Fox as a Whispering Ring,
+say) and come back when you turn the mod on again.
+
 ### Balance mods from players' suggestions (game 1.0.7)
 
-These follow a player's detailed balance posts on the Steam forum. Each is
-its own mod, so you pick the changes you want, and each is **off by
-default**. They change the game's definitions in memory as the game reads
+These follow players' suggestions on the Steam forum: a player's detailed
+balance posts, and the replies to the developers' call for features (the
+last two below). Each is its own mod, so you pick the changes you want, and
+each is **off by default**. They change the game's definitions in memory as the game reads
 them (never its files or your saves), so turning one on or off, or
 changing one of its settings, takes effect the next time the game starts.
 If a game update changes what a mod expects, that mod turns itself off
@@ -778,8 +943,8 @@ If a game update changes what a mod expects, that mod turns itself off
   (setting) instead of 1; the tooltip shows the new number in every
   language. Only this skill's paralyze changes.
 
-The next five change how the game computes something, so they hook its
-code instead (shared hook points where two mods need one function). Their
+The rest change how the game computes something, so they hook its code
+instead (shared hook points where two mods need one function). Their
 settings take effect at once, except where a description says otherwise.
 
 - **`feel-the-flow`** (Wizard): on top of the max-mana bonus, Feel the Flow
@@ -788,8 +953,8 @@ settings take effect at once, except where a description says otherwise.
   when the party kills an enemy, like the Gravemind Link mutation),
   `mana_on_hit` (1, 1, 2, 2, 3 per melee or ranged weapon hit that deals
   damage; not spells or thrown items) or `spell_cost` (spells cost 1, 1,
-  2, 2, 3 less, never below 1; the game still asks for the full cost
-  before a cast, and the tooltip shows it). The amounts are settings, one
+  2, 2, 3 less, never below 1; a cast can start with the reduced cost in
+  mana, but the skill tooltip still shows the full cost). The amounts are settings, one
   number per level: `"2, 3, 4, 5, 6"`.
 - **`dex-crit`**: crit chance from Dexterity is Dexterity / 3 for melee and
   ranged by default (the game: / 10 melee, / 7 ranged; 10 Dexterity = 1%).
@@ -817,7 +982,42 @@ settings take effect at once, except where a description says otherwise.
   lance's flight still ends at the first target).
 - **`bloodmage-cost`** has a new balance setting for Bloodfall: **Bones per
   Bloodfall** (1 = the game's rule). With fewer bones than that, Bloodfall
-  costs health and the bones are kept.
+  costs health and the bones are kept. Bloodfall's tooltip shows the number
+  of bones.
+- **`ranged-balance`**: control the last two updates' ranged nerfs. Turned
+  on, it undoes both: the ranged hit chance from Dexterity goes back to
+  Dexterity x 10 (the game's is x 9 since 1.0.6), and every enemy's ranged
+  resistance (raised for most enemies in 1.0.7) loses 20 points, never below
+  0. Settings: `hit_formula` (`dex_x10`, `vanilla`, or `custom` with your own
+  formula in `hit_custom`, variables DEX, STR, END, WIS, LEVEL),
+  `enemy_resist` (`minus` by `resist_minus`, `scale` by `resist_scale`
+  percent, `custom` with `resist_custom`, variables R and MR, or `vanilla`),
+  `ranged_damage_pct` (extra ranged damage %, default 0), `level_bonus` (the
+  hidden flat ranged damage per level above 1, game 1) and
+  `aura_of_blades_ranged` (Aura of Blades also adds to ranged damage, as
+  before 1.0.7; default off). The resistance change applies to the party's
+  ranged weapon shots from the next shot on (not thrown items or spells);
+  the hit chance changes at a hero's next stat update, and the character
+  sheet's Dexterity description shows the new rule from the next game start.
+  `melee-accuracy`'s `ranged_mirror` and `enemy-health`'s lines follow it.
+- **`race-traits`**: makes the choice of race matter more, with a setting per
+  trait. Human Fast Learner gives 20% more experience (game: 10%), Dwarf
+  Deep Sight 8 elemental resistance (game: 3), Elk Beastwarden 3 armor
+  against animals (game: 1), Stoneborn Stonebound 2 armor at levels 1, 5, 9
+  and 13 (game: 1), Slugman Eye Stalks adds 5 hit chance and makes fire do
+  300% (game: 200%), and a Raven starts with two stable mutations (game:
+  one; only heroes made while the mod is on). The trait texts say so
+  (Stonebound's in every language, the other two in English). Existing heroes
+  get the new numbers at once or at the next start of the game.
+- **`ranger-hunting`**: beasts can drop a Ham, so a party low on coins can
+  hunt for food. By default (`mode = ranger`) only a Ranger's hunting
+  counts: when a beast (rats, wolves, snakes, frogs, vultures, burrowers,
+  worms, basilisks, wyverns, hypogryphs) dies and the last hit it took was a
+  Ranger's arrow, blow or skill, a Ham drops where it fell with the chance
+  you set (`chance`, default 30%). Thrown items don't count. `mode =
+  any_party` gives every party the drop on any beast kill (takes effect the
+  next time the game starts). Insects, spiders and plant creatures never
+  drop meat.
 
 ## Reliability (for a public release)
 
@@ -861,6 +1061,8 @@ mods/
   provoking-shout/  divine-guard/  invisibility-cooldown/  quickshot/
   ranger-unarmed/  stillstrike/  alchemy-recipes/  spell-impact/  scarlet-shackles/
   feel-the-flow/  dex-crit/  riposte/  flame-of-conviction/  blood-lance/
+  bone-count/  ranged-balance/  no-starting-skill/  stat-total/  stat-allocation/
+  skill-cycle/  race-traits/  ranger-hunting/  new-equipment/  custom-portraits/
 tools/
   pattern-diff.py  every pattern on two game builds, and what changed (game updates)
 ```
