@@ -66,3 +66,27 @@ Work in progress. Findings first; test evidence and README paragraphs follow as 
   - Runtime addition (additive): `Mod::hud_anywhere()` (default false) in `crates/runtime/src/host.rs`; when
     true the mod's HUD pass runs on every game screen (it gates itself in `has_hud`). `Host::wants_hud` and
     `Host::hud` use a new `hud_runs` helper (unit test `hud_anywhere_runs_off_the_hud`).
+
+## README paragraphs (ready to paste)
+
+**No forced starting skill** (`no-starting-skill`, on by default). On the character creation screen the last
+step, "Choose Starting Skill", no longer needs a pick: Next works with the skill point unspent, and the hero
+keeps the point to spend later in the skill panel, like a level-up point. Useful for a Thief or Ranger whose
+weapon skill you want to choose once you know your gear. No settings.
+
+**Same stat total for every race** (`stat-total`, on by default). A new hero's four base stats (STR, DEX,
+END, WIS) always add up to the same total, whatever the race. In the game the total is 22 to 24 for humans
+and elks, 23 to 25 for dwarves, horemounts and slugmen, and 22 to 25 for ravens. Setting: `total` (default
+25, 24 to 28; every race and class can roll those). Only heroes made after the change; it takes effect the
+next time the game starts.
+
+**Stat point-buy** (`stat-allocation`, on by default). On the character creation screen, a - and a + button
+next to STR, DEX, END and WIS in the hero panel move base stat points from one stat to another, and a line
+under them shows the points left. Each stat stays within the game's own limits for the race and class (the
+race's roll range; the class's main stat from the class range plus the race's bonus): hover a button to see
+them. The stats the game rolls are the starting point; picking the class or race again still re-rolls. With
+**Same stat total for every race** at the same number, every roll starts with no point left to spend.
+Settings: `total` (default 25, the points the four stats may add up to) and one `<race>_limits` per race
+(empty: the game's limits; or four ranges such as `3-8, 4-9, 3-8, 4-9` in STR, DEX, END, WIS order). Mouse
+only (no gamepad buttons for the panel). Heroes made this way are ordinary heroes in the save: they keep
+their stats with the mod off or removed.
