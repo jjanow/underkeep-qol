@@ -118,7 +118,43 @@ point `RangedAttack`), not at Monster Init.
 
 ## In-game tests
 
-(filled in below after the game run)
+Proton, 2026-12-12 (~03:35-03:50), branch at 4696315 plus a temporary debug log in `feel-the-flow` (removed, not
+committed); one game turn, three launches (a test patch fix and two debug builds). Config edits in
+`uk_qol/config.toml` were picked up live ("config.toml changed; applying it"). Saves, config, DLL restored after;
+test patch removed. No pattern miss, no panic in `uk_qol.log`.
+
+- Setup: Fangroot Forest quicksave (party Flandall paladin, Slimethor voidcaller, Raven and Creaux archers),
+  vultures 1619/1620 moved to (-19,-48) and enabled (`state.disabled = 0`) by save edit; test-only data patch:
+  `enemy_vulture.health = 400`, `evasion = 0` (the vulture's own `ranged_physical_resist` is 30 in 1.0.7; shown
+  in game as "Duskwither", 420 hp on hard).
+- `ranged-balance`, all three shared points installed; log on load: `hit chance from DEX x 10; enemy ranged
+  resistance minus 20; ...`. Stats: `2:Raven: ranged hit 135` (DEX 12 x 10 + 15 gear), `3:Creaux: ranged hit
+  155`; after switching to `vanilla` + `ranged_damage_pct = 50` + `level_bonus = 0`: `Raven: ranged hit 123,
+  ranged flat damage 1, ranged damage 50%` (123 = 12 x 9 + 15; flat 4 -> 1 = the level-4 bonus of 3 removed).
+- Shots, one round per resist mode (the combat log showed the same damage):
+  - minus 20: `2:Raven shot at 0x24b573e0: hit chance 135, ranged resist 30 -> 10: hit, damage 14`; Creaux `-> 10:
+    hit, damage 12`.
+  - scale 50: `ranged resist 30 -> 15: hit, damage 10` / `damage 11`.
+  - custom `R - 25`: `ranged resist 30 -> 5: hit, damage 11`; Creaux `critical hit, damage 23` (log: "Creaux
+    critically hits Duskwither for 23 damage!").
+  - vanilla (+50% damage): `ranged resist 30 (game's): hit, damage 11` both.
+- `melee-accuracy` `ranged_mirror` with `ranged-balance` at `dex_x10`: `0:Flandall melee attack (ranged_mirror
+  (ranged-balance's rule)): STR 11 DEX 3 ... -> base 95 instead of 100` ((11 + 3 + 5) / 2 x 10 = 95; the old
+  rule gives 86).
+- `feel-the-flow` `spell_cost`: first tried by giving the voidcaller the wizard's Feel the Flow in the save; the
+  game drops a skill of another class on load (debug: `flow 0`), so Creaux was made a wizard by save edit (class
+  `wizard`, the wizard's 11 skill states, Fire Spark 1, Feel the Flow 5, mana 6/100). Fire Spark costs 8, cut 3:
+  with 6 mana the cast started (debug line: `base Some(8) flow 5 raise 3`), `feel-the-flow: hero 0x140441fa8
+  skill cost 8 -> 5 (level 5)`, mana 6 -> 1 on screen, the tooltip still says 8. Before the change it said "Not
+  enough mana!" for the same situation (seen with the voidcaller, whose Void Mend 7 > mana 5 and no skill).
+- Bloodfall tooltip (`bloodfall_bones = 2`, save 001, Brazkin Blood Mage, Bloodfall level 1 by save edit, skill
+  panel by right-click on her skill slot): Bloodfall shows "Cost [bone] 2 [blood] 12"; Blood Lance beside it still
+  "Cost [bone] 1 [blood] 6". No "bone count not found" log line.
+- Not seen in game: `aura_of_blades_ranged` (on during the minus/scale/custom rounds, it added nothing: Raven's
+  flat was 4 = level bonus 3 + gear 1, so in that save no hero met the game's aura condition, `Hero+0x294 ==
+  0x13`, which looks like "aura active"; I didn't find how to switch an aura on). Unit-tested only.
+  `ranged_damage_pct` was seen in the stats (`ranged damage 50%`), not compared shot by shot (damage rolls vary).
+  Monster resist display: not applicable (per-shot swap).
 
 ## README paragraphs (ready to paste)
 
