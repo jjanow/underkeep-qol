@@ -1,6 +1,6 @@
 id = "ranged-balance"
 name = "Ranged balance"
-version = "1.0.20"
+version = "1.1.0"
 author = "underkeep-qol"
 description = "Control the last two updates' ranged nerfs: the hit chance from Dexterity (the game's Dexterity x 9 since 1.0.6, x 10 before, or your own formula), the enemies' ranged resistance (raised for most enemies in 1.0.7: take a number off it, scale it or use your own formula), plus ranged damage %, the hidden per-level ranged damage bonus and Aura of Blades for ranged attacks (as before 1.0.7). Turned on, the defaults undo both nerfs (x 10, resistance minus 20); every setting can also stay at the game's rule. Off by default: it changes the game's balance."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

@@ -1,6 +1,6 @@
 id = "quickshot"
 name = "Quickshot second shot"
-version = "1.0.20"
+version = "1.1.0"
 author = "underkeep-qol"
 description = "Quickshot (Ranger) fires its second shot every time (default) or with the chance you set, instead of 20% at level 1 up to 40% at level 5, so the stamina isn't wasted most of the time; Warrior's Flurry Thrust always strikes twice. The second shot still can't crit or trigger weapon effects. A balance change, off by default; it and its settings take effect the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

@@ -1,6 +1,6 @@
 id = "stillstrike"
 name = "Stillstrike paralyze"
-version = "1.0.20"
+version = "1.1.0"
 author = "underkeep-qol"
 description = "Raises the chance and length of the paralyze from the Ranger's Stillstrike (the game's: 25% at level 1 up to 45% at level 5, for one round). Default: 50% up to 90%, for two rounds. Enemies immune to paralysis still are. A balance change, off by default; it and its settings take effect the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

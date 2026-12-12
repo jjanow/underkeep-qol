@@ -8,7 +8,7 @@ evidence, live in `docs/plan/`; read those only when the work needs them.
 
 | File | What's in it | When to read it |
 | --- | --- | --- |
-| [docs/plan/backlog.md](docs/plan/backlog.md) | the open section 6 item in full (`hidden-stats`: one in-game check), section 9 balance mods and section 10 players' feature requests | before working on one |
+| [docs/plan/backlog.md](docs/plan/backlog.md) | open items (none open in sections 6, 9 and 10 since 2026-12-12) and the content requests out of reach | when a new item is added |
 | [docs/plan/done.md](docs/plan/done.md) | sections 0–8: everything checked off, with findings, patterns and test evidence | when a section or mod comes up (grep the mod name) |
 | [docs/plan/research.md](docs/plan/research.md) | sections 9 and 10 checked against game 1.0.7 (2026-12-11): addresses, data fields, shapes, in-game checks per item | before building a section 9 or 10 mod (grep the name) |
 | [docs/plan/sessions.md](docs/plan/sessions.md) | older "Last session" entries | rarely |
@@ -22,28 +22,23 @@ under the item they concern ("decided 2026-11-14", "the user's decision"); there
 
 ## Where we are
 
-Sections 0–5, 7 and 8 are done; all 14 mods of section 6 are released. Latest release **v1.0.20** (2026-12-11) for
-game 1.0.7 ("Weapon Swap"). Section 6 is done but for one `hidden-stats` check
-(Archmage items on a Wizard or Voidcaller).
-**Section 9: 14 balance mods built and Proton-tested on main, unreleased** (done.md section 9), all off by default;
-every in-game check passed. Also unreleased: an `inventory-sort` fix (sort on every character sheet tab in
-1.0.7). Six section 9 items stay open (backlog.md). Testing is Proton only (no Windows machine; Wine/Proton
-stands in for Windows, the user's decision 2026-12-12). **No more releases until all remaining work and requests are done** (the user's decision,
-2026-12-12).
+Sections 0–10 are done. Latest release **v1.1.0** (2026-12-12) for game 1.0.7: 12 new mods from players' requests
+(`bone-count`, `skill-cycle`, `no-starting-skill`, `stat-total`, `stat-allocation`, `custom-portraits`,
+`pre-ending-save` on by default; `new-equipment`, `ranged-balance`, `race-traits`, `ranger-hunting`,
+`forgetfulness-potion` off), the 14 section 9 balance mods (off by default) and new features in `enemy-health`,
+`hidden-stats`, `inventory-sort`, `extra-skill-slots`, `melee-accuracy`, `feel-the-flow` and `bloodmage-cost`.
+Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
 
 ## Next, in order
 
-1. Rest of section 9 (backlog.md): ranged QoL display, `ranged-balance`, `forgetfulness-potion`, protection text,
-   `no-starting-skill`, `bone-count`. Possible follow-ups: CanCastSkill as a shared point (feel-the-flow
-   spell_cost still needs the full mana to start a cast); Bloodfall's tooltip still says 1 bone with
-   `bloodfall_bones` > 1.
-2. Section 10 players' feature requests (backlog.md section 10): scope decided per item 2026-12-11; `new-races`,
-   `new-classes` and `tavern-crow` dropped (done.md section 10). Large ones: `stat-allocation` point-buy overlay,
-   `custom-portraits` texture loading. Map editor: sister repo `jjanow/underkeep-map-editor`.
-3. Optional Proton spot checks (need a particular place in the game): `item-highlight` chests, levers, keyholes,
-   scenery and braziers; `learned-recipes` English fallback; `hidden-stats` Archmage items
-   (`grep -n '\[ \]' docs/plan/done.md docs/plan/backlog.md`).
-4. One release when all of the above is done (user decides; release notes by hand).
+1. Watch for player reports on v1.1.0 (Steam threads, GitHub issues), above all `new-equipment` saves and
+   `custom-portraits` pictures.
+2. Optional Proton spot checks (`grep -n '\[ \]' docs/plan/done.md`): `item-highlight` lever or wall button,
+   forest boulder, tree hole, village barrels, non-switchable brazier, the mid-session fallback look;
+   `learned-recipes` mark on a moving item.
+3. Possible follow-ups: `custom-portraits` picker for an existing hero in the F10 menu (code in d292b77; the menu
+   wouldn't scroll to it in tests); pad focus for `stat-allocation`'s buttons; `bloodmage-cost` `red_mask` row in
+   `hidden-stats`. The next game update: pattern triage per CONTRIBUTING.
 
 ## Parked branches
 
@@ -55,9 +50,11 @@ None.
 
 ## Last session
 
-2026-12-12 (docs only): Windows testing dropped from the plan. The user has had no Windows machine for over a
-year; Wine/Proton stands in for Windows (the user's decision). `windows-checks.md` deleted, every `[ ] Windows.`
-line removed; `melee-accuracy` formulas, `party-numbers`, `enemy-health` and `item-cooldowns` (open only for
-Windows) moved to done.md section 6. The 2026-11-14 "user's Windows tests" in done.md were false: a correction
-heads done.md section 1, and the README now says Proton-tested only.
+2026-12-12 (night run, user asleep; release approved in advance if no problems or questions): everything left done in
+seven parallel lanes sharing the game by a lock (display, ranged, combat-data, levels, creation, portraits, input),
+each built, unit-tested and seen in game under Proton, merged one by one with full checks; a docs pass folded the lane
+notes into done.md, README and CONTRIBUTING. Coordinator decisions: `pre-ending-save` also keeps a point-of-no-return
+copy ("Before the Tower"); `enemy-health` shows the ranged resistance `ranged-balance` applies; `custom-portraits`
+part (a) dropped (vanilla 1.0.7 already lets any race take any face, proven in game). Final smoke test of merged main
+passed (defaults and the combination run). v1.1.0 released.
 Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).

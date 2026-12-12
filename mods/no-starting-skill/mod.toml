@@ -1,6 +1,6 @@
 id = "no-starting-skill"
 name = "No forced starting skill"
-version = "1.0.20"
+version = "1.1.0"
 author = "underkeep-qol"
 description = "On the character creation screen, Next works on the skill step without picking a skill: the hero keeps the point and can spend it later in the skill panel."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

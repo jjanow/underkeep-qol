@@ -1,6 +1,6 @@
 id = "riposte"
 name = "Riposte"
-version = "1.0.20"
+version = "1.1.0"
 author = "underkeep-qol"
 description = "Warrior's Riposte: its counterattack gets extra hit chance per skill level, and it also strikes back when the Warrior dodges the attack, not only when it hits, so Riposte builds don't have to give up Evasion. Casting Riposte itself is unchanged (it still attacks and ignores armor). Off by default: it changes the game's balance."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

@@ -1,6 +1,6 @@
 id = "hidden-stats"
 name = "Hidden stats"
-version = "1.0.20"
+version = "1.1.0"
 author = "underkeep-qol"
 description = "Adds the stats the game keeps hidden to each hero's stats page: hit chances, flat and percent damage bonuses, armor ignored, armor against melee, ranged and animal attacks, ranged evasion and the evasion cap, void resistance, element and spell bonuses, the spell mana cost change, burn and freeze chances, healing bonuses, the experience bonus and immunities. Select a row to read what it does. Also renames the item tooltips' \"Melee protection\" and \"Ranged protection\" lines to \"Armor vs melee\" and \"Armor vs ranged\" (in every language), since that is what they are."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

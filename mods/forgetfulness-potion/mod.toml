@@ -1,6 +1,6 @@
 id = "forgetfulness-potion"
 name = "Forgetfulness potion out of the Tower"
-version = "1.0.20"
+version = "1.1.0"
 author = "underkeep-qol"
 description = "The Tower's Potion of Forgetfulness (in a chest on Tower Level 4, past the point of no return) is taken out, and a copy lies on the floor in Soulforge's Outer Halls (in the long corridor by the west stairs) and another in The Furnace, so a respec is still possible before the end. Works on existing saves: the two potions appear the next time you enter those levels, also if you have been there before, and only once. A save that already opened that Tower chest ends up with two extra potions. If a game update changes one of the three levels, the mod turns itself off (and says so) until it is updated. Off by default; takes effect the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

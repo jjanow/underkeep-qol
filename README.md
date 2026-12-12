@@ -17,22 +17,16 @@ Underkeep has no official mod support. This project adds it in a way that:
   uk-qol installed to load (read its section before uninstalling).
 
 **Status:** released. The current version is
-[1.0.20](https://github.com/jjanow/underkeep-qol/releases/latest), for the
+[1.1.0](https://github.com/jjanow/underkeep-qol/releases/latest), for the
 current game version, 1.0.7. Older game versions aren't supported: Steam
 always updates the game to the latest version. Everything is tested on Linux with
 Proton (Proton runs the game's Windows build); native Windows hasn't been tested.
-The manager keeping other launch options when it sets ours (new in 1.0.14)
-is unit-tested only. Every
-mod has been tried on game 1.0.7 with Proton. `weapon-swap` is
-retired since game 1.0.7 added weapon sets (see its section). On the main branch, not in a
-release yet, and tried with Proton on game 1.0.7: the balance mods from players' suggestions
-(`provoking-shout` to `ranger-hunting`, see their section), the new mods `bone-count`,
-`no-starting-skill`, `stat-total`, `stat-allocation`, `skill-cycle`, `new-equipment`,
-`custom-portraits`, `pre-ending-save` and `forgetfulness-potion`, and new features in `enemy-health`, `hidden-stats`, `inventory-sort`,
-`extra-skill-slots`, `melee-accuracy`, `feel-the-flow` and `bloodmage-cost`. Not tried in game yet:
-`enemy-health` showing the ranged resistance `ranged-balance` applies, its hit line following
-`melee-accuracy`'s `ranged_mirror` choice, and `stat-allocation`'s last change (no buttons on the
-class step). Steam Deck and macOS bottles are
+Every mod has been tried on game 1.0.7 with Proton; what a mod's test didn't
+cover is in its section (for example `new-equipment`'s uninstall case, the
+hostile path through `pre-ending-save`'s wizard meeting, and pad input on
+`stat-allocation`'s buttons). The manager keeping other launch options when it
+sets ours (new in 1.0.14) is unit-tested only. `weapon-swap` is
+retired since game 1.0.7 added weapon sets (see its section). Steam Deck and macOS bottles are
 expected to work but haven't been tested; reports are welcome in the
 [issues](https://github.com/jjanow/underkeep-qol/issues).
 

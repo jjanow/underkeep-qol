@@ -1,6 +1,6 @@
 id = "blood-lance"
 name = "Blood Lance"
-version = "1.0.20"
+version = "1.1.0"
 author = "underkeep-qol"
 description = "Balance options for the Blood Mage's Blood Lance, each off until you turn it on: hit every enemy on the target's tile, and pierce through to the enemies behind the target. (For Bloodfall's bone cost, see Blood Mage cost.)"
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

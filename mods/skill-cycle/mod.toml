@@ -1,6 +1,6 @@
 id = "skill-cycle"
 name = "Skill cycle"
-version = "1.0.20"
+version = "1.1.0"
 author = "underkeep-qol"
 description = "Turn the mouse wheel over a hero's skill slot to switch to their next or previous skill. Right-click still opens the game's skill list."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.

@@ -1831,7 +1831,11 @@ Section 9 items built 2026-12-12 (night run) and moved from backlog.md (game 1.0
       resistance `ranged-balance` actually applies (`ranged_balance::effective_ranged_resist(r, mr)`, `None`
       while that mod is off: the game's value), and `melee-accuracy`'s `base_hit_chance` (the hit line's melee
       base) follows the same `ranged_mirror` choice as the attack (ranged-balance's rule while it is on).
-      - [ ] In game: both merge changes (final in-game smoke test).
+      - [x] In game: both merge changes. Final smoke test of merged main (01499aa, Proton, 2026-12-12,
+        `ranged-balance` + `enemy-health` + `melee-accuracy` `ranged_mirror` on): a Burrower's bar read "Resists
+        ranged 10%" (30 minus 20; Raven's shot logged `ranged resist 30 -> 10`), 30% with `ranged-balance`
+        switched off in F10 and 10% again when on; "Flandall: 80% to hit (melee)" matching the logged
+        `ranged_mirror (ranged-balance's rule) ... -> base 95` minus evasion 15. Log clean.
       - [x] In game 1.0.7 (Proton, 2026-12-12 02:55-03:05, one launch, enemy-health and melee-accuracy on): on a
         Burrower (def: armor 2, evasion 15, ranged 30, fire/ice/lightning/blood 10, poison 30), under the bar and
         its status icon: "Armor 2  Evasion 15", "Resists ranged 30%, fire 10%, ice 10%, lightning 10%, blood
@@ -2191,9 +2195,11 @@ Section 10 items built 2026-12-12 (night run) and moved from backlog.md (game 1.
         9/2/11/3, 4/7/4/10). The game's rows show stats with race bonuses (a mutation showed DEX 1 above the
         base); the limits apply to the base stats. Not tried: non-default `total` or `<race>_limits`
         (unit-tested), the mods turned off in the overlay.
-      - [ ] In game: after that launch the panel was taken off the class step (no stat rows there) and the
+      - [x] In game: after that launch the panel was taken off the class step (no stat rows there) and the
         creator logging cut to step changes; that build was not relaunched. Check: no buttons on the class
-        step, buttons as before on the race step.
+        step, buttons as before on the race step. Final smoke test (merged main 01499aa, Proton, 2026-12-12):
+        class step shows help text and no buttons; race step - and + with "Points left" (STR 9 -> 8, "Points
+        left: 1"; DEX 6 -> 7, back to 0); the buttons also on the skill and face steps, as the code intends.
 - [x] `skill-cycle` (Aldin): right-click a hero's skill slot to cycle through their learned active skills, in
       the spirit of 1.0.7's right-click weapon swap. Check against `extra-skill-slots`, whose right-click on its
       own slots opens the skill panel: same gesture, different slot, so no clash, but the two should feel
@@ -2494,3 +2500,11 @@ Section 10 items built 2026-12-12 (night run) and moved from backlog.md (game 1.
     the quicksave the door stayed shut; with "Before the Tower" it was open and five steps south led to Underkeep
     Surroundings. Copies deleted with the game's Delete (sidecars removed too). No pattern miss, no panic. Not tried:
     the hostile and guardian-killed paths, a real ending from a full playthrough.
+
+Final smoke test before v1.1.0 (2026-12-12, merged main 01499aa, game 1.0.7, Proton, two launches): at defaults the
+19 on-by-default mods loaded and active, the other 22 off, no pattern miss, panic or failed mod, all data patches
+applied, clean exit. Seen working: `inventory-sort` pins (bones and Mortar on top; Z and the Sort button),
+`skill-cycle` (wheel; right-click still opens the picker), `hidden-stats` ranged and armor texts and
+`armor_tooltips`, `bone-count` with `bloodmage-cost` after the merge (122 -> 121 bones on a Blood Lance cast, logged
+and on the HUD; Bloodfall's cost 1 bone), `stat-allocation`, `no-starting-skill`; `pre-ending-save` and
+`custom-portraits` loaded clean. Not tried: `bone-count` red at 0 bones, `with_mana`, pad input on the stat buttons.
