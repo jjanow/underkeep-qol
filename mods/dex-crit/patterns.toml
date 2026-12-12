@@ -1,1 +1,19 @@
 # Patterns for dex-crit. Format: CONTRIBUTING.md, "Adding a mod".
+# Addresses in comments are 1.0.7 (Steam) VAs.
+
+# Hero::RecalcStats (0x14017bf20) is the runtime's shared point
+# RecalcStats (crates/runtime/patterns/core.toml, hero_recalc_stats).
+
+# The crit part of its DEX block, 0x14017c5b3 (= hero_recalc_stats +
+# 0x693), right after the equipment loop: `mov ecx, [rbx+0x110]` (the
+# hero's effective Dexterity); `DEX / 10` (signed, toward zero: magic
+# 0x66666667, sar 2) added to `[rbx+0x180]` (melee crit chance); `DEX / 7`
+# (magic 0x92492493) to `[rbx+0x184]` (ranged crit chance). The block goes
+# on with `DEX * 9` to +0x168 (ranged hit) and `DEX * 2` to +0x128. Both crit
+# fields are later clamped to 0..100 (0x1400d10b0, called with Hero+0x10c;
+# +0x74 and +0x78 there), then a status (type 0x6d) adds 4 to the melee one
+# when the hero's health is low. Not hooked: the mod checks that it sits at
+# the expected place, so a game patch that changes the formula turns the mod
+# off instead of stacking on a different rule.
+[dex_crit_block]
+pattern = "8B 8B 10 01 00 00 B8 67 66 66 66 F7 E9 C1 FA 02 8B C2 C1 E8 1F 03 D0 B8 93 24 49 92 01 93 80 01 00 00 F7 E9 03 D1 C1 FA 02 8B C2 C1 E8 1F 03 D0 8D 04 C9 01 83 68 01 00 00 8D 04 09 01 83 28 01 00 00 01 93 84 01 00 00"
