@@ -3562,6 +3562,7 @@ name = "uk-qol-mod-melee-accuracy"
 version = "1.0.20"
 dependencies = [
  "toml",
+ "uk-qol-mod-ranged-balance",
  "uk-qol-runtime",
 ]
 

@@ -18,10 +18,14 @@
 //!   the game's chance. WSTAT is the stat the game scales the attack's
 //!   damage on: effective Dexterity if the attacking item has
 //!   `uses_dexterity`, else effective Strength (also when unarmed).
-//! - `ranged_mirror`: `(STR + DEX + 5) / 2 x 9`, the ranged rule's
-//!   `DEX x 9` (game 1.0.6 and 1.0.7; `x 10` before) with the average of the two
-//!   stats; 15 points give 90, as 10 DEX does at range. Plus a flat bonus while Righteous
-//!   Strike is on, so Paladins don't need all four stats.
+//! - `ranged_mirror`: the ranged rule with the average of STR and DEX,
+//!   `S = (STR + DEX + 5) / 2`, in place of DEX: the game's `DEX x 9` (1.0.6
+//!   and 1.0.7; `x 10` before) gives `S x 9`, so 15 points give 90, as 10
+//!   DEX does at range. While `ranged-balance` is on, the mirror follows its
+//!   hit rule instead (`x 10`, or its custom formula with DEX = S and the
+//!   other stats the hero's own), so melee keeps mirroring ranged
+//!   (decided 2026-12-12). Plus a flat bonus while Righteous Strike is on,
+//!   so Paladins don't need all four stats.
 //! - `custom`: a formula the player types in.
 //!
 //! The adjustment is put back when the function returns, unless the
@@ -34,7 +38,7 @@
 mod formula;
 
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
 use formula::{Formula, Vars};
 
@@ -57,6 +61,7 @@ const HERO_STR: usize = 0x10c; // i32, effective (gear and mutations in)
 const HERO_DEX: usize = 0x110; // i32, effective
 const HERO_END: usize = 0x114; // i32, effective
 const HERO_WIS: usize = 0x118; // i32, effective
+const HERO_LEVEL: usize = 0x98; // i32
 const HERO_MELEE_HIT: usize = 0x164; // i32, melee hit bonus (0x160 before 1.0.7)
 /// Set by casting Righteous Strike (Paladin), cleared by the hero attack
 /// routine after the attack; the melee attack applies it to plain attacks
@@ -74,6 +79,8 @@ static RULES: Mutex<Option<(String, Formula)>> = Mutex::new(None);
 /// Set while a call is adjusting a hero's bonus, so a nested call doesn't
 /// add a second one.
 static BUSY: AtomicBool = AtomicBool::new(false);
+/// The `ranged_mirror` Righteous Strike bonus, for [`mirror_base`].
+static RS_BONUS: AtomicI32 = AtomicI32::new(DEFAULT_RIGHTEOUS as i32);
 
 fn int(settings: &toml::Table, key: &str, default: i64) -> i64 {
     settings
@@ -118,6 +125,10 @@ fn formula_text(settings: &toml::Table) -> (String, String) {
 /// doesn't parse turns the mod's effect off until it is fixed, with a log
 /// line and a toast saying why.
 fn set_rules(settings: &toml::Table) {
+    RS_BONUS.store(
+        int(settings, RIGHTEOUS, DEFAULT_RIGHTEOUS) as i32,
+        Ordering::Relaxed,
+    );
     let (mode, text) = formula_text(settings);
     let rules = match Formula::parse(&text) {
         Ok(f) => {
@@ -192,6 +203,21 @@ unsafe fn vars(hero: usize, weapon: usize, skill: usize) -> Vars {
     }
 }
 
+/// `ranged_mirror` while `ranged-balance` is on: its ranged hit rule with
+/// DEX = (STR + DEX + 5) / 2, plus the Righteous Strike bonus. `None` when
+/// `ranged-balance` is off (the mode's own formula, the game's `x 9`, then
+/// holds).
+fn mirror_base(v: &Vars, level: f64) -> Option<i32> {
+    let s = (v.str_ + v.dex + 5.0) / 2.0;
+    let part = uk_qol_mod_ranged_balance::ranged_hit_part(s, [v.str_, v.end, v.wis, level])?;
+    let rs = if v.rs != 0.0 {
+        RS_BONUS.load(Ordering::Relaxed)
+    } else {
+        0
+    };
+    Some(part.saturating_add(rs))
+}
+
 /// Adds `add` to `hero`'s melee hit field. Returns (saved, written) for
 /// [`restore`], or `None` when there's nothing to add.
 ///
@@ -246,7 +272,12 @@ fn melee_attack(args: Args, next: Next) -> u64 {
         let (mode, base) = {
             let rules = RULES.lock().unwrap_or_else(|p| p.into_inner());
             let (mode, f) = rules.as_ref()?;
-            (mode.clone(), f.eval(&v))
+            // SAFETY: as above.
+            let level = f64::from(unsafe { rd::<i32>(hero, HERO_LEVEL) });
+            match (mode.as_str(), mirror_base(&v, level)) {
+                ("ranged_mirror", Some(b)) => ("ranged_mirror (ranged-balance's rule)".to_owned(), Some(b)),
+                _ => (mode.clone(), f.eval(&v)),
+            }
         };
         let Some(base) = base else {
             uk_qol_runtime::log(&format!(
@@ -383,6 +414,8 @@ mod tests {
         );
         // Unknown mode: the default.
         assert_eq!(formula_text(&with(&d, FORMULA, "nope")).0, "stat_bonus");
+        // ranged-balance not loaded: the mirror is the formula above.
+        assert_eq!(mirror_base(&v(8.0, 7.0, 8.0, 0.0), 3.0), None);
         // custom
         let c = with(&with(&d, FORMULA, "custom"), CUSTOM, "STR * 10 + 20");
         assert_eq!(base(&c, &v(7.0, 0.0, 7.0, 0.0)), Some(90));

@@ -11,4 +11,5 @@ name = "uk_qol_mod_melee_accuracy"
 
 [dependencies]
 uk-qol-runtime.workspace = true
+uk-qol-mod-ranged-balance.workspace = true
 toml = "1.2.1"
