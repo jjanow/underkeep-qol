@@ -2,7 +2,7 @@ id = "inventory-sort"
 name = "Inventory sort"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "Sorts the party inventory with one key press or the Sort button on the inventory panel."
+description = "Sorts the party inventory with one key press or the Sort button on the inventory panel, with pinned items (bones, the Mortar and Pestle) first."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = true
@@ -34,6 +34,21 @@ type = "bool"
 default = true
 label = "Sort button on the inventory"
 description = "Shows a Sort button in the inventory panel's top-right corner while sorting is possible."
+
+[[settings]]
+key = "pinned"
+type = "string"
+default = "bone, mortar"
+label = "Pinned items"
+description = "Items that go first, in this order, separated by commas: an item type (weapon, shield, ring, amulet, armor, belt, helmet, gloves, boots, cloak, potion, food, book, mortar, bone, consumable, key, recipe) or the start of an item's internal name (item_bones). Empty: no pins, the game's order."
+
+[[settings]]
+key = "pin_place"
+type = "enum"
+choices = ["top", "section"]
+default = "top"
+label = "Where pinned items go"
+description = "top: ahead of every section of the inventory, always (the game keeps them there between sorts; their section's header shows again above them). section: first inside their own section, when you sort."
 
 [[settings]]
 key = "debug"

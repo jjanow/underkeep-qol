@@ -20,8 +20,14 @@
 //! The same sort runs from a small "Sort" button the mod draws on the
 //! inventory panel's top-right corner (the HUD layout's `inventory_rect`),
 //! shown only while a sort is allowed.
+//!
+//! Pinned items (`pinned`, default bones and the Mortar and Pestle) go
+//! first: inside their section when sorting (`pin_place = "section"`), or
+//! on top of the whole inventory (`"top"`) through a detour of the game's
+//! grid sort comparator (see `pin`), which keeps them there between sorts.
 
 mod game;
+mod pin;
 mod sort;
 
 use std::time::{Duration, Instant};
@@ -33,7 +39,9 @@ use uk_qol_runtime::input::InputEvent;
 
 use game::{Game, Sorted};
 
-const ID: &str = "inventory-sort";
+pub(crate) const ID: &str = "inventory-sort";
+/// The `pinned` setting's default.
+const DEFAULT_PINS: &str = "bone, mortar";
 /// Hotkey settings (both bound to the same action).
 const KEYS: [&str; 2] = ["sort_key", "sort_pad"];
 /// Don't log "can't sort" more often than this.
@@ -49,6 +57,9 @@ pub struct InventorySort {
     merge: bool,
     debug: bool,
     button: bool,
+    pins: sort::Pins,
+    /// The pins changed: let the panels sort again (next frame).
+    repin: bool,
     last_refusal: Option<Instant>,
 }
 
@@ -72,8 +83,9 @@ fn say(msg: &str, shown: &str) {
 }
 
 /// The Sort button's tooltip: what the sort does.
-const BUTTON_TIP: &str = "Sort the inventory: inside each of the game's sections, by item \
-                          type, then value (highest first), then name. Merges split stacks.";
+const BUTTON_TIP: &str = "Sort the inventory: pinned items first, then inside each of the game's \
+                          sections by item type, then value (highest first), then name. Merges \
+                          split stacks.";
 
 impl InventorySort {
     fn apply(&mut self, settings: &toml::Table) {
@@ -89,6 +101,23 @@ impl InventorySort {
             .get("hud_button")
             .and_then(|v| v.as_bool())
             .unwrap_or(true);
+        let pins = sort::Pins::parse(
+            settings
+                .get("pinned")
+                .and_then(|v| v.as_str())
+                .unwrap_or(DEFAULT_PINS),
+            sort::Place::parse(
+                settings
+                    .get("pin_place")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("top"),
+            ),
+        );
+        if pins != self.pins {
+            self.pins = pins.clone();
+            pin::set_pins(pins);
+            self.repin = true;
+        }
     }
 
     fn run(&mut self, g: Game) {
@@ -106,7 +135,7 @@ impl InventorySort {
             }
         }
         // SAFETY: as above; `can_sort` just passed.
-        match unsafe { g.sort(self.merge) } {
+        match unsafe { g.sort(self.merge, &self.pins) } {
             Ok(Sorted::AlreadySorted { entries }) => say(
                 &format!("already sorted ({entries} entries)"),
                 "Inventory already sorted",
@@ -154,6 +183,19 @@ impl Mod for InventorySort {
         };
         let inventory = uk_qol_runtime::savehook::party_inventory()
             .ok_or("the party inventory was not found (core pattern g_party_inventory)")?;
+        let compare = p("grid_compare")?;
+        pin::PARTY_INVENTORY.store(inventory, std::sync::atomic::Ordering::Relaxed);
+        // SAFETY: the target is the comparator's start (verified pattern);
+        // the detour has its signature and ABI. The trampoline is stored
+        // before the host enables the hook.
+        unsafe {
+            pin::ORIG_COMPARE.store(
+                cx.hooks
+                    .detour(compare, pin::compare_entries as pin::CompareFn as usize)
+                    .map_err(|e| e.to_string())?,
+                std::sync::atomic::Ordering::Relaxed,
+            );
+        }
         self.game = Some(Game {
             inventory,
             hud_mode: p("hud_mode")?,
@@ -166,13 +208,23 @@ impl Mod for InventorySort {
             inventory_remove: p("inventory_remove")?,
         });
         self.pending = false;
+        self.pins = sort::Pins::default();
+        pin::set_pins(sort::Pins::default());
         self.apply(cx.settings);
+        // Sort the panels once with the pins (or without, see on_unload).
+        self.repin = true;
         Ok(())
     }
 
     fn on_unload(&mut self) {
-        self.game = None;
+        // The hook is gone: let the panels sort the game's way again.
+        if let Some(g) = self.game.take() {
+            // SAFETY: resolved addresses of this build; the host unloads on
+            // the game thread.
+            unsafe { g.mark_changed() };
+        }
         self.pending = false;
+        self.repin = false;
     }
 
     fn on_settings(&mut self, settings: &toml::Table) {
@@ -181,6 +233,10 @@ impl Mod for InventorySort {
 
     fn on_frame(&mut self, _cx: &mut FrameCtx) {
         let Some(g) = self.game else { return };
+        if std::mem::take(&mut self.repin) {
+            // SAFETY: resolved addresses of this build, on the game thread.
+            unsafe { g.mark_changed() };
+        }
         if std::mem::take(&mut self.pending) {
             self.run(g);
         }
@@ -265,7 +321,9 @@ mod tests {
         assert_eq!(d["sort_pad"].as_str(), Some(""));
         assert_eq!(d["hud_button"].as_bool(), Some(true));
         let pats = PatternFile::parse(m.patterns()).unwrap();
-        assert_eq!(pats.patterns.len(), 9);
+        assert_eq!(pats.patterns.len(), 10);
+        assert_eq!(d["pinned"].as_str(), Some(DEFAULT_PINS));
+        assert_eq!(d["pin_place"].as_str(), Some("top"));
     }
 
     /// Every character sheet tab (6 Equip, 7 Char, 8 Skills, 9 Quests in
@@ -313,6 +371,7 @@ mod tests {
             ("inventory_add", 0x199d80),
             ("inventory_remove", 0x19a170),
             ("inventory_view", 0x442478),
+            ("grid_compare", 0x19a230),
         ];
         let pats = PatternFile::parse(new().patterns()).unwrap();
         for def in &pats.patterns {
