@@ -60,7 +60,8 @@ README paragraph:
 ```
 **Forgetfulness potion out of the Tower** (`forgetfulness-potion`, off by default). The last Potion of
 Forgetfulness sits in a chest on Tower Level 4, past the point of no return. With this mod that chest no longer holds
-it, and a copy lies on the floor in Soulforge's Outer Halls (near the entrance) and another in The Furnace, so a
+it, and a copy lies on the floor in Soulforge's Outer Halls (in the long corridor by the west stairs) and another in
+The Furnace, so a
 respec is still possible before the end. It works on existing saves: the potions appear the next time you enter
 those levels, also if you have been there before, and only once. A save that already opened that Tower chest ends up
 with two extra potions. If a game update changes one of the three levels, the mod turns itself off and says why.
@@ -104,19 +105,28 @@ the party's portraits). Loading it: "load hook: save_before_ending loaded", the 
 and back on, and the ending did not fire again (the plate's trigger state was saved). The save was deleted again
 through the game's own Delete (the runtime removed the sidecar). No pattern miss, no panic.
 
-Not tried: a real ending (the Tower fights, Torren, the frog king), so whether the party can walk out of the final
-area after loading, and how each ending's trigger behaves on reload, are not checked; the save is taken inside the
-encounter script, which no vanilla save path does (vanilla never saves mid-script), but loading it showed no stuck
-dialog in the test.
+Can the party leave after loading? Read in the level data, not tried: every Tower ending comes after the wizard
+meeting, whose encounter states set the global `open_underkeep_main_door`. Tower Level 1's stone door 236 at (3, -2)
+(between the stairs down to Underkeep Surroundings and the rest of the Tower) has `on_spawn: [is_global_true
+open_underkeep_main_door] close`, and door 84 at (8, -3) opens instead, to the stairs down to the Undertower, whose
+only exits are the demon portal and Torren's portal encounter. So a pre-ending save from a Tower ending can explore
+the Tower and the Undertower but (unless the map's fast travel works from there, not checked) not walk back out:
+the game's own point of no return. The frog king's bad ending is in the swamp, with the world open. The mod
+description says so. **Question for the user:** for the "hunt missed enemies" use, a second copy taken at the
+point of no return (when `open_underkeep_main_door` is set) would keep the whole world open; not built.
+
+Not tried: a real ending (the Tower fights, Torren, the frog king).
 
 README paragraph:
 
 ```
 **Save before the ending** (`pre-ending-save`, on by default). When an ending starts, the game first writes one
-extra save, "Before the ending" in the Load Game list, so you can load it after the credits and keep exploring (for
-example to hunt the enemies you missed for the level-15 achievement). It holds the moment the ending began. Your own
-saves, the quick save and the autosave are never touched; the next ending you reach replaces this one save, and you
-can delete it in the save menu like any other. Setting: the name it shows in the list.
+extra save, "Before the ending" in the Load Game list, so you can load it after the credits and keep playing from
+that moment (after the last fight or choice). For the endings in the Tower, the Tower's door to the outside has been
+shut since the meeting with the wizard (the game's point of no return), so from there you can explore the Tower and
+the Undertower but probably not walk back out. Your own saves, the quick save and the autosave are never touched;
+the next ending you reach replaces this one save, and you can delete it in the save menu like any other. Setting:
+the name it shows in the list.
 ```
 
 ## item-highlight spot checks (partly done)
