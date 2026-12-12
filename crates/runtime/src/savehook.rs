@@ -135,13 +135,52 @@ pub struct PartyHero {
 /// pattern missed.
 static G_PARTY: AtomicUsize = AtomicUsize::new(0);
 
-/// Address of the game's party struct (`g_party`), or `None` before the save
-/// hooks are installed or when the pattern missed. Read its fields from the
+/// Address of the game's party struct (`g_party`), or `None` before the core
+/// patterns are published (mods may call it from `on_load`) or when the
+/// pattern missed. Read its fields from the
 /// game's thread.
 pub fn party() -> Option<usize> {
     match G_PARTY.load(Ordering::Acquire) {
-        0 => None,
+        0 => crate::corehooks::address("g_party"),
         p => Some(p),
+    }
+}
+
+/// Offset of the item count (`i32`) in the game's `Inventory`.
+pub const INVENTORY_COUNT: usize = 0x08;
+/// Offset of the entry array pointer in the game's `Inventory`.
+pub const INVENTORY_ENTRIES: usize = 0x10;
+/// Size of one inventory entry; the `Item*` is at +0.
+pub const INVENTORY_ENTRY_SIZE: usize = 0x18;
+
+/// Address of the party inventory (core pattern `g_party_inventory`): one
+/// for the whole party, heroes only have their equipment. Layout:
+/// [`INVENTORY_COUNT`], [`INVENTORY_ENTRIES`], [`INVENTORY_ENTRY_SIZE`].
+/// Available from mod load on (`None` in safe mode or if the pattern
+/// missed). Read it from the game's thread.
+pub fn party_inventory() -> Option<usize> {
+    crate::corehooks::address("g_party_inventory")
+}
+
+/// The `Item*`s of the inventory at `inventory`, in order (empty slots
+/// skipped). Empty if the inventory can't be read.
+///
+/// # Safety
+/// `inventory` must be the game's `Inventory` (reads are checked, but
+/// another thread may change it meanwhile).
+pub unsafe fn inventory_items(inventory: usize) -> Vec<usize> {
+    // SAFETY: forwarded; every read is checked.
+    unsafe {
+        let Some(n) = game::read::<i32>(inventory + INVENTORY_COUNT) else {
+            return Vec::new();
+        };
+        let Some(entries) = game::read::<usize>(inventory + INVENTORY_ENTRIES) else {
+            return Vec::new();
+        };
+        (0..n.clamp(0, 10_000) as usize)
+            .filter_map(|i| game::read::<usize>(entries + i * INVENTORY_ENTRY_SIZE))
+            .filter(|&item| item != 0)
+            .collect()
     }
 }
 
@@ -150,10 +189,9 @@ pub fn party() -> Option<usize> {
 /// started or loaded. Call from the game's thread (`on_save`,
 /// `on_load_save`, a detour).
 pub fn party_heroes() -> Vec<PartyHero> {
-    let party = G_PARTY.load(Ordering::Acquire);
-    if party == 0 {
+    let Some(party) = party() else {
         return Vec::new();
-    }
+    };
     // SAFETY: the resolved g_party global; reads are checked.
     unsafe { party_heroes_at(party) }
 }

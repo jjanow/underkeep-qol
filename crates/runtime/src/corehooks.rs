@@ -8,7 +8,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 use crate::hook::HookSet;
 use crate::host::{self, PatternFile, RESERVED_ID};
@@ -69,6 +69,29 @@ pub fn resolve(
     out
 }
 
+/// The resolved core patterns and the exe's base, published at startup.
+static CORE: OnceLock<(BTreeMap<String, u32>, usize)> = OnceLock::new();
+
+/// Publishes the resolved core patterns before the mods load, so mods can
+/// use the runtime's addresses ([`address`], [`crate::savehook::party`],
+/// [`crate::savehook::party_inventory`]) in `on_load`. Only the first call
+/// counts.
+pub fn publish(patterns: &BTreeMap<String, u32>, base: usize) {
+    let _ = CORE.set((patterns.clone(), base));
+}
+
+/// Address of the core pattern `name`; `None` before [`publish`], in safe
+/// mode, or when the pattern missed.
+pub fn address(name: &str) -> Option<usize> {
+    let (patterns, base) = CORE.get()?;
+    patterns.get(name).map(|&rva| base + rva as usize)
+}
+
+/// The core patterns as resolved at startup (empty before [`publish`]).
+pub fn patterns() -> Option<&'static (BTreeMap<String, u32>, usize)> {
+    CORE.get()
+}
+
 /// The core hook set; never dropped (dropping would take the hooks out).
 static HOOKS: Mutex<Option<HookSet>> = Mutex::new(None);
 
@@ -107,6 +130,7 @@ mod tests {
             "save_delete_file",
             "party_init_from_setup",
             "g_party",
+            "g_party_inventory",
             "deftable_parse",
             "g_gui_layout",
             "g_game_state",
@@ -133,9 +157,21 @@ mod tests {
         let mapped = crate::pe::map_file(&bytes).unwrap();
         let image = Image::new(&mapped).unwrap();
         let f = PatternFile::parse(PATTERNS).unwrap();
+        let is_107 = crate::build::detect_from_file(&Path::new(&dir).join("underkeep.exe"))
+            .is_ok_and(|b| {
+                b.sha256_hex() == "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"
+            });
         for def in &f.patterns {
-            host::resolve_pattern(&image, def, None)
+            let r = host::resolve_pattern(&image, def, None)
                 .unwrap_or_else(|e| panic!("{}: {e}", def.name));
+            // Addresses checked in Ghidra on 1.0.7.
+            let want = match def.name.as_str() {
+                "g_party_inventory" => Some(0x442450),
+                _ => None,
+            };
+            if let (true, Some(w)) = (is_107, want) {
+                assert_eq!(r.rva, w, "{}", def.name);
+            }
         }
     }
 }

@@ -27,15 +27,6 @@ pattern = "48 8B 15 ?? ?? ?? ?? 85 D2 7E ?? 48 8B 0D ?? ?? ?? ?? 48 8B C3 66 90 
 offset = 76
 call = true
 
-# The party inventory's item count (dword), 0x140442458 (= Inventory+8 of
-# the party inventory at 0x140442450; entries pointer at +0x10). Taken from
-# CanCastSkill's Blood Mage branch: `mov eax, [rsi+0x94]; cmp eax, 6; jne;
-# mov r8, [count]`.
-[party_inventory_count]
-pattern = "8B 86 94 00 00 00 83 F8 06 75 ?? 4C 8B 05 ?? ?? ?? ?? 45 85 C0 7E ?? 48 8B 15"
-offset = 11
-rip = { disp = 3, len = 7 }
-
 # The selected hero (dword index into the party's 4 heroes, may be < 0 for
 # none), 0x140442284, saved as the party's "selected_hero". Taken from the
 # round-action code that picks the acting hero: `mov edx, [selected_hero];

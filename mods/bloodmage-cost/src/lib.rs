@@ -419,7 +419,12 @@ impl Mod for BloodmageCost {
                 .ok_or_else(|| format!("pattern {name} not resolved"))
         };
         let (pay, can, lose) = (at("pay_skill_cost")?, at("can_cast_skill")?, at("lose_hp")?);
-        INV_COUNT.store(at("party_inventory_count")?, Ordering::Relaxed);
+        let inventory = uk_qol_runtime::savehook::party_inventory()
+            .ok_or("the party inventory was not found (core pattern g_party_inventory)")?;
+        INV_COUNT.store(
+            inventory + uk_qol_runtime::savehook::INVENTORY_COUNT,
+            Ordering::Relaxed,
+        );
         SELECTED.store(at("selected_hero")?, Ordering::Relaxed);
         modes().default = Some(default_mode(cx.settings));
         self.badge = hud_badge(cx.settings);
@@ -522,7 +527,7 @@ mod tests {
         assert_eq!(default_mode(&manifest.defaults()), PayMode::Bones);
         assert!(hud_badge(&manifest.defaults()));
         let pats = PatternFile::parse(m.patterns()).unwrap();
-        assert_eq!(pats.patterns.len(), 5);
+        assert_eq!(pats.patterns.len(), 4);
     }
 
     #[test]

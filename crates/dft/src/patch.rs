@@ -241,13 +241,18 @@ fn parse_bracket(c: &[char], i: usize) -> Result<(Seg, usize), String> {
             } else if key.bytes().all(|b| b.is_ascii_digit()) {
                 Seg::Index(key.parse().map_err(|_| format!("index {key} too large"))?)
             } else {
-                return Err(format!("bad list index `[{key}]`; a selector is `[{key}=value]`"));
+                return Err(format!(
+                    "bad list index `[{key}]`; a selector is `[{key}=value]`"
+                ));
             };
             return Ok((seg, j + 1));
         }
         Some('=') if !key.is_empty() && !key.bytes().all(|b| b.is_ascii_digit()) => {}
         Some(_) => {
-            let end = c[i..].iter().position(|&x| x == ']').map_or(c.len(), |p| p + i);
+            let end = c[i..]
+                .iter()
+                .position(|&x| x == ']')
+                .map_or(c.len(), |p| p + i);
             let inner: String = c[i + 1..end].iter().collect();
             return Err(format!("bad list step `[{inner}]`"));
         }
@@ -292,9 +297,17 @@ fn parse_bracket(c: &[char], i: usize) -> Result<(Seg, usize), String> {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Op {
-    Set { path: Path, value: toml::Value },
-    Add { path: Path, value: toml::Value },
-    Remove { path: Path },
+    Set {
+        path: Path,
+        value: toml::Value,
+    },
+    Add {
+        path: Path,
+        value: toml::Value,
+    },
+    Remove {
+        path: Path,
+    },
     /// Changes nothing; fails unless `path` exists (and equals `value`).
     Expect {
         path: Path,
@@ -844,7 +857,18 @@ mod tests {
             }
         );
         for bad in [
-            "", "a..b", "a.", ".a", "a[", "a[x]", "a]", "a[]b", "a[].b", "a b", "\"a", "a\"b\"",
+            "",
+            "a..b",
+            "a.",
+            ".a",
+            "a[",
+            "a[x]",
+            "a]",
+            "a[]b",
+            "a[].b",
+            "a b",
+            "\"a",
+            "a\"b\"",
             "a.[0]",
             "a[=x]",
             "a[k=]",
@@ -1138,14 +1162,18 @@ mod tests {
     #[test]
     fn select_errors_and_remove() {
         assert_eq!(
-            kind(&format!("{SKILLS}[[op]]\nset = \"skills[name=b].n\"\nvalue = 0")),
+            kind(&format!(
+                "{SKILLS}[[op]]\nset = \"skills[name=b].n\"\nvalue = 0"
+            )),
             ErrorKind::Ambiguous {
                 at: "skills[name=b]".into(),
                 count: 2
             }
         );
         assert_eq!(
-            kind(&format!("{SKILLS}[[op]]\nset = \"skills[name=zz].n\"\nvalue = 0")),
+            kind(&format!(
+                "{SKILLS}[[op]]\nset = \"skills[name=zz].n\"\nvalue = 0"
+            )),
             ErrorKind::NotFound {
                 at: "skills[name=zz]".into()
             }

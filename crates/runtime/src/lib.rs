@@ -129,6 +129,9 @@ fn run(builtin: &'static [host::ModCtor]) {
         log,
         note_active: log_active_mods,
     };
+    if let Some(core) = &core {
+        corehooks::publish(core, base);
+    }
     let h = host::Host::start(builtin, env, &config, safe);
     for line in h.summary() {
         log(&line);

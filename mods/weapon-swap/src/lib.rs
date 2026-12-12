@@ -229,7 +229,7 @@ mod tests {
         assert_eq!(manifest.id, m.id());
         assert!(manifest.settings.is_empty());
         let pats = PatternFile::parse(m.patterns()).unwrap();
-        assert_eq!(pats.patterns.len(), 4);
+        assert_eq!(pats.patterns.len(), 3);
     }
 
     /// Resolves every pattern against the game's exe when it's installed
@@ -258,7 +258,6 @@ mod tests {
             ("item_create", 0x142450),
             ("item_take", 0x143420),
             ("inventory_add", 0x199d80),
-            ("party_inventory", 0x442450),
         ]
         .into_iter()
         .collect();

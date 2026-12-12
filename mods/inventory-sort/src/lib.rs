@@ -152,7 +152,8 @@ impl Mod for InventorySort {
                 .map(|r| cx.base + *r as usize)
                 .ok_or(format!("pattern {n} not resolved"))
         };
-        let inventory = p("party_inventory")?;
+        let inventory = uk_qol_runtime::savehook::party_inventory()
+            .ok_or("the party inventory was not found (core pattern g_party_inventory)")?;
         self.game = Some(Game {
             inventory,
             hud_mode: p("hud_mode")?,
@@ -264,7 +265,7 @@ mod tests {
         assert_eq!(d["sort_pad"].as_str(), Some(""));
         assert_eq!(d["hud_button"].as_bool(), Some(true));
         let pats = PatternFile::parse(m.patterns()).unwrap();
-        assert_eq!(pats.patterns.len(), 10);
+        assert_eq!(pats.patterns.len(), 9);
     }
 
     #[test]
@@ -290,7 +291,6 @@ mod tests {
         let bytes = uk_qol_runtime::pe::map_file(&file).unwrap();
         let img = Image::new(&bytes).unwrap();
         let expected = [
-            ("party_inventory", 0x442450),
             ("hud_mode", 0x442598),
             ("gui_ctx", 0x43eb68),
             ("game_state", 0x43eb50),

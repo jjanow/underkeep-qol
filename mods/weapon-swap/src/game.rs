@@ -82,7 +82,8 @@ impl Game {
                 item_create: std::mem::transmute::<usize, CreateFn>(addr("item_create")?),
                 item_take: std::mem::transmute::<usize, TakeFn>(addr("item_take")?),
                 inventory_add: std::mem::transmute::<usize, AddFn>(addr("inventory_add")?),
-                inventory: addr("party_inventory")?,
+                inventory: uk_qol_runtime::savehook::party_inventory()
+                    .ok_or("the party inventory was not found (core pattern g_party_inventory)")?,
             })
         }
     }

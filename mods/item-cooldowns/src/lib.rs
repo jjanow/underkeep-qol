@@ -374,8 +374,10 @@ impl Mod for ItemCooldowns {
                 .ok_or_else(|| format!("pattern {name} not resolved"))
         };
         let builder = at("item_tooltip_builder")?;
+        let inventory = uk_qol_runtime::savehook::party_inventory()
+            .ok_or("the party inventory was not found (core pattern g_party_inventory)")?;
+        INVENTORY.store(inventory, Ordering::Relaxed);
         for (slot, name) in [
-            (&INVENTORY, "party_inventory"),
             (&TEXT_GET, "text_get"),
             (&CONCAT, "string_concat"),
             (&ASSIGN, "string_assign"),
@@ -452,7 +454,7 @@ mod tests {
         assert!(manifest.enabled, "display only: on by default");
         assert!(bool_setting(&manifest.defaults(), SHOW_READY_KEY));
         let pats = PatternFile::parse(m.patterns()).unwrap();
-        assert_eq!(pats.patterns.len(), 6);
+        assert_eq!(pats.patterns.len(), 5);
         assert_eq!(m.patches().len(), 7);
         for (name, text) in m.patches() {
             let p = dft::patch::Patch::parse(text).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -493,7 +495,6 @@ mod tests {
         let img = Image::new(&mapped).unwrap();
         let expected: BTreeMap<&str, u32> = [
             ("item_tooltip_builder", 0x24a280),
-            ("party_inventory", 0x442450),
             ("text_get", 0xedcb0),
             ("string_concat", 0x28770),
             ("string_assign", 0x28390),

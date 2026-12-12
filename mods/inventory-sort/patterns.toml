@@ -1,14 +1,5 @@
 # Patterns for inventory-sort. Format: CONTRIBUTING.md, "Adding a mod".
 
-# The party inventory (one for the whole party; heroes only have equipment):
-# { int next_seq; int count; int capacity; Entry* entries; int listener_count;
-#   Listener** listeners }, Entry = 0x18 bytes { Item*; int; int seq; byte new }.
-# Site: `lea rcx, [inventory]; call Inventory::GetAt; mov rdi, rax; test rax, rax; je`.
-# Found from the save code that writes the "inventory" list (Party::SaveState).
-[party_inventory]
-pattern = "48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B F8 48 85 C0 74"
-rip = { disp = 3, len = 7 }
-
 # The HUD's party inventory panel (an InventoryView, RTTI name in the exe):
 # +0 Inventory*, +0x80 the panel's screen rect (x, y, w, h), +0x100 the
 # "rebuild layout" flag that inventory changes set. Site: `lea rcx, [view];

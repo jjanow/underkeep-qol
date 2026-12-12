@@ -35,6 +35,17 @@ pattern = "48 8D 55 70 48 8B CF E8 ?? ?? ?? ?? 48 8B D0 48 8D 0D ?? ?? ?? ?? E8"
 offset = 15
 rip = { disp = 3, len = 7 }
 
+# The party inventory (one for the whole party; heroes only have equipment):
+# { int next_seq; int count; int capacity; Entry* entries; ... }, Entry =
+# 0x18 bytes { Item*; int; int seq; byte new } (0x140442450 in 1.0.7).
+# Hero::Unequip after clearing the slot: `xor r8d, r8d; lea rcx,
+# [inventory]; call Inventory::Add`. Read by mods through
+# `savehook::party_inventory`.
+[g_party_inventory]
+pattern = "45 33 C0 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B D8 45 84 FF 74"
+offset = 3
+rip = { disp = 3, len = 7 }
+
 # DefTable_Parse(const char* data, int size, const String* name) -> DefTable*.
 # Every DfT document the game reads goes through it (defs, text, levels,
 # saves, the player profile); data starting with FF "DfT" is the binary form.
