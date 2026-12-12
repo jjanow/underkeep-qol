@@ -280,3 +280,66 @@ fn refuses_too_short_function() {
     let r = unsafe { set.detour_with(f, addr(rip_detour), true) };
     assert!(matches!(r, Err(HookError::Relocate(_))), "{r:?}");
 }
+
+/// `mov rax, rcx; add rax, 0x11111; add rax, 0x22222; ret`, for the shared
+/// hook test (the original returns x + 0x33333).
+#[unsafe(naked)]
+extern "C" fn shared_fn(_x: u64) -> u64 {
+    naked_asm!(
+        "mov rax, rcx",
+        "add rax, 0x11111",
+        "add rax, 0x22222",
+        "ret",
+    )
+}
+
+fn shared_outer(a: crate::shared::Args, next: crate::shared::Next) -> u64 {
+    next([a[0] * 2, a[1], a[2], a[3]]) + 1
+}
+
+fn shared_inner(a: crate::shared::Args, next: crate::shared::Next) -> u64 {
+    next(a) + 100
+}
+
+#[test]
+fn shared_point_chains_two_sets() {
+    use crate::shared::{Point, TEST_ADDRESS, subscribers};
+    let target = addr(shared_fn);
+    let before = sys::read(target, 16).unwrap();
+    TEST_ADDRESS[Point::MonsterKilled as usize].store(target, Ordering::SeqCst);
+    assert_eq!(call(target, 1), 0x33334);
+
+    let mut a = HookSet::new("shared-test-a");
+    let mut b = HookSet::new("shared-test-b");
+    a.shared(Point::MonsterKilled, shared_outer).unwrap();
+    // Registering writes nothing; the point is installed on enable.
+    assert_eq!(sys::read(target, 16).unwrap(), before);
+    a.enable().unwrap();
+    assert_eq!(call(target, 1), 0x33335 + 1);
+    // A second set on the same function: no Busy, the chains stack.
+    b.shared(Point::MonsterKilled, shared_inner).unwrap();
+    b.enable().unwrap();
+    assert_eq!(
+        subscribers(Point::MonsterKilled),
+        ["shared-test-a", "shared-test-b"]
+    );
+    assert_eq!(call(target, 1), 0x33335 + 100 + 1);
+
+    // A plain detour on the point's function is refused.
+    let mut c = HookSet::new("shared-test-c");
+    assert!(matches!(
+        unsafe { c.detour(target, addr(shared_fn)) },
+        Err(HookError::Busy(_))
+    ));
+
+    a.disable().unwrap();
+    assert_eq!(call(target, 1), 0x33334 + 100);
+    // Subscribing to an enabled set goes live at once.
+    b.shared(Point::MonsterKilled, shared_outer).unwrap();
+    assert_eq!(call(target, 1), 0x33335 + 1 + 100);
+    drop(b);
+    assert!(subscribers(Point::MonsterKilled).is_empty());
+    // The detour stays in and only calls the original.
+    assert_eq!(call(target, 1), 0x33334);
+    drop(a);
+}

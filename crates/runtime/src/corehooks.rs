@@ -131,6 +131,8 @@ mod tests {
             "party_init_from_setup",
             "g_party",
             "g_party_inventory",
+            "hero_recalc_stats",
+            "on_monster_killed",
             "deftable_parse",
             "g_gui_layout",
             "g_game_state",
@@ -167,6 +169,8 @@ mod tests {
             // Addresses checked in Ghidra on 1.0.7.
             let want = match def.name.as_str() {
                 "g_party_inventory" => Some(0x442450),
+                "hero_recalc_stats" => Some(0x17bf20),
+                "on_monster_killed" => Some(0x138320),
                 _ => None,
             };
             if let (true, Some(w)) = (is_107, want) {

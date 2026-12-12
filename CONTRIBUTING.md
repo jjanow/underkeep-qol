@@ -182,6 +182,22 @@ rip = { disp = 3, len = 7 }
   first; if the function is taken, detour a callee or caller instead
   (`item-cooldowns` hooks the item tooltip builder because
   `learned-recipes` has the item tooltip function).
+- **Shared hooks** (`runtime::shared`) are for functions several mods need:
+  the runtime owns the detour and runs each subscribed mod's callback in a
+  chain, in load order. Subscribe in `on_load` with
+  `cx.hooks.shared(shared::Point::RecalcStats, callback)`; it goes live and
+  away with the mod's hooks. A callback `fn(args, next) -> u64` calls
+  `next(args)` once to run the rest (the other mods, then the game) and can
+  change the arguments before or the stats and return value after; not
+  calling it skips the game's function. Points so far: `RecalcStats`
+  (`Hero::RecalcStats(hero, bool)`) and `MonsterKilled`
+  (`OnMonsterKilled(monster)`). A function a mod already detours on its own
+  becomes a point by moving that mod onto it (PaySkillCost in
+  `bloodmage-cost`, the skill slot in `extra-skill-slots`).
+- Addresses the runtime already knows are available from `on_load` on, so a
+  mod doesn't need its own pattern: `savehook::party()`,
+  `savehook::party_heroes()` and `savehook::party_inventory()` (the party's
+  item list; `savehook::inventory_items` reads it).
 - Every callback runs inside `guard::call`; a panic turns the mod off for the
   session. Detours wrap their body in `guard::call_or(id, body, || original(...))`.
 - Statuses: active, off, off (safe mode), patterns not found, waiting (a

@@ -56,6 +56,8 @@ pub enum HookError {
     /// The address is already hooked or patched by another set, or its bytes
     /// changed since the hook was registered.
     Busy(usize),
+    /// A shared hook point whose function wasn't found ([`crate::shared`]).
+    Missing(String),
 }
 
 impl fmt::Display for HookError {
@@ -65,6 +67,7 @@ impl fmt::Display for HookError {
             HookError::Relocate(m) => write!(f, "cannot relocate target code: {m}"),
             HookError::Memory(m) => write!(f, "memory protection failed: {m}"),
             HookError::Busy(a) => write!(f, "address {a:#x} is already hooked"),
+            HookError::Missing(m) => write!(f, "shared hook unavailable: {m}"),
         }
     }
 }
@@ -110,6 +113,8 @@ pub struct HookSet {
     owner: String,
     id: u64,
     writes: Vec<Write>,
+    /// Callbacks on shared hook points ([`crate::shared`]).
+    shared: Vec<(crate::shared::Point, crate::shared::Around)>,
     enabled: bool,
 }
 
@@ -119,6 +124,7 @@ impl HookSet {
             owner: owner.to_owned(),
             id: NEXT_SET.fetch_add(1, Ordering::Relaxed),
             writes: Vec::new(),
+            shared: Vec::new(),
             enabled: false,
         }
     }
@@ -256,12 +262,40 @@ impl HookSet {
         Ok(())
     }
 
-    /// Writes every registered detour and patch. If one fails, those already
-    /// written are restored and the set stays disabled.
+    /// Adds `cb` to the chain of the shared hook `point`
+    /// ([`crate::shared`]). It runs while this set is enabled: from
+    /// [`HookSet::enable`] (at once if the set is already enabled) until
+    /// [`HookSet::disable`]. Fails if the point's function wasn't found.
+    pub fn shared(
+        &mut self,
+        point: crate::shared::Point,
+        cb: crate::shared::Around,
+    ) -> Result<(), HookError> {
+        if !crate::shared::available(point) {
+            return Err(HookError::Missing(format!(
+                "core pattern {} not resolved",
+                point.pattern()
+            )));
+        }
+        self.shared.push((point, cb));
+        if self.enabled
+            && let Err(e) = crate::shared::attach(self.id, &self.owner, &self.shared)
+        {
+            self.shared.pop();
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    /// Writes every registered detour and patch and turns on the shared
+    /// hook callbacks. If one fails, those already written are restored and
+    /// the set stays disabled.
     pub fn enable(&mut self) -> Result<(), HookError> {
         if self.enabled {
             return Ok(());
         }
+        // Before taking the claims: attaching may install a shared detour.
+        crate::shared::attach(self.id, &self.owner, &self.shared)?;
         let _claims = claims();
         for (i, w) in self.writes.iter().enumerate() {
             // SAFETY: every write's range is claimed by this set and was
@@ -271,6 +305,7 @@ impl HookSet {
                     // SAFETY: as above; restoring our own bytes.
                     let _ = unsafe { restore(done, &self.owner) };
                 }
+                crate::shared::detach(self.id);
                 return Err(e);
             }
         }
@@ -285,6 +320,7 @@ impl HookSet {
         if !self.enabled {
             return Ok(());
         }
+        crate::shared::detach(self.id);
         let _claims = claims();
         let mut first = None;
         for w in self.writes.iter().rev() {
