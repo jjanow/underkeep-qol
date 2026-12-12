@@ -3650,6 +3650,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "uk-qol-mod-stat-allocation"
+version = "1.0.20"
+dependencies = [
+ "toml",
+ "uk-qol-dft",
+ "uk-qol-runtime",
+]
+
+[[package]]
 name = "uk-qol-mod-stat-total"
 version = "1.0.20"
 dependencies = [
@@ -3706,6 +3715,7 @@ dependencies = [
  "uk-qol-mod-shop-sort",
  "uk-qol-mod-skip-logos",
  "uk-qol-mod-spell-impact",
+ "uk-qol-mod-stat-allocation",
  "uk-qol-mod-stat-total",
  "uk-qol-mod-stillstrike",
  "uk-qol-mod-weapon-swap",

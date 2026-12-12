@@ -1,0 +1,59 @@
+id = "stat-allocation"
+name = "Stat point-buy"
+version = "1.0.20"
+author = "underkeep-qol"
+description = "On the character creation screen, + and - buttons next to STR, DEX, END and WIS move the new hero's base stat points between stats, within each race's limits. The stats the game rolls are the starting point; picking the class or race again still re-rolls. Mouse only."
+# Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
+game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
+enabled = true
+
+[[settings]]
+key = "total"
+type = "int"
+default = 25
+min = 20
+max = 30
+label = "Points to spend"
+description = "What the four base stats may add up to. With the Same stat total for every race mod at the same number, every roll starts with nothing left to spend; a lower number here means taking points away first."
+
+[[settings]]
+key = "human_limits"
+type = "string"
+default = ""
+label = "Human limits"
+description = "Empty: the game's own limits (the race's roll ranges; the class's main stat from the class range plus the race's bonus). Or four ranges in STR, DEX, END, WIS order, e.g. \"3-8, 4-9, 3-8, 4-9\", for every class of the race."
+
+[[settings]]
+key = "dwarf_limits"
+type = "string"
+default = ""
+label = "Dwarf limits"
+description = "Empty: the game's own limits (the race's roll ranges; the class's main stat from the class range plus the race's bonus). Or four ranges in STR, DEX, END, WIS order, e.g. \"3-8, 4-9, 3-8, 4-9\", for every class of the race."
+
+[[settings]]
+key = "elk_limits"
+type = "string"
+default = ""
+label = "Elk limits"
+description = "Empty: the game's own limits (the race's roll ranges; the class's main stat from the class range plus the race's bonus). Or four ranges in STR, DEX, END, WIS order, e.g. \"3-8, 4-9, 3-8, 4-9\", for every class of the race."
+
+[[settings]]
+key = "horemount_limits"
+type = "string"
+default = ""
+label = "Horemount limits"
+description = "Empty: the game's own limits (the race's roll ranges; the class's main stat from the class range plus the race's bonus). Or four ranges in STR, DEX, END, WIS order, e.g. \"3-8, 4-9, 3-8, 4-9\", for every class of the race."
+
+[[settings]]
+key = "raven_limits"
+type = "string"
+default = ""
+label = "Raven limits"
+description = "Empty: the game's own limits (the race's roll ranges; the class's main stat from the class range plus the race's bonus). Or four ranges in STR, DEX, END, WIS order, e.g. \"3-8, 4-9, 3-8, 4-9\", for every class of the race."
+
+[[settings]]
+key = "slugman_limits"
+type = "string"
+default = ""
+label = "Slugman limits"
+description = "Empty: the game's own limits (the race's roll ranges; the class's main stat from the class range plus the race's bonus). Or four ranges in STR, DEX, END, WIS order, e.g. \"3-8, 4-9, 3-8, 4-9\", for every class of the race."
