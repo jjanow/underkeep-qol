@@ -261,10 +261,29 @@ fn after_recalc(args: Args, next: Next) -> u64 {
             let level: i32 = rd(hero, HERO_LEVEL);
             let add = stonebound_extra(level, per);
             let p = (hero + HERO_ARMOR) as *mut i32;
-            std::ptr::write_unaligned(p, std::ptr::read_unaligned(p).saturating_add(add));
+            let before = std::ptr::read_unaligned(p);
+            std::ptr::write_unaligned(p, before.saturating_add(add));
+            log_stonebound(hero, level, before, add);
         }
     }
     r
+}
+
+/// Logs a Stonebound hero's armor once per (hero, level, armor) change;
+/// RecalcStats runs often.
+fn log_stonebound(hero: usize, level: i32, before: i32, add: i32) {
+    static SEEN: std::sync::Mutex<Vec<(usize, i32, i32)>> = std::sync::Mutex::new(Vec::new());
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    let key = (hero, level, before);
+    if seen.contains(&key) {
+        return;
+    }
+    seen.retain(|&(h, _, _)| h != hero);
+    seen.push(key);
+    uk_qol_runtime::log(&format!(
+        "{ID}: Stonebound hero {hero:#x} level {level}: armor {before} -> {} (+{add})",
+        before + add
+    ));
 }
 
 /// `Hero::TakeDamage(hero, amount, element, a4)`.
