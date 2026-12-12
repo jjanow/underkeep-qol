@@ -6,9 +6,11 @@
 //! (`Hero+0x180`) and `DEX / 7` to the ranged one (`Hero+0x184`), integer
 //! divisions toward zero, with DEX the hero's effective Dexterity
 //! (`Hero+0x110`: base, gear and mutations, summed by the equipment loop
-//! just before; nothing in RecalcStats writes it after). Later it clamps
-//! both to 0..100, and a status (type 0x6d, low health) then adds 4 to the
-//! melee one, past the clamp.
+//! just before). Later it clamps both to 0..100 (the same call,
+//! 0x1400d10b0, floors DEX itself at 0: for a negative DEX the mod reads
+//! 0, where the game divided the negative value), and a status (type 0x6d,
+//! low health) then adds 4 to the melee one, past the clamp. Nothing else
+//! in RecalcStats changes DEX or the crit fields after the block.
 //!
 //! The mod's callback runs after the game's RecalcStats and replaces the
 //! DEX part, `+0x180 += f_melee(DEX) - DEX / 10` and

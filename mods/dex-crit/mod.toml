@@ -13,7 +13,7 @@ type = "enum"
 choices = ["vanilla", "dex_div_3", "dex_div_2", "custom"]
 default = "dex_div_3"
 label = "Crit chance from Dexterity"
-description = "dex_div_3: Dexterity / 3 for melee and ranged crit (12 Dexterity = 4%). dex_div_2: Dexterity / 2. vanilla: the game's Dexterity / 10 melee, / 7 ranged. custom: the two formulas below. Divisions round toward zero, as the game's do. Crit chance stays within 0 to 100. The chances change at once; the character sheet's descriptions of the formula change at the next game start."
+description = "dex_div_3: Dexterity / 3 for melee and ranged crit (12 Dexterity = 4%). dex_div_2: Dexterity / 2. vanilla: the game's Dexterity / 10 melee, / 7 ranged. custom: the two formulas below. Divisions round toward zero, as the game's do. Crit chance stays within 0 to 100. The chances change at each hero's next stat update (equipping an item, a level-up, loading a save); the character sheet's descriptions of the formula change at the next game start."
 
 [[settings]]
 key = "melee_formula"
