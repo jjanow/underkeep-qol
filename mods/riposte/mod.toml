@@ -21,4 +21,4 @@ key = "on_dodge"
 type = "bool"
 default = true
 label = "Counterattack on a dodge"
-description = "The Riposte stance also strikes back when the Warrior dodges a melee attack, not only when it hits. The game's other conditions still apply: the enemy is next to the party, the Warrior holds a one-handed weapon, and the stance is used up by the counter."
+description = "The Riposte stance also strikes back when the Warrior dodges an enemy's physical attack, not only when it hits. The game's own conditions still apply: the enemy is next to the party, the Warrior holds a one-handed weapon, and the counter uses up the stance."

@@ -246,7 +246,7 @@ unsafe extern "system" fn riposte_counter(hero: usize, monster: usize) {
     };
     if let Some((level, saved, ours)) = plan {
         uk_qol_runtime::log(&format!(
-            "{ID}: {} counter: Riposte level {level}, melee hit bonus {saved} -> {ours}",
+            "{ID}: {} in the Riposte stance, counter check: Riposte level {level}, melee hit bonus {saved} -> {ours} for the call",
             hero_name(hero)
         ));
     }
@@ -277,7 +277,7 @@ unsafe extern "system" fn enemy_hit(
         let counter = COUNTER.load(Ordering::Relaxed);
         if due && counter != 0 {
             uk_qol_runtime::log(&format!(
-                "{ID}: {} dodged in the Riposte stance: counter",
+                "{ID}: {} dodged in the Riposte stance: calling the counter (it checks range and weapon itself)",
                 hero_name(hero)
             ));
             // SAFETY: the game's counter at its address (through our
