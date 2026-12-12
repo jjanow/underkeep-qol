@@ -211,7 +211,9 @@ from Linux too).
   match or more than one, that mod is disabled and the reason is logged and
   shown in the overlay. Other mods keep working.
 - **Hooks.** Function detours and small in-place patches, applied and removed
-  as a unit per mod, so a mod can be turned off at runtime.
+  as a unit per mod, so a mod can be turned off at runtime. A game function
+  several mods need is hooked once by the runtime, which chains the mods'
+  callbacks.
 - **Data patches.** The game's definition files (`base/*.txt.rfile`, a binary
   "DfT" format) are patched in memory as the game reads them: change a value,
   add a record, move a HUD element. The files on disk are never touched.

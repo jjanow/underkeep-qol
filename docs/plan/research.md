@@ -6,7 +6,8 @@ lists the in-game checks it still needs. "Verified" = read in code or data; "inf
 Addresses are 1.0.7 (image base 0x140000000). The backlog items (backlog.md §9, §10) carry a one-line verdict
 and point here; grep this file by item name.
 
-Cross-cutting findings (they affect several items):
+Cross-cutting findings (they affect several items; the first three are handled by the §9 groundwork, done.md §9,
+2026-12-11):
 - **One detour per address.** The runtime refuses a second hook on an address another mod has hooked
   (`HookError::Busy`). Clashes found: Hero::RecalcStats (`ranged-balance`, `dex-crit`), melee attack
   0x140130e10 (`melee-accuracy` vs. a mana-on-hit `feel-the-flow`), PaySkillCost (`bloodmage-cost` vs.

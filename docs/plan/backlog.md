@@ -206,12 +206,11 @@ User's choices (2026-12-11):
 - Mods still never alter saves or game files: skill and recipe changes are in-memory def patches (data patches
   first, see the 2026-11-20 sustainability review) or detours.
 
-- [ ] Groundwork found by the 1.0.7 check (2026-12-11; research.md, "Cross-cutting findings"), before the
-      first mod that needs it: (1) shared hook callbacks in the runtime core where two mods want one address
-      (Hero::RecalcStats for `ranged-balance` + `dex-crit`; PaySkillCost; the skill-slot right-click;
-      OnMonsterKilled); (2) a select-skill-by-name op in the data-patch format (skills are addressed by
-      position today); (3) the party-inventory lookup moved into the runtime (four mods resolve it apart);
-      (4) for level patches (`forgetfulness-potion`): an expect/guard op so a changed level turns the mod off.
+Groundwork (shared hooks, select-by-name, inventory lookup, `expect`): done 2026-12-11, done.md §9. Data
+patches select skills by name (`skills[name=skill_x]`) and start with an `expect`; RecalcStats and
+OnMonsterKilled are shared points (`cx.hooks.shared`); PaySkillCost, the skill slot and the melee attack become
+points when a second mod needs them, by moving the owning mod (`bloodmage-cost`, `extra-skill-slots`,
+`melee-accuracy`) onto the point in the same change.
 
 Items, in the post's order:
 
@@ -260,6 +259,11 @@ Items, in the post's order:
       RestoreMana 0x14017ea50; no mod hooks it). Mana on weapon hit needs three hooks, one clashing with
       `melee-accuracy`; lower spell cost clashes with `bloodmage-cost` and overlaps the Archmage items.
       Decision for the user at build time. Details: research.md.
+      **User's choice (2026-12-11): all three, as a setting the player picks** (`mode = mana_on_kill |
+      mana_on_hit | spell_cost`, default mana on kill, the recommended one). Kill: shared point `MonsterKilled`
+      (exists). Weapon hit: the melee attack (owned by `melee-accuracy`), ranged and thrown attacks, so
+      `melee-accuracy` moves onto a new shared point first. Spell cost: PaySkillCost (owned by `bloodmage-cost`),
+      same move. Each mode's amounts per level as settings.
 - [ ] Ranged, two parts. The last two updates cut ranged accuracy (1.0.6: DEX x 9) and raised every enemy's
       ranged resistance; the author would rather the equipment bonuses or Ranger skills were cut, and says the
       character screen "lies" about ranged damage.
@@ -294,9 +298,11 @@ Items, in the post's order:
       save by entity id: an id above the save's stored maximum spawns into existing saves once and never
       again, so no potion is lost. The Tower copy is in a chest on Tower Level 4, read from the level file
       while unopened. Needs a guard that turns the mod off if an update raises the level's own max id (crash
-      otherwise). Open for the user: which Soulforge level (Outer Halls, East or West Garden; Outer Halls
-      suggested), and saves that already opened the Tower chest get two extra potions (accept, M code to skip,
-      or "enable on early runs"). Details: research.md.
+      otherwise; the `expect` op is in, 2026-12-11). Open for the user: saves that already opened the Tower
+      chest get two extra potions (accept, M code to skip, or "enable on early runs"). Details: research.md.
+      **Soulforge level: Outer Halls** (`level_West_Dungeon_1`; the user left the pick to us, 2026-12-11): the
+      first Soulforge level entered and a dungeon like The Furnace, so the potion can't be skipped by taking
+      the other garden.
 - [ ] `alchemy-recipes`: recipes that turn two lesser potions into one stronger potion restore less than the two
       inputs. Change them to augment one lesser potion: e.g. Empty Flask + Potion of Minor Healing + Crimsonspire
       Berries -> Potion of Healing (same for mana and stamina). Mushroom Stew: make Hearty Mushroom Stew an
@@ -440,6 +446,9 @@ Moddable:
       **1.0.7 check (2026-12-11):** feasible, M, but right-click on a hero's skill slot already opens the
       game's skill picker: use Shift+right-click or the mouse wheel. Same game function `extra-skill-slots`
       hooks, so one owner or a shared hook. Details: research.md.
+      **User's choice (2026-12-11): mouse wheel over a hero's skill slot cycles, as a setting; right-click keeps
+      the game's skill picker.** The wheel probably needs no hook on the slot function (mouse input over the
+      slot's HUD rect; to check), so no clash with `extra-skill-slots`; check whether its own slots should cycle the same way.
 - [ ] `inventory-sort` pinned items (Skinner): sort "manually or automatically", with bones first so their
       count shows at a glance, and the Mortar & Pestle near the front. Extension of the existing mod: a setting
       listing item types or names to put first (default: none, or bones + Mortar & Pestle). Ties in with §9

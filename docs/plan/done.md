@@ -1207,6 +1207,45 @@ In order of difficulty; each ships when done, with settings and tests.
     CrossOver/Whisky bottle and the arm64 manager aren't tested: the user
     has no Mac (decided 2026-11-14: left to user reports).
 
+## 9. Balance mods
+
+Open §9 items are in backlog.md §9.
+
+- [x] Groundwork found by the 1.0.7 check (2026-12-11; research.md, "Cross-cutting findings"), before the
+      first mod that needs it: (1) shared hook callbacks in the runtime core where two mods want one address
+      (Hero::RecalcStats for `ranged-balance` + `dex-crit`; PaySkillCost; the skill-slot right-click;
+      OnMonsterKilled); (2) a select-skill-by-name op in the data-patch format (skills are addressed by
+      position today); (3) the party-inventory lookup moved into the runtime (four mods resolve it apart);
+      (4) for level patches (`forgetfulness-potion`): an expect/guard op so a changed level turns the mod off.
+      **Done 2026-12-11** (static work and unit tests; nothing in game yet):
+  - (2)+(4) `dft::patch`: a path step `[key=value]` selects the one list element whose field equals the value
+    (string, or int when written bare; none or two is an error), so `skills[name=skill_quickshot].chance`;
+    and an `expect` op (`expect = path`, optional `value`) that fails its patch file unless the entry
+    matches. Checked on 1.0.7's `def/def_skill.txt` (`game_skills_select_by_name`: quickshot, stillstrike and
+    scarlet_shackles are found by name at 0, 9, 44). Documented in CONTRIBUTING, "Data patches". Every §9
+    skill or level patch selects by name and starts with an `expect`.
+  - (3) Core pattern `g_party_inventory` (0x140442450, weapon-swap's Unequip site); the core patterns are
+    now published before the mods load (`corehooks::publish`, `corehooks::address`), so
+    `savehook::party_inventory()` (and `party()`, `party_heroes()`) work in `on_load`;
+    `savehook::inventory_items` reads the list. `inventory-sort`, `weapon-swap`, `item-cooldowns` and
+    `bloodmage-cost` (count = inventory + 8) dropped their own patterns and use it.
+    - [ ] In game 1.0.7: the four mods still work (sort, an old slot II weapon returned, an item cooldown line,
+      a Blood Mage cast taking a bone).
+  - (1) `runtime::shared`: the runtime owns a point's detour (installed on the first subscriber, left in as
+    a pass-through) and runs the subscribed mods' callbacks as a chain, `fn(args, next) -> u64`, in load
+    order, each in its mod's guard (a panic skips that callback; `next` never runs twice). Mods subscribe
+    with `cx.hooks.shared(point, cb)` on their own `HookSet`, so the callbacks go live and away with the
+    mod's hooks. Points: `RecalcStats` (`hero_recalc_stats`, 0x14017bf20, `(Hero*, bool)`: callers pass
+    `dl = 1`, use unknown) and `MonsterKilled` (`on_monster_killed`, 0x140138320, `(Monster*)`); both
+    signatures checked in Ghidra (uk5 copy). Up to four integer arguments, passed through as registers.
+    Tested live under Wine (`hook::win_tests::shared_point_chains_two_sets`: two sets chained on one
+    function, a plain detour there refused, the original back after both leave).
+    Not done on purpose: PaySkillCost (`bloodmage-cost` wraps it around its own state), the skill slot
+    (`extra-skill-slots`) and the melee attack (`melee-accuracy`) stay plain detours until a second mod
+    needs one; that mod's change moves the owner onto a new point (see backlog.md §9 `feel-the-flow`).
+    - [ ] In game 1.0.7: the first mod on each point (a RecalcStats callback changes a stat on the
+      character sheet; a kill callback fires once per kill from melee, spell and damage over time).
+
 ## 10. Players' feature requests
 
 Open §10 items are in backlog.md §10.

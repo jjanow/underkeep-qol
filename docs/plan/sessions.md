@@ -2,6 +2,11 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-11 (night): the Tower potion goes (user). Four research lanes checked every §9 and §10 item against game
+  1.0.7 (static analysis; nothing in game yet): verdicts under each backlog item, details in docs/plan/research.md.
+  The save research is done (saves name everything by string; an unknown entity in a saved level is a fatal load
+  error), races and classes turned out to be compiled in, and a groundwork item (shared hooks, skill-by-name patch
+  op) leads §9. All requests stay in the plan for the user to peel out.
 - 2026-12-11 (evening): the players' feature-request comments on the developers' "Over a Month in Underkeep!" post
   went into backlog §10 (none decided yet). Equipment, races and classes count as moddable, behind a save research
   item. A map editor was started as the sister repo `jjanow/underkeep-map-editor` (level reader, `ukmap` CLI; all 41
