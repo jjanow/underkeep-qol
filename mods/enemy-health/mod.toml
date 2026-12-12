@@ -2,7 +2,7 @@ id = "enemy-health"
 name = "Enemy health"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "Shows each enemy's health as numbers (23/40, 23 or 58%) with the game's enemy health bar, so you can tell how strong an enemy is and how close it is to dying. Off by default: the game shows only the bar."
+description = "Shows each enemy's health as numbers (23/40, 23 or 58%) with the game's enemy health bar, so you can tell how strong an enemy is and how close it is to dying. Under the bar it also shows the selected hero's real chance to hit that enemy, and the enemy's armor, evasion and resistances (ranged damage resistance included), which the game never shows. Off by default: the game shows only the bar."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = false
@@ -52,3 +52,26 @@ min = 4.0
 max = 10.0
 label = "Text size"
 description = "Height of the numbers in the game's HUD pixels."
+
+[[settings]]
+key = "details"
+type = "bool"
+default = true
+label = "Defenses and hit chance"
+description = "Under each bar (below the status icons): the enemy's armor (what your hits meet: each point takes 1 damage off a hit, minus your armor pierce), evasion, and resistances in percent of the damage (melee and ranged physical, fire, ice, lightning, blood, poison, void; only those not 0)."
+
+[[settings]]
+key = "hit_chance"
+type = "bool"
+default = true
+label = "Selected hero's hit chance"
+description = "With the details: the selected hero's chance to hit that enemy with the attack button (melee or ranged, by the weapon in hand), as the game rolls it: evasion, blindness and Lucky Farsight's second roll included, and the melee-accuracy mod's formula when it is on. \"can't reach\": a melee hero in the back row behind a living hero."
+
+[[settings]]
+key = "details_size"
+type = "float"
+default = 5.0
+min = 3.0
+max = 10.0
+label = "Details text size"
+description = "Height of the details' text in the game's HUD pixels."

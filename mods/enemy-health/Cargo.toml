@@ -11,4 +11,5 @@ name = "uk_qol_mod_enemy_health"
 
 [dependencies]
 uk-qol-runtime.workspace = true
+uk-qol-mod-melee-accuracy.workspace = true
 toml = "1.2.1"

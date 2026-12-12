@@ -3484,6 +3484,7 @@ name = "uk-qol-mod-enemy-health"
 version = "1.0.20"
 dependencies = [
  "toml",
+ "uk-qol-mod-melee-accuracy",
  "uk-qol-runtime",
 ]
 
