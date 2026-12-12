@@ -1,1 +1,20 @@
 # Patterns for feel-the-flow. Format: CONTRIBUTING.md, "Adding a mod".
+# Addresses in comments are 1.0.7 (Steam) VAs.
+
+# The hooks are the runtime's shared points (crates/runtime/patterns/core.toml):
+# MonsterKilled (on_monster_killed), MeleeAttack (melee_attack), RangedAttack
+# (ranged_attack), AttackResult (attack_result) and PaySkillCost
+# (pay_skill_cost).
+
+# Hero::RestoreMana(Hero*, int amount, const String* event), 0x14017ea50.
+# Does nothing unless the hero is valid (+0x00), alive (+0xfc > 0) and of a
+# mana class (+0x94 is 4 voidcaller or 5 wizard); adds the amount to mana
+# (+0x104) clamped to 0..max mana (+0xf4); with a non-empty event name it
+# fires that script event for the hero (OnMonsterKilled's Gravemind Link
+# passes "on_mana_restored_no_print_no_sound", a literal String). Its
+# prologue also matches its stamina twin 0x14017e8d0, so the pattern is the
+# alive and class checks at entry + 0x2c: `cmp dword [rcx+0xfc], 0; jle;
+# mov eax, [rcx+0x94]; add eax, -4; cmp eax, 1`.
+[restore_mana]
+pattern = "83 B9 FC 00 00 00 00 0F 8E ?? ?? ?? ?? 8B 81 94 00 00 00 83 C0 FC 83 F8 01"
+offset = -44

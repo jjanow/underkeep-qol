@@ -66,7 +66,7 @@
 //!   frame and calls `dispatch`); they don't take the address of a
 //!   parameter and don't tail-call with stack arguments (which would
 //!   overwrite the incoming area). Checked in the disassembly of the
-//!   release DLL (2026-12-11): all four `detour_N` are `sub rsp, 0x68`, two
+//!   release DLL (2026-12-11, four points then): all four `detour_N` are `sub rsp, 0x68`, two
 //!   16-byte loads of the entry `[rsp+0x28]..[rsp+0x48]`, stores into its
 //!   own frame only, `call dispatch`; the trampoline call
 //!   (`dispatch`'s closure) puts the four extra arguments at
@@ -147,15 +147,48 @@ pub enum Point {
     /// a fight. `melee-accuracy`
     /// subscribes to it: it raises the hero's `Hero+0x164` around its
     /// `next`, so callbacks loaded after it see the raised value.
+    ///
+    /// The result struct `out` (0x38 bytes, zeroed on entry; the same
+    /// layout in the ranged and thrown attacks): +0x04 int outcome (0 the
+    /// attack landed, 1 missed, 2 out of reach), +0x08 byte "no damage"
+    /// (landed but armour took it all), +0x09 byte critical hit, +0x0c int
+    /// damage dealt, then the elemental damage. The game's own on-hit
+    /// effects run only for `outcome == 0 && no_damage == 0`.
     MeleeAttack,
+    /// One ranged shot of a hero (0x140134690 in 1.0.7): `(Hero* hero, int
+    /// a2, Monster* target, Item* weapon, a5, skill, a7)`, seven arguments,
+    /// returns nothing. Rolls the hit (`Hero+0x168 - Monster+0x138 ranged
+    /// evasion - Monster+0x130 evasion`), then the damage. The ranged
+    /// driver (0x140133ce0, called by `Hero::CastSkill` and the attack
+    /// command) calls it once per arrow (a second shot or a ricochet is
+    /// another call, with the byte at `a7+4` set). Its result struct (the
+    /// layout of [`Point::MeleeAttack`]'s) is a local, not returned: it is
+    /// passed to [`Point::AttackResult`] once per call that has a target,
+    /// which is where a callback reads whether the shot hit.
+    RangedAttack,
+    /// The combat log line of an attack (0x1401293a0 in 1.0.7): `(const
+    /// Result* result, const String* attacker_name, Monster* target)`,
+    /// returns nothing. Writes "missed", "out of reach" (back line), "no
+    /// damage", a hit or a critical hit from the result struct (layout in
+    /// [`Point::MeleeAttack`]). Called once per attack that has a target,
+    /// after its damage and before a kill is handled, by the melee attack,
+    /// the ranged shot, the thrown attack (0x140133760, the thrown item's
+    /// name as attacker) and skill damage (0x140186220). `attacker_name`
+    /// is a copy of the hero's name String (`Hero+0x10`), so its buffer
+    /// pointer is the hero's. Read-only use: a callback that wants an
+    /// attack's outcome notes it here while that attack's own point is
+    /// running (as `feel-the-flow` does for ranged shots).
+    AttackResult,
 }
 
 impl Point {
-    pub const ALL: [Point; 4] = [
+    pub const ALL: [Point; 6] = [
         Point::RecalcStats,
         Point::MonsterKilled,
         Point::PaySkillCost,
         Point::MeleeAttack,
+        Point::RangedAttack,
+        Point::AttackResult,
     ];
 
     /// The core pattern that locates the function.
@@ -165,6 +198,8 @@ impl Point {
             Point::MonsterKilled => "on_monster_killed",
             Point::PaySkillCost => "pay_skill_cost",
             Point::MeleeAttack => "melee_attack",
+            Point::RangedAttack => "ranged_attack",
+            Point::AttackResult => "attack_result",
         }
     }
 
@@ -366,7 +401,14 @@ macro_rules! detours {
     };
 }
 
-detours!(detour_0 = 0, detour_1 = 1, detour_2 = 2, detour_3 = 3);
+detours!(
+    detour_0 = 0,
+    detour_1 = 1,
+    detour_2 = 2,
+    detour_3 = 3,
+    detour_4 = 4,
+    detour_5 = 5,
+);
 
 #[cfg(test)]
 mod tests {

@@ -135,6 +135,8 @@ mod tests {
             "on_monster_killed",
             "pay_skill_cost",
             "melee_attack",
+            "ranged_attack",
+            "attack_result",
             "deftable_parse",
             "g_gui_layout",
             "g_game_state",
@@ -175,6 +177,8 @@ mod tests {
                 "on_monster_killed" => Some(0x138320),
                 "pay_skill_cost" => Some(0x185c80),
                 "melee_attack" => Some(0x130e10),
+                "ranged_attack" => Some(0x134690),
+                "attack_result" => Some(0x1293a0),
                 _ => None,
             };
             if let (true, Some(w)) = (is_107, want) {
