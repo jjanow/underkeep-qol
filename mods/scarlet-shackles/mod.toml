@@ -2,7 +2,16 @@ id = "scarlet-shackles"
 name = "Scarlet Shackles paralyze"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "TODO"
+description = "The paralyze from the Blood Mage's Scarlet Shackles lasts longer (default 2 rounds instead of 1), so it no longer wears off before the party can step away. The bleed is unchanged; the skill's tooltip shows the new duration in every language. Only this skill changes: other paralyzes (Arcane Lock, Stillstrike, enemies) keep theirs. A balance change, off by default; it and its setting take effect the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = false
+
+[[settings]]
+key = "duration"
+type = "int"
+default = 2
+min = 1
+max = 5
+label = "Paralyze rounds"
+description = "How many rounds the paralyze lasts (the game's: 1). Takes effect the next time the game starts."

@@ -2,7 +2,21 @@ id = "alchemy-recipes"
 name = "Alchemy recipes"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "TODO"
+description = "Makes the alchemy upgrade recipes worth crafting. The game turns two lesser potions into one stronger potion that restores less than the two did (two Minor Mana, 29 on average, become one Mana, 21). With this mod those recipes take one lesser potion plus Crimsonspire Berries instead: Empty Flask + Potion of Minor Healing + Crimsonspire Berries makes a Potion of Healing, and the same for Stamina and Mana. The Hearty Mushroom Stew becomes an upgrade of the small stew (Minor Mushroom Stew + Mushroom + Crimsonspire Berries) instead of four mushrooms for the food of two small stews. Recipes you already learned stay learned and show the new ingredients. A balance change, off by default; it and its settings take effect the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = false
+
+[[settings]]
+key = "potions"
+type = "bool"
+default = true
+label = "Potion upgrades"
+description = "Healing, Stamina and Mana from one lesser potion + Empty Flask + Crimsonspire Berries, instead of two lesser potions + Empty Flask. Takes effect the next time the game starts."
+
+[[settings]]
+key = "stew"
+type = "bool"
+default = true
+label = "Hearty stew upgrade"
+description = "Hearty Mushroom Stew from Minor Mushroom Stew + Mushroom + Crimsonspire Berries, instead of four mushrooms. Takes effect the next time the game starts."

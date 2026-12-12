@@ -2,7 +2,30 @@ id = "spell-impact"
 name = "Spell impact"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "TODO"
+description = "Fireball ends in an explosion where it lands: a flash, a burst of flame and fast sparks, then a puff of smoke, instead of a few sparks. Looks only; damage and area are unchanged. Off by default; it and its settings take effect the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = false
+
+[[settings]]
+key = "size"
+type = "int"
+default = 100
+min = 50
+max = 200
+label = "Explosion size (%)"
+description = "Size of the flash and the flame burst, in percent. Takes effect the next time the game starts."
+
+[[settings]]
+key = "smoke"
+type = "bool"
+default = true
+label = "Smoke"
+description = "A puff of dark smoke after the flash. Takes effect the next time the game starts."
+
+[[settings]]
+key = "sound"
+type = "bool"
+default = false
+label = "Explosion sound"
+description = "Also plays the Smoke Bomb's explosion sound with Fireball's own. Takes effect the next time the game starts."
