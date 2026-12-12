@@ -553,9 +553,11 @@ In order of difficulty; each ships when done, with settings and tests.
       HUD mode 7`, no Sort button). `SORT_MODES` is now 1, 3, 6-9 (test `sort_modes_cover_every_sheet_tab`);
       relaunched with the fix: the Char tab sorts (`sorted 101 entries`, button shown), Skills and Quests
       take Z (`already sorted`).
-    - [ ] Merging split stacks in game: no way to split a stack was found in 1.0.7 (shift-click picks up
-      and moves the whole stack, buying adds to the existing stack, load merges), so the merge path stays
-      untested in game (unit test `finds_duplicate_stacks` only).
+    - [x] Merging split stacks in game: not reachable in 1.0.7. The game never leaves two stacks of one
+      stackable item: shift-click picks up and moves the whole stack, buying and picking up add to the
+      existing stack (Inventory::Add merges), and loading merges a save's duplicates. The merge stays as
+      a guard, covered by the unit test `finds_duplicate_stacks` (closed 2026-12-12; reopen if a game
+      update adds stack splitting).
 - [x] `weapon-swap`: ranged slot on the character sheet (ranged weapons
       only), drag in/out like other slots, swap via the game's equip function;
       Shift+1..4 and a selected-hero key; `swap_costs_turn` (default true);
@@ -865,8 +867,15 @@ In order of difficulty; each ships when done, with settings and tests.
       item_skill_ice_shard (from the skill panel)`). With the Staff of Ice Crystals in set II, swapping to
       set I (right-click on the HUD weapon slot) makes the slot "Ice Shard (not available)", swapping back
       restores it and a click cast it (cooldown 5). An unequipped belt shows "Void Mend (not available)"
-      the same way. Not tried: a successful class-skill cast from an extra slot of this hero (both class
-      skills on hand were locked or out of range).
+      the same way.
+      2026-12-12 (Proton, main 50cbcbf, quicksave): a successful class-skill cast from an extra slot.
+      Right-click on Slimethor's slot 1 (party slot 2) opened the skill panel, and A on Void Mend
+      (Voidcaller class skill, level 1) gave `slot 1 = skill_void_mend (from the skill panel)`. A left click
+      then logged `slot 1 runs for Slimethor: skill_void_mend` and `waiting for a target`, and the game asked
+      "Who to cast the Void Mend on?". A click on Flandall's portrait gave "Flandall healed for 5 health
+      points" (30 -> 35), Slimethor's mana went 44 -> 37 (cost 7), and the log said `target selection over;
+      original skill back`. The slot turned red and its tooltip ends "On cooldown."; Slimethor's turn was
+      used.
 - [x] `borderless-compat`: borderless fullscreen always takes the game's
       Compatibility ("emulated borderless") path; one on/off setting, on
       by default, nothing saved.
@@ -1472,7 +1481,12 @@ Section 9 mods built 2026-12-11 (moved from backlog.md; each off by default, its
       **Built 2026-12-11:** `mods/blood-lance` (both off by default): `area_damage` (data, next launch: `damage_area` 0 -> 1; it hits every live monster on the target's tile plus breakables there, target first; the damage is dealt in the cast, branch on SkillDef+0x68, lookups 0x140186c80 one target, 0x140186e90 group, 0x1401870d0 breakables; the projectile is only visual) and `pierce` (plain detour of the cast `Hero::UseSkill` 0x140184e10: before the cast it reads the target tile, after it walks on away from the party up to the lance's reach of 4 tiles, stopping at a tile with no map cell 0x1401a6a60 or blocked sight 0x1401255f0, and hits one monster per tile (all with area on) through the skill damage 0x140186220 called by address, so `flame-of-conviction`'s detour and AttackResult see it; its pattern anchors on the call site 0x140185705). `bloodmage-cost` got `bloodfall_bones` (1-5, default 1 = game): with N bones Bloodfall takes the game's one plus N-1 through the stack remover 0x140143420; with fewer, health and the bones are kept (CanCastSkill has no "not enough bones" result). No Bloodfall HP cost (user).
       - [x] In game 1.0.7 (Proton, 2026-12-11, main b1b1f2e, all section 9 mods on): `bloodfall_bones = 3`: `Bloodfall took 2 more bone(s)`, `bones 141 -> 138`; default bloodmage-cost unchanged (`bones 142 -> 141`); the area patch applies.
       - [x] In game 1.0.7: area_damage on a group, pierce on enemies behind the target (log `pierced N more`; walls stop it). Bloodfall's tooltip still says 1 bone with `bloodfall_bones` > 1. (Proton, 2026-12-12, main 2673acc, edited quicksave/autosave in Fangroot Forest: party Paladin Flandall, an elk Warrior, Ranger, Wizard; then Wizard, Warrior, Blood Mage, Ranger; enabled vultures placed in a line east of the party; test-only patch: vulture crit 100%, health 300), both settings on: one cast at three vultures on the tile in front and one each 2, 3, 4 and 5 tiles out: `blood-lance: pierced 3 more enemies behind (-21, -48)`; a quicksave read back shows all three on the front tile and those at 2-4 tiles damaged (281-290 of 300), the one at 5 tiles untouched (reach 4). `bloodfall_bones = 4` (menu): the tooltip still shows 1 bone (known), the cast `Bloodfall took 3 more bone(s)`, `bones 180 -> 176`.
-      - [ ] In game 1.0.7: walls stop the pierce (no spot with an enemy behind a wall in reach was set up).
+      - [x] In game 1.0.7: walls stop the pierce. (Proton, 2026-12-12, main 50cbcbf, `pierce` on, `area_damage`
+        off; quicksave edited before launch: party at (-22,-48) facing north, Creaux a level 10 Blood Mage
+        with Blood Lance 3, enabled vultures at (-22,-49), (-22,-50) and (-22,-52); (-22,-51) is a
+        `forest_trees3` wall tile, so the last vulture is behind the wall but within the reach of 4.) One
+        cast gave `pierced 1 more enemies behind (-22, -49)`. An F5 quicksave read back: target 53 -> 36,
+        the vulture at -50 53 -> 41, the one behind the wall untouched at 53.
 - [x] Larger potions and the two stews: merged into `alchemy-recipes` above.
 
 ## 10. Players' feature requests

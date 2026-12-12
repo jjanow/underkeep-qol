@@ -2,6 +2,12 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-12 (in-game checks): PLAN "Next" items 1, 4 and 5 (in-game checks) done in two lanes sharing the game by a
+  lock, four Proton launches. Combat lane: all six section 9 combat checks pass (crit immunity under the Shout, Riposte
+  on a dodge, Flame at 5 Zeal, feel-the-flow hit and cost modes, 2-round paralyzes, Blood Lance area and pierce), plus
+  `ranged_mirror`, Righteous Strike, the formula-error toast, the bonus restore and a Fireball kill through
+  MonsterKilled. Shop lane: `learned-recipes`, `shop-sort`, `item-cooldowns`, `hidden-stats`, extra skill slots pass;
+  one `inventory-sort` bug fixed (1.0.7 sheet tabs are HUD modes 7-9). No other mod bugs.
 - 2026-12-11 (section 9 build): built all 14 section 9 balance mods. Groundwork first on main: patches built from settings
   (`Mod::settings_patches`, `runtime::patchtext`), a `replace` patch op (no game strings copied), the formula module in
   the runtime (`floor`, per-level lists). Nine data mods on main, five hook mods in four parallel lanes (new shared points
