@@ -4,8 +4,8 @@
 //!
 //! - **Folder:** `uk_qol/portraits/*.png` in the game folder, read at start
 //!   ([`files`]). Each picture becomes a face `qol_portrait_<name>` in the
-//!   game's `hero_faces` list (a data patch, every race, after the game's
-//!   faces), so the creator offers it like the game's own.
+//!   game's `hero_faces` list (a data patch, every race; first race human,
+//!   so it sits among the human faces under Humans, at the end elsewhere), so the creator offers it like the game's own.
 //! - **Pictures:** on the first frames, each picture is made into a game
 //!   texture and a sprite (a copy of one of the game's face sprites, so it
 //!   has the same size on screen) by `runtime::texture`, and put in the

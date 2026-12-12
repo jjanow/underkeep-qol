@@ -2,6 +2,6 @@ id = "custom-portraits"
 name = "Custom portraits"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "Your own hero portraits: put PNG pictures (60x70 pixels) in uk_qol/portraits in the game folder and they are offered at character creation for every race, after the game's faces; a hero's portrait can also be changed in this menu. Saves keep a face of the game, so they load fine without the mod or the picture (the hero then shows that face); the custom picture comes back when both are there again. New pictures show up the next time the game starts."
+description = "Your own hero portraits: put PNG pictures (60x70 pixels) in uk_qol/portraits in the game folder and they are offered at character creation in every race's face list; a hero's portrait can also be changed in this menu. Saves keep a face of the game, so they load fine without the mod or the picture (the hero then shows that face); the custom picture comes back when both are there again. New pictures show up the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]

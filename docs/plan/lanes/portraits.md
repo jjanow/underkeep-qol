@@ -46,7 +46,7 @@ images from a folder. Game 1.0.7 (exe sha256 97d0124c...). Addresses are 1.0.7 V
   patch" missed this; the request (Romegotti, CatPrince) is answered by vanilla 1.0.7.
 - A data-patch mod (`any-race-faces`, widening every `hero_faces` `race` list, built from the install) was
   built and seen working in game (launch 1: every category then listed all 95 faces, own race first; the
-  random face on a race change stayed in the race through two detours). It only blurred the categories, so it
+  one random face rolled on a race change was a native one). It only blurred the categories, so it
   was removed from the branch (commit b59fb97..ba84f01 has it if ever wanted). Nothing to fold into
   README/done.md except this finding (backlog: tick part (a) as "already in the game since 1.0.7").
 
@@ -54,7 +54,7 @@ images from a folder. Game 1.0.7 (exe sha256 97d0124c...). Addresses are 1.0.7 V
 
 Design (save-safe by one invariant: a picture's name never reaches a save file):
 - Folder `uk_qol/portraits/*.png` read at start (settings_patches): each valid picture becomes a
-  `hero_faces` entry `qol_portrait_<stem>` (every race, after the game's faces). `<stem>_blink.png` is its
+  `hero_faces` entry `qol_portrait_<stem>` (every race; its first race is human, so under Humans it sits among the human faces, elsewhere at the end). `<stem>_blink.png` is its
   blink (else the face doesn't blink); a stem ending in `_f` marks it female (the def's `female` field).
   Names: letters, digits, `_`, `-` (lower-cased); at most 200; up to 2048 px a side. Any size is drawn in the
   60x70 face box (nearest filtering), so 60x70 (or an exact multiple) looks best.
@@ -122,7 +122,7 @@ isn't there): 60x70 pixels like the game's faces (other sizes are scaled to that
 exact multiple such as 120x140). File names may use letters, digits, `_` and `-`. A picture named
 `<name>_blink.png` next to `<name>.png` is shown when the hero blinks; without one the face doesn't blink.
 A name ending in `_f` marks the face as female. The pictures are offered at character creation in every
-race's face list, after the game's faces, and the mod menu (F10) can give any hero of the party a picture or
+race's face list (among the human faces under Humans, at the end of the others), and the mod menu (F10) can give any hero of the party a picture or
 its game face back. Random faces ("Random Party", a race change) never pick your pictures. Saves keep one
 of the game's faces (the hero's earlier face, or the first face of its race), so a save loads fine without
 the mod or without the picture: the hero then shows that face, and the picture comes back when both are
