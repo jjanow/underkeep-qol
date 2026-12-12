@@ -1,0 +1,7 @@
+id = "any-race-faces"
+name = "Any face for any race"
+version = "1.0.20"
+author = "underkeep-qol"
+description = "At character creation every race can pick any of the game's portraits. A race's own faces still come first in the list, and a random face (a new race, a new hero) is still one of the race's own. Looks only: saves keep the game's face names and load fine without the mod. Takes effect the next time the game starts."
+# Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
+game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]

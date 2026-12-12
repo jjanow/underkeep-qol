@@ -3430,6 +3430,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "uk-qol-mod-any-race-faces"
+version = "1.0.20"
+dependencies = [
+ "toml",
+ "uk-qol-dft",
+ "uk-qol-runtime",
+]
+
+[[package]]
 name = "uk-qol-mod-blood-lance"
 version = "1.0.20"
 dependencies = [
@@ -3664,6 +3673,7 @@ name = "uk-qol-proxy"
 version = "1.0.20"
 dependencies = [
  "uk-qol-mod-alchemy-recipes",
+ "uk-qol-mod-any-race-faces",
  "uk-qol-mod-blood-lance",
  "uk-qol-mod-bloodmage-cost",
  "uk-qol-mod-borderless-compat",

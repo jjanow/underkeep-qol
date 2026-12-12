@@ -1,0 +1,15 @@
+[package]
+name = "uk-qol-mod-any-race-faces"
+description = "Underkeep QoL mod: every portrait for every race at character creation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "uk_qol_mod_any_race_faces"
+
+[dependencies]
+uk-qol-runtime.workspace = true
+uk-qol-dft.workspace = true
+toml = "1.2.1"

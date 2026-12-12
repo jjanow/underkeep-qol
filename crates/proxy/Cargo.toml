@@ -41,6 +41,7 @@ uk-qol-mod-dex-crit.workspace = true
 uk-qol-mod-riposte.workspace = true
 uk-qol-mod-flame-of-conviction.workspace = true
 uk-qol-mod-blood-lance.workspace = true
+uk-qol-mod-any-race-faces.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
