@@ -1245,6 +1245,9 @@ Open section 9 items are in backlog.md section 9.
     needs one; that mod's change moves the owner onto a new point (see backlog.md section 9 `feel-the-flow`).
     - [ ] In game 1.0.7: the first mod on each point (a RecalcStats callback changes a stat on the
       character sheet; a kill callback fires once per kill from melee, spell and damage over time).
+      Before any mod subscribes, the runtime's debug probe (`crates/runtime/src/probe.rs`) can check this:
+      `[runtime] probe_shared = true` logs every point's calls, `probe_stat_bonus = N` adds N armor
+      (`Hero+0x134`) after RecalcStats. Off by default, never for players.
 
 ## 10. Players' feature requests
 

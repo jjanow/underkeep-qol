@@ -27,6 +27,7 @@ pub mod input;
 pub mod overlay;
 pub mod pattern;
 pub mod pe;
+pub mod probe;
 pub mod safe;
 pub mod save;
 pub mod savehook;
@@ -132,6 +133,12 @@ fn run(builtin: &'static [host::ModCtor]) {
     };
     if let Some(core) = &core {
         corehooks::publish(core, base);
+        // Debug only: before the mods, so its callbacks are outermost.
+        let (probe, warnings) = probe::ProbeConfig::from_extra(&config.extra);
+        for w in warnings {
+            log(&format!("config: {w}"));
+        }
+        probe::install(probe);
     }
     let h = host::Host::start(builtin, env, &config, safe);
     for line in h.summary() {
