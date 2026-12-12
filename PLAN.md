@@ -58,8 +58,6 @@ None.
 - §9/§10: which items to peel out (all are in the plan; verdicts in backlog.md).
 - `forgetfulness-potion`: saves that already opened the Tower chest get two extra potions: accept, add code to skip
   them, or "enable on early runs". (Soulforge level decided: Outer Halls.)
-- `ranged-balance`: commit a table of the pre-1.0.7 enemy ranged resists (game numbers) for the exact mode? (The
-  user asked for a fuller explanation first, 2026-12-11.)
 
 ## Last session
 

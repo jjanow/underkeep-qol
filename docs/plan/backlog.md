@@ -291,7 +291,8 @@ Items, in the post's order:
         "pre-1.0.7" is not "minus 20"), and Aura of Blades no longer adds to ranged. Hidden per-level bonus
         (+1 flat per level above 1, all attack kinds) and gear unchanged. Hit formula, per-level bonus and
         ranged damage % via a RecalcStats detour (formula code moves out of `melee-accuracy`); exact
-        pre-1.0.7 resists as a data patch (needs a committed table of the old values: decide);
+        pre-1.0.7 resists as a data patch (a committed table of the old values: decided 2026-12-11, game facts are
+        fine in the repo, CONTRIBUTING "The one hard rule"; ship it plus the minus/scale/custom modes);
         scale/subtract modes need a detour or a computed patch op. `melee-accuracy`'s `ranged_mirror`
         hard-codes DEX x 9. Details: research.md.
 - [ ] `forgetfulness-potion`: move the last Potion of Forgetfulness out of the Tower (point of no return, <30 min

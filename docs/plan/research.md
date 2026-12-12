@@ -353,8 +353,8 @@ callback in core (preferred; S-M). No existing mod hooks RecalcStats, TakeDamage
        `set = "enemy_giant_rat.ranged_physical_resist"`. Only 73 defs carry the key (others inherit via
        `parent`), and `set` needs an existing key while `add` fails if present, so the op list must be generated
        offline against 1.0.7 data (static TOML, choose set/add per record). Needs a per-def-name table of old
-       values (the older tables are by display name -> map to def names). Policy question: committing a table
-       of game numbers (public player guides print the same).
+       values (the older tables are by display name -> map to def names). Committing the table is fine
+       (decided 2026-12-11: game facts aren't game material; CONTRIBUTING "The one hard rule").
      - `scale` / `minus` / `custom`: a data patch can't compute from the current value (no such op in
        `crates/dft/src/patch.rs`), so either a post-Init detour of 0x1401df400 adjusting Monster+0x158 once per
        monster, or a TakeDamage detour that swaps +0x158 for the call when element == 0 and is_ranged == 1 and

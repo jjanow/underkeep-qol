@@ -13,7 +13,8 @@ small piece:
 - no executables or DLLs, no `base/` or `preload/` files, `.rfile`/`.db`
   data, textures, sounds or other assets;
 - no save files or pieces of them, including hex dumps in tests;
-- no extracted text, string tables, data tables or item lists;
+- no extracted text: descriptions, dialogue, string tables, or whole
+  definition files dumped to text;
 - no decompiled or disassembled code, and no Ghidra/IDA project files.
 
 The one exception is a few small, cropped screenshots of the game in
@@ -23,7 +24,12 @@ sprites or other files cut out on their own.
 
 What may go in: byte patterns (short instruction sequences with wildcards, used
 to *find* code), offsets relative to a match, field and record names a mod
-needs, and original code and documentation. Tests that need game data read it
+needs, and original code and documentation. **Game facts are fine too**:
+numbers, ids, internal names and addresses are facts, not the game's
+expression, so a mod may ship a table of them in its own format (say, each
+enemy's ranged resist in an older game version, keyed by def name). Keep it
+to what the mod needs, say which game version it comes from, and copy no
+text with it. Tests that need game data read it
 from the player's own install (`UNDERKEEP_DIR`) and skip when it's not there;
 build test inputs by hand otherwise (see `crates/dft` for an example).
 
