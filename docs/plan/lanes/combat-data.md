@@ -224,7 +224,7 @@ panic in any of the three logs.
   mutations 1 -> 2`.
 
 Not tested in game: Fast Learner's 20% experience and Beastwarden's 3 armor vs animals (data patches applied,
-numbers not read off a sheet); the Eye Stalks hit chance bonus;  the Stonebound and Twisted Blood text patches in languages other than English; new items other
+numbers not read off a sheet); the Eye Stalks hit chance bonus; the patched trait texts on screen (the patches applied: "3 of 3" etc.); new items other
 than the two rings and the War Pick as a floor entity (all 11 defs applied; only Barlo's shop opened); the
 Char-tab trait tooltips; uninstalled-runtime behaviour (documented from code); a floor item with the mod off
 and no runtime at all (the fatal case, from code only).
