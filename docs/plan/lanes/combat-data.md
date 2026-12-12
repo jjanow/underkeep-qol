@@ -157,10 +157,9 @@ README paragraph:
 
 ```
 - **New equipment** (`new-equipment`, off by default): 11 new items in the shops, using the game's own
-  pictures: a Knight's Sword, Hunter's Spear (extra damage to animals) and Recurve Bow from Ronan, a War Pick,
-  Tower Shield and Ring of the Bear (strength and health) from Brenna, a Brigandine, Studded Gloves and Scout's
-  Helmet from Ronan, and the Rings of the Fox (dexterity and critical hits) and Owl (wisdom and mana) from
-  Barlo. Names and descriptions in all seven languages. They are only sold, never found in the dungeon.
+  pictures: a Knight's Sword, Hunter's Spear (extra damage to animals), Recurve Bow, Brigandine, Studded Gloves
+  and Scout's Helmet from Ronan, a War Pick, Tower Shield and Ring of the Bear (strength and health) from
+  Brenna, and the Rings of the Fox (dexterity and critical hits) and Owl (wisdom and mana) from Barlo. Names and descriptions in all seven languages. They are only sold, never found in the dungeon.
   Before uninstalling uk-qol: new items in your bag or equipped vanish from the save, and a new item lying on
   the floor of a level you visited makes that save fail to load, so pick it up or sell it first. With uk-qol
   installed and the mod turned off, new items load as a similar game item and come back when you turn it on.
