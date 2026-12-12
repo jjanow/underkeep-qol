@@ -8,7 +8,7 @@ evidence, live in `docs/plan/`; read those only when the work needs them.
 
 | File | What's in it | When to read it |
 | --- | --- | --- |
-| [docs/plan/backlog.md](docs/plan/backlog.md) | open items (none open in sections 6, 9 and 10 since 2026-12-12) and the content requests out of reach | when a new item is added |
+| [docs/plan/backlog.md](docs/plan/backlog.md) | open items (section 6: `minimap-notes`; none in 9 and 10) and the content requests out of reach | when a new item is added |
 | [docs/plan/done.md](docs/plan/done.md) | sections 0–8: everything checked off, with findings, patterns and test evidence | when a section or mod comes up (grep the mod name) |
 | [docs/plan/research.md](docs/plan/research.md) | sections 9 and 10 checked against game 1.0.7 (2026-12-11): addresses, data fields, shapes, in-game checks per item | before building a section 9 or 10 mod (grep the name) |
 | [docs/plan/sessions.md](docs/plan/sessions.md) | older "Last session" entries | rarely |
@@ -31,13 +31,15 @@ Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
 
 ## Next, in order
 
-1. Watch for player reports on v1.1.x (Steam threads, GitHub issues), above all `new-equipment` saves,
-   `custom-portraits` pictures and running next to Awakened Evil; a reply from its author (Krugmods, messaged on
-   Nexus 2026-12-12: do AE's checks run again later, could they follow a jump already at a head).
-2. Optional Proton spot checks (`grep -n '\[ \]' docs/plan/done.md`): `item-highlight` lever or wall button,
+1. `minimap-notes` (backlog.md section 6, fuzzlecutter's request 2026-12-12): player map notes' flag on the
+   minimap, by hooking the game's minimap draw. RE first: the draw routine and its icon loop.
+2. Watch for player reports on v1.1.x (Steam threads, GitHub issues), above all `new-equipment` saves,
+   `custom-portraits` pictures and running next to Awakened Evil (its author replied 2026-12-12: nothing to
+   change; done.md section 2, save hooks).
+3. Optional Proton spot checks (`grep -n '\[ \]' docs/plan/done.md`): `item-highlight` lever or wall button,
    forest boulder, tree hole, village barrels, non-switchable brazier, the mid-session fallback look;
    `learned-recipes` mark on a moving item.
-3. Possible follow-ups: `custom-portraits` picker for an existing hero in the F10 menu (code in d292b77; the menu
+4. Possible follow-ups: `custom-portraits` picker for an existing hero in the F10 menu (code in d292b77; the menu
    wouldn't scroll to it in tests); pad focus for `stat-allocation`'s buttons; `bloodmage-cost` `red_mask` row in
    `hidden-stats`. The next game update: pattern triage per CONTRIBUTING.
 
@@ -51,13 +53,10 @@ None.
 
 ## Last session
 
-2026-12-12 (morning): v1.1.1 for a player report (Discord, screenshot): Awakened Evil (Nexus mod 18, a plugin
-of the Underkeep Mod Framework) turned off its save check ("Game_LoadFromSlot head not found") next to us. Its
-plugin searches memory for ~70 function heads and their calls when the framework loads it, after our hooks used to
-go in; ours also broke its enchanting (`itemmap`'s GetDef), casting enchantments and Storage. Moving the load hook
-to its call sites alone wasn't enough (AE checks the calls too). Fix: hooks installed at the game's first winmm
-call, patterns resolved on the exe file. Tested in game with AE installed (then removed, game folder verified
-against a hash manifest); details in done.md section 2 (save hooks). AE's files and the player's logs are in the
-untracked `3rdparty/` (local exclude). The user messaged Krugmods on Nexus; decided: no Mod Framework plugin build of
-our runtime (players who want it get it from GitHub like everyone else).
+2026-12-12 (afternoon): planning only, no code. Added `minimap-notes` (backlog.md section 6, fuzzlecutter on
+Discord): the flag of the player's map notes on the minimap, by hooking the game's minimap draw (the user's choice
+over drawing it in our HUD layer); a first look found `PlayerMapNote`, `minimap_rect`/`minimap_tile_size` and the
+minimap sprites, the draw routine is still to find. Krugmods (Awakened Evil) replied: AE checks everything once
+at startup, our v1.1.1 order is fine; their patch list checked against all our patterns, no overlap, nothing to
+change (done.md section 2, save hooks). They offered pre-release AE builds for compatibility checks.
 Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).

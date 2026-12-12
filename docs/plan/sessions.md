@@ -2,6 +2,15 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-12 (morning): v1.1.1 for a player report (Discord, screenshot): Awakened Evil (Nexus mod 18, a plugin of the
+  Underkeep Mod Framework) turned off its save check ("Game_LoadFromSlot head not found") next to us. Its plugin
+  searches memory for ~70 function heads and their calls when the framework loads it, after our hooks used to go in;
+  ours also broke its enchanting (`itemmap`'s GetDef), casting enchantments and Storage. Moving the load hook to its
+  call sites alone wasn't enough (AE checks the calls too). Fix: hooks installed at the game's first winmm call,
+  patterns resolved on the exe file. Tested in game with AE installed (then removed, game folder verified against a
+  hash manifest); details in done.md section 2 (save hooks). AE's files and the player's logs are in the untracked
+  `3rdparty/` (local exclude). The user messaged Krugmods on Nexus; decided: no Mod Framework plugin build of our
+  runtime (players who want it get it from GitHub like everyone else).
 - 2026-12-12 (night run, user asleep; release approved in advance if no problems or questions): everything left done in
   seven parallel lanes sharing the game by a lock (display, ranged, combat-data, levels, creation, portraits, input),
   each built, unit-tested and seen in game under Proton, merged one by one with full checks; a docs pass folded the lane

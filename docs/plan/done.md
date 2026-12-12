@@ -260,6 +260,27 @@ still carry open sub-checks (`- [ ]`, mostly in-game checks): `grep -n '\[ \]' d
     same day to coordinate; decided 2026-12-12: no Mod Framework plugin
     build of our runtime ("they can grab it from GitHub like everyone
     else").
+  - AE's author replied (2026-12-12; AE 1.9.2, game 1.0.7): all of AE's pattern searches, head checks and
+    hook installs run once, before the framework logs "starting the game"; nothing is checked again later,
+    and AE never unhooks or rewrites a head it patched. Mid-game it only flips one `jne` in the difficulty
+    row for a DR save (0x14025b05c, checking those 6 bytes before each flip), swaps one slot in monster
+    behaviour vtables during Dreadfall night (data), and changes Lone Wolf and fast summon turns. Its
+    patches: a 5-byte `E9` at the heads of GetDef 0x140104150, the text lookup 0x1400edcb0 and HasText
+    0x1400eda70 (its trampoline replays 15 bytes and returns to head + 15, so a detour on top must write
+    within those 15 bytes; AE calls the three through its trampolines, so its own calls skip our
+    detours); inside Game_LoadFromSlot at the enter-level call 0x140160e88 (it only checks that the menu
+    calls 0x1400d8af4 and 0x1400d8b36 go to the function); inside CanCastSkill at 0x140182578,
+    0x14018260c, 0x140182646 and 0x14018264e (it calls the function at its head); inside PaySkillCost at
+    0x140185dd5 (checking 50 bytes from there); the sprite record queue's caller 0x140152135 (head
+    checked once; the call still goes to the head, so through our detour); inside the melee attack at
+    0x140130efa, 0x14013193a and 0x140131a0e. Following a jump at a head (our old order) would need AE to
+    mask the head bytes in most of its patterns; possible later, not needed now.
+  - Checked against that list (2026-12-12): every pattern of ours resolves on the 1.0.7 exe, and none is
+    within 16 bytes of an AE site except `get_def` (our one detour on an AE head: 5-byte `jmp`, or 14 bytes
+    in the far fallback, both within AE's 15) and the text lookup and HasText, which our mods only call
+    (through AE's hook). No mod of ours writes a vtable slot or the difficulty row. So nothing to change.
+    One effect: AE's own GetDef calls skip `itemmap`, so AE would get null for a `new-equipment` item
+    whose def is missing (the mod off); the game's own lookups still get the fallback.
   - [x] In game 1.0.7 (Proton, 2026-12-12) with framework 1.0.5 + AE 1.9.2
     and 21 of our mods on: AE's warnings match a run without us (three
     unrelated ones); its save check, GetDef hook, casting enchantments,
