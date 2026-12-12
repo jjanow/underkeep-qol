@@ -2,7 +2,23 @@ id = "riposte"
 name = "Riposte"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "TODO"
+description = "Warrior's Riposte: its counterattack gets extra hit chance per skill level, and it also strikes back when the Warrior dodges the attack, not only when it hits, so Riposte builds don't have to give up Evasion. Casting Riposte itself is unchanged (it still attacks and ignores armor). Off by default: it changes the game's balance."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = false
+
+[[settings]]
+key = "accuracy_per_level"
+type = "int"
+default = 10
+min = 0
+max = 50
+label = "Counterattack hit chance per level"
+description = "Melee hit chance added to Riposte's counterattack, per level of Riposte: 10 gives +10 at level 1 and +50 at level 5 (the counter rolls like a plain attack: 100 + hit bonuses - the enemy's evasion). 0 leaves the counter's hit chance to the game."
+
+[[settings]]
+key = "on_dodge"
+type = "bool"
+default = true
+label = "Counterattack on a dodge"
+description = "The Riposte stance also strikes back when the Warrior dodges an enemy's physical attack, not only when it hits. The game's own conditions still apply: the enemy is next to the party, the Warrior holds a one-handed weapon, and the counter uses up the stance."

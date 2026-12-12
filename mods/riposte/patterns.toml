@@ -1,1 +1,26 @@
 # Patterns for riposte. Format: CONTRIBUTING.md, "Adding a mod".
+# Addresses in comments are 1.0.7 (Steam) VAs.
+
+# Riposte's counter, 0x14017def0: `(Hero* hero, Monster* monster)`. Returns
+# at once unless the monster has HP (+0xd0 > 0), stands in the 1-2 tiles in
+# front of the party, the hero is alive, has the riposte_stance effect
+# (0x4000025), and holds a one-handed melee weapon (Hero+0x230); then looks
+# up `skill_riposte` in the hero's skills, calls the hero's melee attack
+# (0x140130e10) with no weapon skill and the stance power as damage %, and
+# removes the stance. Only caller: the end of `enemy_hit` below. The match is
+# its prologue: `mov [rsp+0x18], rbx; push rsi; sub rsp, 0x90;
+# cmp dword [rdx+0xd0], 0; mov rsi, rdx; mov rbx, rcx; jle`.
+[riposte_counter]
+pattern = "48 89 5C 24 18 56 48 81 EC 90 00 00 00 83 BA D0 00 00 00 00 48 8B F2 48 8B D9 0F 8E"
+
+# A monster's attack on a hero, 0x14012f700: `(Result* out, Monster*
+# monster, Hero* hero, int ranged, AttackDef* attack) -> out`. Only caller:
+# the monster attack 0x1401ece50, once per hero it targets (`ranged` is its
+# second argument > 1).
+# For a physical attack (`attack[0] == 0`) it first rolls the dodge
+# (100 - Hero+0x128 [- Hero+0x12c when ranged]); a dodge sets out+4 = 1 and
+# returns at once. Otherwise, after the damage, it calls `riposte_counter`
+# (hero, monster) when `attack[0] == 0 && attack[3] <= 1` (signed, at
+# 0x14013051e). The match is its prologue up to `mov rsi, r8` (the hero).
+[enemy_hit]
+pattern = "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 A0 F9 FF FF 48 81 EC 60 07 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 50 06 00 00 44 89 4C 24 34 49 8B F0"
