@@ -101,3 +101,46 @@ Addresses are 1.0.7 VAs.
   `Armor 4  Evasion 10 (+5 melee, +20 ranged)`, `Resists ranged 20%, fire 50%, poison -25%` (only non-zero).
 - Settings: `details` (on), `hit_chance` (on), `details_size` (5). The mod itself stays off by default. A missing
   optional pattern drops only the armor or the hit line.
+
+## Ready-to-paste README text
+
+Mod table rows:
+
+```
+| `bone-count` | A Blood Mage's spells cost bones: the party's bone count under each Blood Mage's portrait. |
+```
+
+`bone-count` section:
+
+```
+### `bone-count`
+
+A Blood Mage's spells cost one bone each (any bone in the party inventory; with none left they cost health), but
+the game only shows bones as an inventory item. This mod writes the party's bone count under each Blood Mage's
+portrait, in the bar below the health bar that a Blood Mage leaves empty ("12 bones", red at 0). On by default.
+
+Settings: `shown` (the toggle key flips it), `toggle_key` / `toggle_pad` (unbound), `with_mana` (`beside`: if gear
+gives the Blood Mage mana, the count goes just right of the mana bar; `hide`: no count then), `text_size` (6).
+```
+
+Addition to the `enemy-health` section:
+
+```
+With `details` on (default), three small lines go under each enemy's bar, below its status icons:
+the selected hero's real chance to hit that enemy with the attack button ("Raven: 63% to hit (ranged)", or
+"can't reach" for a melee hero in the back row), the enemy's armor and evasion ("Armor 4  Evasion 10 (+20
+ranged)"), and the resistances it has ("Resists ranged 20%, fire 50%"). The hit chance is the game's own roll:
+evasion, blindness and Lucky Farsight's second roll included, and melee-accuracy's formula when that mod is on.
+Armor comes off each of your hits point for point (less your armor pierce); a resistance takes that percent of
+the damage. Since game 1.0.7 most enemies resist part of ranged damage, which the character screen doesn't show.
+Settings: `details`, `hit_chance`, `details_size` (5).
+```
+
+Addition to the `hidden-stats` section:
+
+```
+The Armor rows say what a point of armor is worth (it takes 0.6 damage off a hit, rounded up over the total), and
+the ranged rows say that the target's ranged resistance comes off a ranged hit too (the enemy-health mod shows each
+enemy's). Setting `armor_tooltips` (on): item tooltips call melee and ranged protection "Armor vs melee" and "Armor
+vs ranged", in all of the game's languages, since that is what they are (next launch).
+```
