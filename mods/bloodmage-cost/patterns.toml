@@ -35,3 +35,14 @@ rip = { disp = 2, len = 6 }
 pattern = "48 8B 15 ?? ?? ?? ?? 85 D2 7E ?? 48 8B 0D ?? ?? ?? ?? 48 8B C3 66 90 48 85 C0 78 ?? 3B DA 7D ?? 48 8B 31 48 85 F6 74 ?? 83 BE 00 01 00 00 10 75 ?? 83 BE D0 00 00 00 00 7F ?? FF C3 48 FF C0 48 83 C1 18 3B DA 7C ?? 8B D5 48 8B CF E8 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B CE E8 ?? ?? ?? ?? 33 D2 48 8B CE 44 8D 42 01 E8"
 offset = 103
 call = true
+
+# The skill tooltip's cost lines, 0x140244400: (String* out, SkillDef* def,
+# SkillState* state, a4) -> out. Builds the cost line by the def's cost kind
+# (def+0x24: Zeal, Blood Mage, stamina, mana; for a Blood Mage the text
+# skill_stat_bloodmage_cost, "Cost {sprite:hud_symbol_bone}1 ..." with the
+# bone count written in the text, or skill_stat_bloodmage_hp_cost for
+# skill_crimson_renewal), then the cooldown and stat lines. Two callers, both
+# in the skill tooltip 0x140247300. Found from the skill_stat_*_cost strings;
+# the match is its prologue up to `mov rbx, r8`.
+[skill_cost_lines]
+pattern = "48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 10 FB FF FF 48 81 EC F0 05 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 E8 04 00 00 45 33 E4 48 89 4C 24 70 4C 89 21 48 8D 3D ?? ?? ?? ?? 48 89 79 08 4C 8B F1 44 89 61 10 49 8B D8"
