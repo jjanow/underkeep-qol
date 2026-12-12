@@ -3575,6 +3575,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "uk-qol-mod-new-equipment"
+version = "1.0.20"
+dependencies = [
+ "toml",
+ "uk-qol-dft",
+ "uk-qol-runtime",
+]
+
+[[package]]
 name = "uk-qol-mod-no-starting-skill"
 version = "1.0.20"
 dependencies = [
@@ -3600,6 +3609,24 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-quickshot"
+version = "1.0.20"
+dependencies = [
+ "toml",
+ "uk-qol-dft",
+ "uk-qol-runtime",
+]
+
+[[package]]
+name = "uk-qol-mod-race-traits"
+version = "1.0.20"
+dependencies = [
+ "toml",
+ "uk-qol-dft",
+ "uk-qol-runtime",
+]
+
+[[package]]
+name = "uk-qol-mod-ranger-hunting"
 version = "1.0.20"
 dependencies = [
  "toml",
@@ -3723,10 +3750,13 @@ dependencies = [
  "uk-qol-mod-item-highlight",
  "uk-qol-mod-learned-recipes",
  "uk-qol-mod-melee-accuracy",
+ "uk-qol-mod-new-equipment",
  "uk-qol-mod-no-starting-skill",
  "uk-qol-mod-party-numbers",
  "uk-qol-mod-provoking-shout",
  "uk-qol-mod-quickshot",
+ "uk-qol-mod-race-traits",
+ "uk-qol-mod-ranger-hunting",
  "uk-qol-mod-ranger-unarmed",
  "uk-qol-mod-riposte",
  "uk-qol-mod-scarlet-shackles",

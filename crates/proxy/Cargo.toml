@@ -46,6 +46,9 @@ uk-qol-mod-stat-total.workspace = true
 uk-qol-mod-stat-allocation.workspace = true
 uk-qol-mod-skill-cycle.workspace = true
 uk-qol-mod-bone-count.workspace = true
+uk-qol-mod-race-traits.workspace = true
+uk-qol-mod-ranger-hunting.workspace = true
+uk-qol-mod-new-equipment.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

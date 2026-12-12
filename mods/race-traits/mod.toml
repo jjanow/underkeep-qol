@@ -1,0 +1,71 @@
+id = "race-traits"
+name = "Stronger racial traits"
+version = "1.0.20"
+author = "underkeep-qol"
+description = "Makes the choice of race matter more: each racial trait is scaled up, with a setting per race. Human Fast Learner gives more experience, Dwarf Deep Sight more elemental resistance, Elk Beastwarden more armor against animals, Stoneborn Stonebound more armor per step, Slugman Eye Stalks adds hit chance and makes the fire weakness bigger, and a Raven starts with more stable mutations. Existing heroes get the new values (except Raven mutations, which are rolled when a hero is made). A balance change, off by default; the trait numbers and texts take effect the next time the game starts."
+# Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
+game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
+enabled = false
+
+[[settings]]
+key = "fast_learner_xp"
+type = "int"
+default = 20
+min = 0
+max = 100
+label = "Human, Fast Learner: extra experience (%)"
+description = "Experience bonus of the Human trait (the game's: 10). Takes effect the next time the game starts."
+
+[[settings]]
+key = "deep_sight_resist"
+type = "int"
+default = 8
+min = 0
+max = 50
+label = "Dwarf, Deep Sight: elemental resistance"
+description = "Fire, ice, lightning and poison resistance of the Dwarf trait (the game's: 3 each). Takes effect the next time the game starts."
+
+[[settings]]
+key = "beastwarden_armor"
+type = "int"
+default = 3
+min = 0
+max = 10
+label = "Elk, Beastwarden: armor against animals"
+description = "Armor against animals of the Elk trait (the game's: 1). Takes effect the next time the game starts."
+
+[[settings]]
+key = "stonebound_armor"
+type = "int"
+default = 2
+min = 1
+max = 5
+label = "Stoneborn, Stonebound: armor per step"
+description = "Armor the Stoneborn gains at levels 1, 5, 9 and 13 (the game's: 1 each, so 4 at level 13). Changes the character sheet at once; the trait's text follows the next time the game starts."
+
+[[settings]]
+key = "eye_stalks_hit_chance"
+type = "int"
+default = 5
+min = 0
+max = 30
+label = "Slugman, Eye Stalks: extra hit chance"
+description = "Melee and ranged hit chance the Slugman trait adds (the game's: none; the trait already makes the hero immune to critical hits). Takes effect the next time the game starts."
+
+[[settings]]
+key = "eye_stalks_fire_damage"
+type = "int"
+default = 300
+min = 100
+max = 400
+label = "Slugman, Eye Stalks: fire damage taken (%)"
+description = "Fire damage a Slugman takes, after resistance (the game's: 200, double). 300 makes the weakness matter; 100 removes it. Applies at once; the trait's text follows the next time the game starts."
+
+[[settings]]
+key = "twisted_blood_stable"
+type = "int"
+default = 2
+min = 1
+max = 4
+label = "Raven, Twisted Blood: stable mutations"
+description = "Stable (good) mutations a Raven starts with (the game's: 1; the one unstable mutation stays). Only for heroes made while the mod is on: mutations are rolled when a hero is made."

@@ -1,0 +1,3 @@
+# Patterns for new-equipment. Format: CONTRIBUTING.md, "Adding a mod".
+# None: the items are data patches; the fallback for saves is the runtime's
+# (runtime::itemmap, core pattern get_def).

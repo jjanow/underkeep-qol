@@ -25,6 +25,7 @@ pub mod hud;
 pub mod i18n;
 pub mod iat;
 pub mod input;
+pub mod itemmap;
 pub mod overlay;
 pub mod patchtext;
 pub mod pattern;
@@ -147,6 +148,7 @@ fn run(builtin: &'static [host::ModCtor]) {
         log(&line);
     }
     let mod_patches = h.active_patches();
+    itemmap::register(&h.all_item_fallbacks());
     host::install(h);
     // Save and data-patch hooks, before the startup gate opens.
     if let Some(core) = core {

@@ -52,6 +52,14 @@ rip = { disp = 3, len = 7 }
 [deftable_parse]
 pattern = "48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 20 49 8B E8 8B F2 48 8B F9 83 FA 04 0F 8E ?? ?? ?? ?? 80 39 FF"
 
+# GetDef(const String& name, DefType type) -> DefTable* (0x140104150 in
+# 1.0.7, Defs.cpp): looks the name up in the type's table (type 3 = objects:
+# items, enemies, level objects); unknown -> logs "Unknown object def %1."
+# and returns null. Hooked by runtime::itemmap (item fallbacks). The match is
+# its prologue up to the table lookup call.
+[get_def]
+pattern = "40 55 53 48 8D 6C 24 B8 48 81 EC 48 01 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 45 18 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 63 CA 48 8B D3 48 C1 E1 05 48 03 C8 E8"
+
 # ---- Shared hooks (runtime::shared) ----
 # Detoured only when a mod subscribes to them.
 

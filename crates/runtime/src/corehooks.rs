@@ -105,6 +105,7 @@ pub fn install(
     let mut hooks = HookSet::new("core");
     crate::savehook::install(&mut hooks, patterns, base);
     crate::datapatch::install(&mut hooks, patterns, base, patches, log_defs);
+    crate::itemmap::install(&mut hooks, patterns, base);
     crate::hud::install(patterns, base);
     crate::overlay::layer::install(&mut hooks, patterns, base);
     match hooks.enable() {
@@ -138,6 +139,7 @@ mod tests {
             "ranged_attack",
             "attack_result",
             "deftable_parse",
+            "get_def",
             "g_gui_layout",
             "g_game_state",
             "g_hud_mode",
@@ -179,6 +181,7 @@ mod tests {
                 "melee_attack" => Some(0x130e10),
                 "ranged_attack" => Some(0x134690),
                 "attack_result" => Some(0x1293a0),
+                "get_def" => Some(0x104150),
                 _ => None,
             };
             if let (true, Some(w)) = (is_107, want) {

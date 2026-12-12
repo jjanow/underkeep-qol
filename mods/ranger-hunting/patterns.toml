@@ -1,0 +1,13 @@
+# Patterns for ranger-hunting. Format: CONTRIBUTING.md, "Adding a mod".
+# Addresses in comments are 1.0.7 (Steam) VAs.
+
+# SpawnLoot, 0x140147920: `(String* loot, int2 tile, int2 tile, float2*
+# offset, int a5, String* a6)`, a wrapper that copies the offset and calls
+# 0x140147730. The script command `drop_loot` (case 0x9e of the entity
+# script executor 0x1400dcbc0, at 0x1400e35c9) calls it for each loot
+# string with the entity's tile (`Entity+0x34`, twice), `&Entity+0x48`,
+# `Entity+0x40` and an empty String; enemies run `drop_loot $loot` on kill.
+# It splits the string on spaces, rolls each `item:count%chance` and drops
+# the items on the floor. The match is the whole wrapper up to its call.
+[spawn_loot]
+pattern = "48 83 EC 38 48 8B 44 24 68 F3 41 0F 10 01 F3 41 0F 10 49 04 4C 8D 4C 24 58 48 89 44 24 28 8B 44 24 60 89 44 24 20 F3 0F 11 44 24 58 F3 0F 11 4C 24 5C E8"

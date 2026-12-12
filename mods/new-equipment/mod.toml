@@ -1,0 +1,7 @@
+id = "new-equipment"
+name = "New equipment"
+version = "1.0.20"
+author = "underkeep-qol"
+description = "Adds 11 new items to the shops: a Knight's Sword, Hunter's Spear, War Pick and Recurve Bow, a Brigandine, Studded Gloves, Scout's Helmet and Tower Shield, and the Rings of the Bear, Fox and Owl (Ronan the armorer, Brenna and Barlo sell them, one of each). They use the game's own pictures and are balanced between the game's middle and upper shop tiers. They are only sold, never found in the dungeon. Uninstalling: while uk-qol is installed, a new item in a save turns into a similar game item when this mod is off, and comes back when it is on again. If you remove uk-qol itself, new items in your bag or equipped vanish from the save; a new item lying on the floor of a visited level (dropped, thrown, or left in an alcove) makes that save fail to load, so pick such items up (or sell them) before you uninstall. Off by default; takes effect the next time the game starts."
+game_builds = "any"
+enabled = false

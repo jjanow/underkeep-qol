@@ -1,0 +1,29 @@
+# Patterns for race-traits. Format: CONTRIBUTING.md, "Adding a mod".
+# Addresses in comments are 1.0.7 (Steam) VAs.
+
+# Hero::InitRaceTraits, 0x140173db0: `(Hero* hero)`. Removes every racial
+# trait and mutation (a table of their status ids), then adds the hero's race
+# trait by `Hero+0x90` (raven, 4: Twisted Blood, then one stable and one
+# unstable mutation). Called when a hero is made (constructors
+# 0x140172230/430/500) and when race or class is picked on the creation
+# screen (0x14028b470/590); not on load. The match is its prologue up to
+# `mov rdi, rcx` and the first load of the trait table.
+[init_race_traits]
+pattern = "48 89 5C 24 10 48 89 74 24 18 55 57 41 56 48 8D AC 24 40 FD FF FF 48 81 EC C0 03 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 B0 02 00 00 48 8B F9 66 0F 6F 05"
+
+# The stable mutation roller, 0x1401740d0: `(Hero* hero, bool a2)`. Adds one
+# random positive mutation the hero doesn't have yet. Found as the first call
+# of InitRaceTraits' raven tail: `cmp dword [rdi+0x90], 4; jne; xor edx, edx;
+# mov rcx, rdi; call <stable>; xor edx, edx; mov rcx, rdi; call <unstable>`.
+[stable_mutation]
+pattern = "83 BF 90 00 00 00 04 75 15 33 D2 48 8B CF E8 ?? ?? ?? ?? 33 D2 48 8B CF E8"
+offset = 14
+call = true
+
+# Hero::TakeDamage, 0x14017d060: `(Hero* hero, int amount, int element,
+# int a4) -> int`. Shields absorb first, then the element's resist; for fire
+# (element 1, resist Hero+0x188) the amount is doubled if the hero has Eye
+# Stalks (status 0x4a) and again with Molting Season (0x97). The match is its
+# prologue up to `mov rbx, rcx; xor edi, edi`.
+[hero_take_damage]
+pattern = "48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 C0 FC FF FF 48 81 EC 40 04 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 30 03 00 00 45 8B F1 45 8B F8 44 89 44 24 44 48 8B D9 33 FF"
