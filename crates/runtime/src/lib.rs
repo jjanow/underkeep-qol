@@ -25,6 +25,7 @@ pub mod hud;
 pub mod i18n;
 pub mod iat;
 pub mod input;
+pub mod itemmap;
 pub mod overlay;
 pub mod patchtext;
 pub mod pattern;
