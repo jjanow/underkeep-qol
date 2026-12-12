@@ -26,9 +26,15 @@ In order of difficulty; each ships when done, with settings and tests.
     attack); the hero attack routine 0x1401313a0 clears the flag after the
     attack. The cast sets it for skill effect 0x18 when the class is 1 or 3
     (Paladin, or Archer?); unchecked which Archer skill, if any, uses it.
-  - [ ] Proton: `ranged_mirror` on forest rats (a hero with STR + DEX < 18
+  - [x] Proton: `ranged_mirror` on forest rats (a hero with STR + DEX < 18
     gets a negative change), a broken custom formula shows the toast. No
     Paladin in the test party, so RS is untested in game.
+    2026-12-12 (Proton, main 2673acc, vultures in Fangroot Forest): Flandall (Paladin, STR 11 DEX 3)
+    `base 86 instead of 100 (melee bonus 0 -> -14)`, with Righteous Strike `RS 1 -> base 96`; the elk
+    Warrior (STR 15 DEX 40) `base 270`. Custom formula `STR +` typed in the F10 menu: toast "Melee
+    accuracy: custom formula error (unexpected end); using the game's hit chance" and the log line
+    `custom formula "STR +": unexpected end; melee attacks use the game's chance`; back to
+    `ranged_mirror` it logs the formula again.
   - [ ] Windows.
 - [ ] `party-numbers` (a player's request, 2026-11-20: "display character
       hit points, mana & stamina on screen"): numbers on the portrait bars.

@@ -966,12 +966,15 @@ In order of difficulty; each ships when done, with settings and tests.
     0x164, `HERO_RIGHTEOUS` 0x20e, `HIT_CHECK_OFFSET` 0x135. Party heroes
     are found through `savehook`, whose `HERO_SIZE` must be 0x2d0 for
     heroes 2-4.
-    - [ ] In game 1.0.7: a melee attack by a hero in slots 2-4 logs `base N
+    - [x] In game 1.0.7: a melee attack by a hero in slots 2-4 logs `base N
       instead of 100` with the right STR/DEX and the bonus is back to the
       game's value afterwards; a Paladin's Righteous Strike attack with
       `ranged_mirror` shows RS 1; a ranged shot doesn't go through the hook.
       2026-12-11 (Proton): Slimethor (slot 2) logs `base 108`; a bow shot doesn't go
-      through the hook. Still open: the bonus restored afterwards, Righteous Strike.
+      through the hook. 2026-12-12 (Proton, main 2673acc, `ranged_mirror`): Flandall (Paladin, STR 11 DEX 3)
+      after casting Righteous Strike `RS 1 -> base 96 instead of 100 (melee bonus 0 -> -4)`, his next plain
+      attack `RS 0 -> base 86 (melee bonus 0 -> -14)`; every attack starts from `melee bonus 0` again, so the
+      bonus is restored after each one (also after Riposte's counter: `50 -> 220`, next attack `0 -> 170`).
 - [x] `learned-recipes` (a player's request, 2026-11-16; built 2026-11-17):
       learned recipes get a check mark on their icon and a tooltip line.
   - Learned = the recipe id is in `Party+0xb30` (count) / `+0xb38`
@@ -1256,7 +1259,8 @@ Open section 9 items are in backlog.md section 9.
     - [x] In game 1.0.7 (Proton, 2026-12-11, main 9032d9c, with the debug probe): every point installs
       once (`shared hooks: … installed` x4) and turning a mod off and on adds none. RecalcStats: the probe's
       +5 armor shows on the sheet (Flandall 11, gear 6) and doesn't build up. MonsterKilled: once per kill, by
-      melee and by damage over time (Blood Lance's bleed); a spell kill not seen. Ranged shots don't go
+      melee and by damage over time (Blood Lance's bleed); a spell kill not seen then (seen 2026-12-12: a
+      Fireball kill gave feel-the-flow's `+6 mana (kill): 313 -> 319`). Ranged shots don't go
       through the melee attack.
       Before any mod subscribes, the runtime's debug probe (`crates/runtime/src/probe.rs`) can check this:
       `[runtime] probe_shared = true` logs every point's calls, `probe_stat_bonus = N` adds N armor
@@ -1292,7 +1296,7 @@ Section 9 mods built 2026-12-11 (moved from backlog.md; each off by default, its
       **User's decision (2026-12-11, walk-through):** keep.
       **Built 2026-12-11:** data patches from settings: `status_effects.provoking_shout` gets `bonus { immunity_to_critical = 1 }` (after an `expect` on its `combine`; the `add` fails if an update gives the status a bonus), and the English summary gets a sentence (`replace` on " rounds."). No settings.
       - [x] In game 1.0.7 (Proton, 2026-12-11, main b1b1f2e, all section 9 mods on): summary sentence and an "Immunity to critical damage" row on the tooltip; the Shout redirects the next attack.
-      - [ ] In game 1.0.7: the immunity itself in combat, with a Warrior who isn't immune already (the test Warrior was a slugman, immune by race).
+      - [x] In game 1.0.7: the immunity itself in combat, with a Warrior who isn't immune already (the test Warrior was a slugman, immune by race). (Proton, 2026-12-12, main 2673acc, edited quicksave/autosave in Fangroot Forest: party Paladin Flandall, an elk Warrior, Ranger, Wizard; then Wizard, Warrior, Blood Mage, Ranger; enabled vultures placed in a line east of the party; test-only patch: vulture crit 100%, health 300): elk Warrior, before the Shout "Duskwither critically hits Slimethor for 24 damage!"; with the Shout up the combat log says "Slimethor is immune to critical damage!" and "Duskwither hits Slimethor for 4 damage"; after it ran out, crits again (on Flandall and Slimethor).
 - [x] `riposte` (Warrior): Riposte overlaps Slice and Dice (both deal damage and ignore armor). (a) Replace its
       armor piercing with extra melee accuracy (setting, amount TBD after RE); (b) let it also trigger on dodged
       attacks, so Riposte builds don't have to lower Evasion (setting, author: "if possible"). RE: Riposte's proc
@@ -1306,7 +1310,7 @@ Section 9 mods built 2026-12-11 (moved from backlog.md; each off by default, its
       **Built 2026-12-11** (two plain detours, `mods/riposte`): (a) `accuracy_per_level` (default 10): the counter 0x14017def0 `(hero, monster)` raises `Hero+0x164` by level x 10 for the call (restored only if unchanged; stacks with `melee-accuracy`, which runs inside it); (b) `on_dodge` (default on): after the enemy hit 0x14012f700 `(out, monster, hero, ranged, attack)` returns a dodge (`out+4 == 1`) and the game's guard passes (`*attack == 0`, `attack[0xc] <= 1`, signed, at 0x14013051e), the mod calls the counter at its address (so (a) applies too). No extra ranged guard (the game has none; the counter's adjacency check limits it).
       **Correction to research.md:** casting Riposte does attack (cast 0x140184e10, `skill_type` weapon_attack = SkillDef+0x28 == 1, calls the hero attack 0x1401328d0 with the skill state), and that swing pierces armor (`ignore_armor` from the 6th argument of the melee attack). Only the counter ignores it. So no `ignore_armor` patch: the tooltip line is true.
       - [x] In game 1.0.7 (Proton, 2026-12-11, main b1b1f2e, all section 9 mods on): after an enemy hit, `counter check: Riposte level 3, melee hit bonus 0 -> 30 for the call`, melee-accuracy then `30 -> 54`, the counter hit for 22.
-      - [ ] In game 1.0.7: a counter on a dodge (dodges came only while the stance was down).
+      - [x] In game 1.0.7: a counter on a dodge (dodges came only while the stance was down). (Proton, 2026-12-12, main 2673acc, edited quicksave/autosave in Fangroot Forest: party Paladin Flandall, an elk Warrior, Ranger, Wizard; then Wizard, Warrior, Blood Mage, Ranger; enabled vultures placed in a line east of the party; test-only patch: vulture crit 100%, health 300): Warrior with DEX 40, Riposte 5: `riposte: 1:Slimethor dodged in the Riposte stance: calling the counter`, `melee hit bonus 0 -> 50 for the call`; combat log "Burrower misses Slimethor. Slimethor hits Burrower for 32 damage."
 - [x] `divine-guard` (Paladin): practically a waste of points; Sacred Bulwark gives almost the same for the same
       cost. Duration grows with skill level; recasting refreshes, doesn't stack. Settings: duration per level.
       **1.0.7 check (2026-12-11):** feasible, S, data patch: it is a passive giving +level armor for 1 turn on
@@ -1325,7 +1329,7 @@ Section 9 mods built 2026-12-11 (moved from backlog.md; each off by default, its
       **User's decision (2026-12-11, walk-through):** the detour, per-level damage per Zeal (default [3, 4, 5, 6, 8]); patch the tooltip text too.
       **Built 2026-12-11** (`mods/flame-of-conviction`): detour of the skill damage 0x140186220 (7 args; the 5th is the skill state, its def is used): for a Paladin (`Hero+0x94 == 1`) casting `skill_flame_of_conviction`, the def's damage and step (+0x54/+0x58/+0x5c/+0x60) hold `damage_per_zeal[level]` for the call, then the game's values come back (a nested call doesn't swap twice); guard: the Zeal rule at +0x100. Tooltip: detour of the skill text formatter 0x140246b00 (only caller: the skill tooltip 0x140247300; Flame has a hard-coded `{skill_damage}` case) with the same swap at the tooltip's level, so every language shows it; optional patterns, a miss leaves the game's 3. Setting `damage_per_zeal` default `3, 4, 5, 6, 8`, applies at once.
       - [x] In game 1.0.7 (Proton, 2026-12-11, main b1b1f2e, all section 9 mods on): level 3 tooltip 5 per Zeal (next level 6); log `level 3, 1 Zeal: 5 fire damage per Zeal`, the combat log 5 damage.
-      - [ ] In game 1.0.7: a cast at 5 Zeal (Zeal edited into a save doesn't survive loading).
+      - [x] In game 1.0.7: a cast at 5 Zeal (Zeal edited into a save doesn't survive loading). (Proton, 2026-12-12, main 2673acc, edited quicksave/autosave in Fangroot Forest: party Paladin Flandall, an elk Warrior, Ranger, Wizard; then Wizard, Warrior, Blood Mage, Ranger; enabled vultures placed in a line east of the party; test-only patch: vulture crit 100%, health 300): Zeal built by basic hits (Righteous Strike's extra Zeal on a hit), 5/5; log `Flame of Conviction level 5, 5 Zeal: 8 fire damage per Zeal`, combat log "Flandall hits Duskwither for 44 damage" (40 plus the game's spread) and a stun; Zeal back to 0/5.
 - [x] `invisibility-cooldown` (Wizard): Invisibility has no cooldown and can be cast as the last action of every
       turn (author: 305 mana, 7 mana a cast with Archmage clothes = 43 casts). Give it a cooldown, setting with
       3 turns as default (author: 3 or 5). RE: the skill def's cooldown field (Arcane Lock has one).
@@ -1355,7 +1359,7 @@ Section 9 mods built 2026-12-11 (moved from backlog.md; each off by default, its
       **Correction to research.md:** 0x1401328d0 is the melee driver (Flurry Thrust; lane B's table is right), 0x140133ce0 the ranged driver, 0x140133760 the thrown attack `(out, item, target)` with no hero, so thrown items don't count.
       Known limit: in `spell_cost` mode CanCastSkill (0x140182300, a plain detour of `bloodmage-cost`) still asks for the full cost and the tooltip shows it; making CanCastSkill a shared point would fix it.
       - [x] In game 1.0.7 (Proton, 2026-12-11, main b1b1f2e, all section 9 mods on): mana_on_kill at level 2: three kills `+3 mana (kill): 60 -> 63`, `63 -> 66`, `41 -> 44`; the summary sentence shows.
-      - [ ] In game 1.0.7: modes mana_on_hit (melee and ranged) and spell_cost.
+      - [x] In game 1.0.7: modes mana_on_hit (melee and ranged) and spell_cost. (Proton, 2026-12-12, main 2673acc, edited quicksave/autosave in Fangroot Forest: party Paladin Flandall, an elk Warrior, Ranger, Wizard; then Wizard, Warrior, Blood Mage, Ranger; enabled vultures placed in a line east of the party; test-only patch: vulture crit 100%, health 300), level 5, mode changed in the F10 menu (applies at once): ranged (sling) `+3 mana (ranged hit): 400 -> 403`, melee (a wizard in front with a sword) `+3 mana (melee hit): 395 -> 398`, misses give nothing; spell_cost: Fire Spark `skill cost 8 -> 5 (level 5)`, mana 400 -> 395; mana_on_kill after a Fireball kill `+6 mana (kill)`.
 - [x] `alchemy-recipes`: recipes that turn two lesser potions into one stronger potion restore less than the two
       inputs. Change them to augment one lesser potion: e.g. Empty Flask + Potion of Minor Healing + Crimsonspire
       Berries -> Potion of Healing (same for mana and stamina). Mushroom Stew: make Hearty Mushroom Stew an
@@ -1415,7 +1419,7 @@ Section 9 mods built 2026-12-11 (moved from backlog.md; each off by default, its
       **User's decision (2026-12-11, walk-through):** chance and duration as settings only; no extra effect.
       **Built 2026-12-11:** data patch of the paralyze: chance 50 (+10 per level), duration 2 (+0), each a setting; the English summary says "rounds" when it can last more than one. Defaults chosen by us (the backlog had no numbers): 50..90%, 2 rounds.
       - [x] In game 1.0.7 (Proton, 2026-12-11, main b1b1f2e, all section 9 mods on): level 2 tooltip "60% chance to Paralyze the target for 2 rounds".
-      - [ ] In game 1.0.7: a paralyze of 2 rounds in combat.
+      - [x] In game 1.0.7: a paralyze of 2 rounds in combat. (Proton, 2026-12-12, main 2673acc, edited quicksave/autosave in Fangroot Forest: party Paladin Flandall, an elk Warrior, Ranger, Wizard; then Wizard, Warrior, Blood Mage, Ranger; enabled vultures placed in a line east of the party; test-only patch: vulture crit 100%, health 300): level 5 (90%) on a vulture 3 tiles away: "Duskwither is paralyzed and cannot move!"; its tooltip still says Paralyzed after the first skipped round, gone after the second; it stayed on its tile both enemy turns and stepped closer on the third.
 - [x] `scarlet-shackles` (Blood Mage): its paralyze is melee-only and wears off before the party can move away.
       The author later called it a minor side bonus (it also stops Burrowers burrowing; the 100% bleed is the
       point), so low priority: a longer paralyze (setting) at most.
@@ -1425,7 +1429,7 @@ Section 9 mods built 2026-12-11 (moved from backlog.md; each off by default, its
       **User's decision (2026-12-11, walk-through):** keep, normal priority.
       **Built 2026-12-11:** data patches: `replace` appends ` 0 N` (setting, default 2) to the script's paralyze line (needs the new `replace` op so no whole game script is copied), and the stat_3 number in the 7 `text_skills_<lang>` tables.
       - [x] In game 1.0.7 (Proton, 2026-12-11, main b1b1f2e, all section 9 mods on): tooltip Paralyze duration 2.
-      - [ ] In game 1.0.7: the paralyze lasts 2 rounds in combat.
+      - [x] In game 1.0.7: the paralyze lasts 2 rounds in combat. (Proton, 2026-12-12, main 2673acc, edited quicksave/autosave in Fangroot Forest: party Paladin Flandall, an elk Warrior, Ranger, Wizard; then Wizard, Warrior, Blood Mage, Ranger; enabled vultures placed in a line east of the party; test-only patch: vulture crit 100%, health 300): Shackles level 5 rooted the two adjacent vultures; quicksaves (F5) read back: `paralyze` duration 2 right after the cast, 1 after one round, gone after two; the rooted ones stayed on their tile.
 - [x] `blood-lance` (Blood Mage): Bloodfall beats Blood Lance: blood damage items add a flat bonus that
       Bloodfall applies three times per hit, and with bones it costs nothing. Options: a higher bone cost for
       Bloodfall, or Blood Lance pierces enemies on several tiles in a line (author's ideas). Note: Bloodfall is
@@ -1437,7 +1441,8 @@ Section 9 mods built 2026-12-11 (moved from backlog.md; each off by default, its
       **User's decision (2026-12-11, walk-through):** build three options, each its own setting, off by default: Blood Lance area damage (data), a Bloodfall bone cost in `bloodmage-cost` (the PaySkillCost shared point, built), and a true line pierce for Blood Lance (new code, L). No Bloodfall HP cost.
       **Built 2026-12-11:** `mods/blood-lance` (both off by default): `area_damage` (data, next launch: `damage_area` 0 -> 1; it hits every live monster on the target's tile plus breakables there, target first; the damage is dealt in the cast, branch on SkillDef+0x68, lookups 0x140186c80 one target, 0x140186e90 group, 0x1401870d0 breakables; the projectile is only visual) and `pierce` (plain detour of the cast `Hero::UseSkill` 0x140184e10: before the cast it reads the target tile, after it walks on away from the party up to the lance's reach of 4 tiles, stopping at a tile with no map cell 0x1401a6a60 or blocked sight 0x1401255f0, and hits one monster per tile (all with area on) through the skill damage 0x140186220 called by address, so `flame-of-conviction`'s detour and AttackResult see it; its pattern anchors on the call site 0x140185705). `bloodmage-cost` got `bloodfall_bones` (1-5, default 1 = game): with N bones Bloodfall takes the game's one plus N-1 through the stack remover 0x140143420; with fewer, health and the bones are kept (CanCastSkill has no "not enough bones" result). No Bloodfall HP cost (user).
       - [x] In game 1.0.7 (Proton, 2026-12-11, main b1b1f2e, all section 9 mods on): `bloodfall_bones = 3`: `Bloodfall took 2 more bone(s)`, `bones 141 -> 138`; default bloodmage-cost unchanged (`bones 142 -> 141`); the area patch applies.
-      - [ ] In game 1.0.7: area_damage on a group, pierce on enemies behind the target (log `pierced N more`; walls stop it). Bloodfall's tooltip still says 1 bone with `bloodfall_bones` > 1.
+      - [x] In game 1.0.7: area_damage on a group, pierce on enemies behind the target (log `pierced N more`; walls stop it). Bloodfall's tooltip still says 1 bone with `bloodfall_bones` > 1. (Proton, 2026-12-12, main 2673acc, edited quicksave/autosave in Fangroot Forest: party Paladin Flandall, an elk Warrior, Ranger, Wizard; then Wizard, Warrior, Blood Mage, Ranger; enabled vultures placed in a line east of the party; test-only patch: vulture crit 100%, health 300), both settings on: one cast at three vultures on the tile in front and one each 2, 3, 4 and 5 tiles out: `blood-lance: pierced 3 more enemies behind (-21, -48)`; a quicksave read back shows all three on the front tile and those at 2-4 tiles damaged (281-290 of 300), the one at 5 tiles untouched (reach 4). `bloodfall_bones = 4` (menu): the tooltip still shows 1 bone (known), the cast `Bloodfall took 3 more bone(s)`, `bones 180 -> 176`.
+      - [ ] In game 1.0.7: walls stop the pierce (no spot with an enemy behind a wall in reach was set up).
 - [x] Larger potions and the two stews: merged into `alchemy-recipes` above.
 
 ## 10. Players' feature requests
