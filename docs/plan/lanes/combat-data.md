@@ -151,7 +151,8 @@ README paragraph:
 - Uninstall risk (in the mod description and README): with uk-qol removed, bag/equipped new items vanish (logged
   "Unknown object def"); a new item dropped on a visited level's floor makes that save fail to load
   (SpawnSavedEntity's fatal error); an item sold to a merchant is in the shop's save state (`balance`), which the
-  game would look up by name (not traced whether that drops silently).
+  game looks up by name when the shop opens (Shop::Open 0x14019d670 creates each stock line through the item
+  factory and skips a null item, so with the def gone the line is silently left out: harmless).
 
 README paragraph:
 
