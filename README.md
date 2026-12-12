@@ -17,15 +17,9 @@ Underkeep has no official mod support. This project adds it in a way that:
 **Status:** released. The current version is
 [1.0.20](https://github.com/jjanow/underkeep-qol/releases/latest), for the
 current game version, 1.0.7. Older game versions aren't supported: Steam
-always updates the game to the latest version. The loader, overlay (F10 / L3+R3), manager and the first six mods are
-tested on Windows and on Linux with Proton; `item-highlight` (new in 1.0.2;
-group colors, apple trees, campfires, torches and see-through items in
-1.0.19) only on Linux with Proton so far, as is `melee-accuracy` (new in 1.0.5;
-its formula choices new in 1.0.6) and
-`learned-recipes` (new in 1.0.7) and extra-skill-slots' game tooltip (new in 1.0.10)
-and `shop-sort` (new in 1.0.11) and `party-numbers`, `enemy-health` and
-`hidden-stats` (new in 1.0.13; its Spell Mana Cost row new in 1.0.17) and
-`item-cooldowns` (new in 1.0.16); item-highlight's dug graves and floor braziers
+always updates the game to the latest version. Everything is tested on Linux with
+Proton (Proton runs the game's Windows build); native Windows hasn't been tested.
+Item-highlight's dug graves and floor braziers
 (new in 1.0.19) haven't been tried in game yet, and the manager keeping other
 launch options when it sets ours (new in 1.0.14) is unit-tested only. Every
 mod has been tried on game 1.0.7 with Proton. `weapon-swap` is
@@ -204,8 +198,8 @@ On **Linux** (Proton) Wine prefers its built-in winmm, so the game needs a DLL
 override. In Steam, *Properties → Launch Options*:
 `WINEDLLOVERRIDES="winmm=n,b" %command%`
 
-This works on Windows with no extra setup, and under Steam (Flatpak) with
-Proton: the runtime loads in game version 1.0.7 and audio, gamepad,
+Windows needs no extra setup for this (it looks in the game folder first).
+Tested under Steam (Flatpak) with Proton: the runtime loads in game version 1.0.7 and audio, gamepad,
 save/load and quit work normally.
 
 The manager sets this up or prints the exact line to paste.

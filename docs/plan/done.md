@@ -64,6 +64,10 @@ mostly in-game checks): `grep -n '\[ \]' docs/plan/done.md`.
     The launch option is set in `userdata/<account>/config/localconfig.vdf`
     (`LaunchOptions` in the app's block) while Steam is closed.
 - [x] Confirm it loads on **Windows** with no extra setup.
+  - **Correction, 2026-12-12:** the user has had no Windows machine for over a year, so the "Windows tests",
+    "Windows reports" and "the user's Windows PC" dated 2026-11-14 in this file did not happen as written. Their
+    source isn't known; treat every native-Windows result in this file as unverified. The fixes they led to were
+    tested under Proton. Testing is Proton only (section 6).
   - 2026-11-14, the user's first Windows test: it loads and runs. Found:
     the HUD widgets covered the game's cursor, slot II looked flat, and a
     held drag into slot II bounced back (all fixed, see section 6 weapon-swap).
@@ -497,7 +501,7 @@ offsets and patterns in each mod's `patterns.toml` with a comment.
 In order of difficulty; each ships when done, with settings and tests.
 
 Testing is on Linux with Proton only: no Windows machine, and Wine/Proton stands in for Windows (the user's
-decision, 2026-12-12). Older "Windows" results below are from earlier reports; no item waits on a Windows check.
+decision, 2026-12-12). No item waits on a Windows check.
 
 - [x] `skip-logos`: start on the main menu without the startup logos; one
       on/off setting, nothing saved.
@@ -895,7 +899,7 @@ decision, 2026-12-12). Older "Windows" results below are from earlier reports; n
       defaults, so `game_config.txt` leaves them out), the game log says
       `Changing display mode to emulated borderless fullscreen...`. Without
       the mod the same settings log `...to borderless fullscreen...`.
-    - Windows (user, 2026-11-14): works.
+    - Windows: not tested (see the correction in section 1).
   - Game 1.0.7: `borderless_choice` 0x14006d3c1, the same code.
 - [x] `item-highlight`: items on the ground, containers, switches, usable
       and breakable objects are recolored in the dungeon view (default `#33FF33`, strength 0.85),
@@ -1265,8 +1269,7 @@ decision, 2026-12-12). Older "Windows" results below are from earlier reports; n
     `macos-14` images are retired; now `macos-15`, and the rerun (run
     43648802829) passed every job.
   - 2026-11-14: version 1.0.0 (workspace and every `mod.toml`), tag `v1.0.0`
-    pushed for the first release; Windows testing (sections 1, 6) is done from
-    that build.
+    pushed for the first release.
   - 2026-11-14: release `v1.0.0` published (run 43656770879): both manager
     tarballs, the Windows manager, the runtime and patterns zips,
     `SHA256SUMS`.
@@ -1347,7 +1350,7 @@ decision, 2026-12-12). Older "Windows" results below are from earlier reports; n
     (unless edited by hand). Also: `install` no longer asks to paste the
     launch option when it's set and the only other Steam account never ran
     the game.
-  - Windows: the user's tests (section 1). Steam Deck: not tested; the user has
+  - Windows: not tested (no Windows machine; see the correction in section 1). Steam Deck: not tested; the user has
     no Deck (decided 2026-11-14: left to user reports).
 - [x] README: replace "planned" with real install steps and screenshots.
   - 2026-11-14: *Installing* section (Windows, Linux, Deck, macOS, by hand,
