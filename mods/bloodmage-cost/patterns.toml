@@ -4,12 +4,8 @@
 # Hero::PaySkillCost (0x140185c80) is the runtime's shared point
 # PaySkillCost (crates/runtime/patterns/core.toml, pay_skill_cost).
 
-# Hero::CanCastSkill(Hero*, u64 skill ref) -> int, 0x140182300 (0 =
-# can cast). Called by the HUD (button state), the round action and
-# Hero::UseSelectedSkill. For a Blood Mage: any bone in the party inventory
-# -> 0, else hp <= cost -> 8 ("not enough health").
-[can_cast_skill]
-pattern = "48 89 74 24 10 57 48 83 EC 20 33 FF 48 8B F1 85 D2 78 ?? 3B 91 78 02 00 00 7D"
+# Hero::CanCastSkill (0x140182300) is the runtime's shared point
+# CanCastSkill (crates/runtime/patterns/core.toml, can_cast_skill).
 
 # Hero::LoseHP(Hero*, int), 0x14017dc30: the call after PaySkillCost's bone
 # loop (its only caller in the exe). The match is that loop:

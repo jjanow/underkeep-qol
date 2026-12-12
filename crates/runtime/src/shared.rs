@@ -179,16 +179,36 @@ pub enum Point {
     /// attack's outcome notes it here while that attack's own point is
     /// running (as `feel-the-flow` does for ranged shots).
     AttackResult,
+    /// `Hero::CanCastSkill(Hero* hero, u64 skill_ref) -> int` (0x140182300
+    /// in 1.0.7): whether a skill may be used now; 0 = yes, else a reason
+    /// (3 silenced, 4 not learned, 5 level too low, 6 on cooldown, 8 not
+    /// enough health, 9 Zeal, 10 stamina, 11 mana, 0x0c..0x15 wrong
+    /// weapon). Only the low 32 bits of the return value mean anything.
+    /// `skill_ref`'s low dword indexes the hero's skill list (`Hero+0x280`,
+    /// 0x18-byte states: `SkillDef*` at +0, level at +0x0c); when it is out
+    /// of range its high dword is an equipment slot (`Hero+0x210 + 8 *
+    /// slot`) whose item's own skill state is at `Item+0xd8`. The cost it
+    /// checks is computed inside, not passed: `def+0x40 + def+0x44 *
+    /// (level - 1)`; for a mana class (4, 5) +1 under status 0xa0, minus
+    /// the equipped items' feature 9 bonuses, raised to 1 if below 0, and
+    /// compared with `Hero+0x104` (mana). Called by the HUD every frame
+    /// (button state), the round action and `Hero::UseSelectedSkill`, so a
+    /// callback must be cheap and must not log per call. `bloodmage-cost`
+    /// subscribes to it (it hides the party's bones around its `next` for a
+    /// Blood Mage paying with health); `feel-the-flow` raises the mana it
+    /// sees by its spell cost cut.
+    CanCastSkill,
 }
 
 impl Point {
-    pub const ALL: [Point; 6] = [
+    pub const ALL: [Point; 7] = [
         Point::RecalcStats,
         Point::MonsterKilled,
         Point::PaySkillCost,
         Point::MeleeAttack,
         Point::RangedAttack,
         Point::AttackResult,
+        Point::CanCastSkill,
     ];
 
     /// The core pattern that locates the function.
@@ -200,6 +220,7 @@ impl Point {
             Point::MeleeAttack => "melee_attack",
             Point::RangedAttack => "ranged_attack",
             Point::AttackResult => "attack_result",
+            Point::CanCastSkill => "can_cast_skill",
         }
     }
 
@@ -408,6 +429,7 @@ detours!(
     detour_3 = 3,
     detour_4 = 4,
     detour_5 = 5,
+    detour_6 = 6,
 );
 
 #[cfg(test)]

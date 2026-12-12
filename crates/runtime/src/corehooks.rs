@@ -137,6 +137,7 @@ mod tests {
             "melee_attack",
             "ranged_attack",
             "attack_result",
+            "can_cast_skill",
             "deftable_parse",
             "g_gui_layout",
             "g_game_state",
@@ -179,6 +180,7 @@ mod tests {
                 "melee_attack" => Some(0x130e10),
                 "ranged_attack" => Some(0x134690),
                 "attack_result" => Some(0x1293a0),
+                "can_cast_skill" => Some(0x182300),
                 _ => None,
             };
             if let (true, Some(w)) = (is_107, want) {

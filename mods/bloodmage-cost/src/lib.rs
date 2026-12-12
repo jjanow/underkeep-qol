@@ -8,9 +8,10 @@
 //! cast). Both scan the party inventory for a bone and take their own "no
 //! bones" path when there is none.
 //!
-//! For a Blood Mage in `health` mode the mod hooks both (`PaySkillCost`
-//! through the runtime's shared point [`shared::Point::PaySkillCost`], so
-//! other mods can hook it too; the others are plain detours) and, for the
+//! For a Blood Mage in `health` mode the mod hooks both (through the
+//! runtime's shared points [`shared::Point::PaySkillCost`] and
+//! [`shared::Point::CanCastSkill`], so other mods can hook them too;
+//! `Hero::LoseHP` is a plain detour) and, for the
 //! duration of the original call only, sets the party inventory's item count
 //! to 0, so the bone scan finds nothing and the game's own health path runs
 //! (with its "red mask" cost reductions and its "not enough health" check).
@@ -266,7 +267,6 @@ fn default_mode(settings: &toml::Table) -> PayMode {
 /// Addresses resolved in `on_load` (0 = not loaded).
 static INV_COUNT: AtomicUsize = AtomicUsize::new(0);
 static SELECTED: AtomicUsize = AtomicUsize::new(0);
-static ORIG_CAN: AtomicUsize = AtomicUsize::new(0);
 static ORIG_LOSE: AtomicUsize = AtomicUsize::new(0);
 static REMOVE: AtomicUsize = AtomicUsize::new(0);
 /// The `bloodfall_bones` setting.
@@ -472,7 +472,6 @@ fn restore_bones() {
     }
 }
 
-type CanFn = unsafe extern "system" fn(usize, u64) -> i32;
 type LoseFn = unsafe extern "system" fn(usize, i32) -> usize;
 type RemoveFn = unsafe extern "system" fn(usize, u8, i32) -> u64;
 
@@ -535,10 +534,11 @@ fn pay_skill_cost(args: Args, next: Next) -> u64 {
     r
 }
 
-/// `Hero::CanCastSkill(Hero*, u64 skill ref) -> int` (0 = can cast).
-unsafe extern "system" fn can_cast_skill(h: usize, skill: u64) -> i32 {
-    // SAFETY: set before the hook was enabled.
-    let orig: CanFn = unsafe { std::mem::transmute(ORIG_CAN.load(Ordering::Relaxed)) };
+/// `Hero::CanCastSkill(Hero*, u64 skill ref) -> int` (0 = can cast), a
+/// callback on the shared point: `next` runs the mods loaded after this
+/// one, then the game's function, with the game's arguments.
+fn can_cast_skill(args: Args, next: Next) -> u64 {
+    let (h, skill) = (args[0], args[1] as u64);
     // SAFETY: the game passes a live Hero.
     let health = guard::call(ID, || unsafe {
         match blood_mode(h) {
@@ -554,12 +554,10 @@ unsafe extern "system" fn can_cast_skill(h: usize, skill: u64) -> i32 {
     })
     .unwrap_or(false);
     if !health {
-        // SAFETY: the original with the game's arguments.
-        return unsafe { orig(h, skill) };
+        return next(args);
     }
     let hidden = hide_bones();
-    // SAFETY: the original with the game's arguments.
-    let r = unsafe { orig(h, skill) };
+    let r = next(args);
     if hidden {
         restore_bones();
     }
@@ -605,7 +603,7 @@ impl Mod for BloodmageCost {
                 .map(|&rva| cx.base + rva as usize)
                 .ok_or_else(|| format!("pattern {name} not resolved"))
         };
-        let (can, lose) = (at("can_cast_skill")?, at("lose_hp")?);
+        let lose = at("lose_hp")?;
         let inventory = uk_qol_runtime::savehook::party_inventory()
             .ok_or("the party inventory was not found (core pattern g_party_inventory)")?;
         INV_COUNT.store(
@@ -621,16 +619,13 @@ impl Mod for BloodmageCost {
         cx.hooks
             .shared(shared::Point::PaySkillCost, pay_skill_cost)
             .map_err(e)?;
-        // SAFETY: each target is the start of the named function (verified
-        // patterns); each detour has the same signature and ABI. The
-        // trampolines are stored before the host enables the hooks.
+        cx.hooks
+            .shared(shared::Point::CanCastSkill, can_cast_skill)
+            .map_err(e)?;
+        // SAFETY: the target is the start of the named function (verified
+        // pattern); the detour has the same signature and ABI. The
+        // trampoline is stored before the host enables the hooks.
         unsafe {
-            ORIG_CAN.store(
-                cx.hooks
-                    .detour(can, can_cast_skill as CanFn as usize)
-                    .map_err(e)?,
-                Ordering::Relaxed,
-            );
             ORIG_LOSE.store(
                 cx.hooks
                     .detour(lose, lose_hp as LoseFn as usize)
@@ -716,7 +711,7 @@ mod tests {
         // The balance rule defaults to the game's (one bone per spell).
         assert_eq!(bloodfall_bones(&manifest.defaults()), 1);
         let pats = PatternFile::parse(m.patterns()).unwrap();
-        assert_eq!(pats.patterns.len(), 4);
+        assert_eq!(pats.patterns.len(), 3);
     }
 
     /// Tests that use the inventory statics run one at a time.

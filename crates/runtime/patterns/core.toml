@@ -119,6 +119,18 @@ pattern = "48 89 5C 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 30 FD FF 
 [attack_result]
 pattern = "40 55 53 56 57 41 54 41 56 41 57 48 8D AC 24 50 FD FF FF 48 81 EC B0 03 00 00"
 
+# Hero::CanCastSkill(Hero*, u64 skill ref) -> int, 0x140182300 in 1.0.7
+# (0 = can cast). Called by the HUD (button state), the round action and
+# Hero::UseSelectedSkill. Resolves the skill ref (skill list index, else an
+# equipment slot with an item skill), then checks silence, level, weapon
+# kind, cooldown and the cost by class: for a Blood Mage any bone in the
+# party inventory passes, else hp <= cost -> 8; mana classes compare the
+# cost (after +1 under status 0xa0 and the items' feature 9 cuts) with
+# Hero+0x104 -> 11. Found from those result codes. (Was bloodmage-cost's
+# own pattern.)
+[can_cast_skill]
+pattern = "48 89 74 24 10 57 48 83 EC 20 33 FF 48 8B F1 85 D2 78 ?? 3B 91 78 02 00 00 7D"
+
 # ---- HUD (runtime::hud) ----
 
 # GuiLayout: the HUD's named rects from def_def's `gui` table, loaded once at
