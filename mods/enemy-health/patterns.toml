@@ -21,3 +21,22 @@ pattern = "4C 8B DC 49 89 5B 10 49 89 73 18 49 89 7B 20 55 41 54 41 55 41 56 41 
 # `mov edi, [rcx+0x208]; mov rbx, rdx; lea rdx, [rbp-0x18]; call`.
 [enemy_status_row]
 pattern = "40 55 53 57 48 8D AC 24 60 FE FF FF 48 81 EC A0 02 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 E0 00 00 00 8B B9 08 02 00 00 48 8B DA 48 8D 55 E8 E8"
+
+# Optional, for the details line. Monster::EffectiveArmor(Monster*) -> int,
+# 0x1401e3db0: max(0, Monster+0x12c - power of status 0x1000019 +
+# [0x140442334]), a leaf that only reads; what a hero's hit meets (the hero
+# attack 0x140130e10 computes the same inline). Its only caller is
+# 0x140133760. The whole function but the global's displacement.
+[monster_armor]
+pattern = "48 63 81 A8 02 00 00 45 33 DB 44 8B 81 2C 01 00 00 41 8B D3 85 C0 7E ?? 4C 8B 91 B0 02 00 00 4C 8B C8 49 8B C2 41 8B CB 81 38 19 00 00 01 74 ?? FF C2 48 FF C1 48 05 D0 02 00 00 49 3B C9 7C ?? 8B 05 ?? ?? ?? ?? 41 03 C0 41 0F 48 C3 C3"
+optional = true
+
+# Optional, for the hit line. The selected hero (dword index into the
+# party's 4 heroes, < 0 for none), 0x140442284; as bloodmage-cost's
+# `selected_hero`: the round action's `mov edx, [selected_hero]; test ecx,
+# ecx; cmovs r15d, edx; movsxd rax, r15d; imul r14, rax, 0x2d0; lea rbx,
+# [heroes]`.
+[selected_hero]
+pattern = "8B 15 ?? ?? ?? ?? 85 C9 44 0F 48 FA 49 63 C7 4C 69 F0 D0 02 00 00 48 8D 1D"
+rip = { disp = 2, len = 6 }
+optional = true

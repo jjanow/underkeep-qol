@@ -37,6 +37,7 @@ members = [
     "mods/stat-total",
     "mods/stat-allocation",
     "mods/skill-cycle",
+    "mods/bone-count",
 ]
 
 [workspace.package]
@@ -80,6 +81,7 @@ uk-qol-mod-no-starting-skill = { path = "mods/no-starting-skill" }
 uk-qol-mod-stat-total = { path = "mods/stat-total" }
 uk-qol-mod-stat-allocation = { path = "mods/stat-allocation" }
 uk-qol-mod-skill-cycle = { path = "mods/skill-cycle" }
+uk-qol-mod-bone-count = { path = "mods/bone-count" }
 
 # Same as Underkeeper except `panic`: the runtime catches panics around every
 # hook (a failing mod is disabled, the game keeps running), which needs

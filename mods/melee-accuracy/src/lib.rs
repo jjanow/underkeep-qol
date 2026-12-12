@@ -74,6 +74,26 @@ static RULES: Mutex<Option<(String, Formula)>> = Mutex::new(None);
 /// Set while a call is adjusting a hero's bonus, so a nested call doesn't
 /// add a second one.
 static BUSY: AtomicBool = AtomicBool::new(false);
+/// Whether the mod is loaded (its callback is on the melee attack).
+static ACTIVE: AtomicBool = AtomicBool::new(false);
+
+/// The base hit chance this mod puts in place of the game's 100 for a plain
+/// melee attack by `hero` with `weapon` (0 for unarmed), for displays such
+/// as `enemy-health`'s hit line: `None` while the mod isn't loaded or its
+/// formula gives no number (the game's 100 then). Call from the game's
+/// thread.
+///
+/// # Safety
+/// `hero` must be a live party Hero, `weapon` 0 or a live Item.
+pub unsafe fn base_hit_chance(hero: usize, weapon: usize) -> Option<i32> {
+    if !ACTIVE.load(Ordering::Relaxed) {
+        return None;
+    }
+    // SAFETY: forwarded.
+    let v = unsafe { vars(hero, weapon, 0) };
+    let rules = RULES.lock().unwrap_or_else(|p| p.into_inner());
+    rules.as_ref()?.1.eval(&v)
+}
 
 fn int(settings: &toml::Table, key: &str, default: i64) -> i64 {
     settings
@@ -309,7 +329,12 @@ impl Mod for MeleeAccuracy {
         cx.hooks
             .shared(shared::Point::MeleeAttack, melee_attack)
             .map_err(|e| e.to_string())?;
+        ACTIVE.store(true, Ordering::Relaxed);
         Ok(())
+    }
+
+    fn on_unload(&mut self) {
+        ACTIVE.store(false, Ordering::Relaxed);
     }
 
     fn on_settings(&mut self, settings: &toml::Table) {
@@ -403,6 +428,21 @@ mod tests {
 
     fn melee(h: &[u8]) -> i32 {
         i32::from_le_bytes(h[HERO_MELEE_HIT..HERO_MELEE_HIT + 4].try_into().unwrap())
+    }
+
+    #[test]
+    fn base_hit_chance_for_displays() {
+        let h = hero(7, 4, 0);
+        let p = h.as_ptr() as usize;
+        // SAFETY: a local buffer.
+        unsafe {
+            assert_eq!(base_hit_chance(p, 0), None, "not loaded: the game's 100");
+            set_rules(&new_defaults());
+            ACTIVE.store(true, Ordering::Relaxed);
+            assert_eq!(base_hit_chance(p, 0), Some(114), "100 + STR 7 x 2");
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(base_hit_chance(p, 0), None);
+        }
     }
 
     #[test]

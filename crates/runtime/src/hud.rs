@@ -196,6 +196,65 @@ pub fn bar_offset() -> Option<Vec2> {
     (ok(x) && ok(y)).then_some(Vec2::new(x, y))
 }
 
+/// The game's HP bar sprite: the portrait bars' size and pivot.
+const BAR_SPRITE: &str = "hud_hero_hpbar";
+/// Bar size (GUI units) if the sprite can't be read: what the 1.0.5 HUD
+/// draws.
+const BAR_FALLBACK: Vec2 = Vec2::new(60.0, 5.0);
+
+/// The portrait bars' size and pivot in GUI units, from the game's
+/// `hud_hero_hpbar` sprite (a fallback size if it can't be read).
+pub fn bar_geometry() -> (Vec2, Vec2) {
+    static GEO: std::sync::OnceLock<(Vec2, Vec2)> = std::sync::OnceLock::new();
+    *GEO.get_or_init(|| match crate::sprite::get(BAR_SPRITE) {
+        Some(s) => (s.size(), Vec2::new(s.pivot[0], s.pivot[1])),
+        None => (BAR_FALLBACK, Vec2::ZERO),
+    })
+}
+
+/// Centre of a portrait's bar `n` (0 health, 1 the second bar) in GUI
+/// space, for the portrait's top-left corner `face`, [`bar_offset`] and the
+/// bar's `size` and `pivot` ([`bar_geometry`]).
+pub fn bar_centre(face: Pos2, offset: Vec2, size: Vec2, pivot: Vec2, n: usize) -> Pos2 {
+    face + offset - pivot + size / 2.0 + Vec2::new(0.0, SECOND_BAR_DY * n as f32)
+}
+
+/// Centre of hero `i`'s bar `n` (0 health, 1 the second bar) in GUI space,
+/// from the HUD layout; `None` if the layout isn't available.
+pub fn hero_bar_centre(i: usize, n: usize) -> Option<Pos2> {
+    let face = gui_rect(&face_rect_name(i))?;
+    let offset = bar_offset()?;
+    let (size, pivot) = bar_geometry();
+    Some(bar_centre(face.min, offset, size, pivot, n))
+}
+
+/// `text` at `at` (points, anchored by `align`) with a dark outline, the
+/// way the mods label the game's bars.
+pub fn outlined_text(
+    p: &egui::Painter,
+    at: Pos2,
+    align: egui::Align2,
+    text: &str,
+    font: egui::FontId,
+    color: egui::Color32,
+) {
+    let o = (font.size / 9.0).clamp(1.0, 2.5);
+    let shade = egui::Color32::from_black_alpha(230);
+    for (dx, dy) in [
+        (-o, 0.0),
+        (o, 0.0),
+        (0.0, -o),
+        (0.0, o),
+        (-o, -o),
+        (o, o),
+        (-o, o),
+        (o, -o),
+    ] {
+        p.text(at + Vec2::new(dx, dy), align, text, font.clone(), shade);
+    }
+    p.text(at, align, text, font, color);
+}
+
 /// The portrait rect of party slot `i` (0..4).
 pub fn face_rect_name(i: usize) -> String {
     format!("face_rect_{}", i + 1)

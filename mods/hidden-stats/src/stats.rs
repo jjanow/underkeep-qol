@@ -24,11 +24,13 @@
 //!   `+0x158` / `+0x15c`, added to melee and ranged hits when the monster is
 //!   undead (Monster+0x163) or an animal (+0x165) or bleeds (1.0.7
 //!   0x1401311e7, 0x140134978).
-//! - armor against an enemy hit (1.0.6 0x14012e170): melee `armor +
+//! - armor against an enemy hit (1.0.6 0x14012e170, 1.0.7 0x14012f700): melee `armor +
 //!   Hero+0x140` (+ `Hero+0x13c` if the attacker is an animal), ranged
 //!   `armor + Hero+0x144`, minus the attacker's armor pierce, floored at 0.
 //!   The hit loses `ceil(that x hero_armor_damage_reduction / 100)`
-//!   (`global_params`, 60); 0 or less is a block.
+//!   (`global_params`, 60 in 1.0.7's `def/def.txt`, and the code's default);
+//!   0 or less is a block. So a point of a hero's armor is worth 0.6 damage.
+//!   (A monster's armor isn't scaled: it comes off a hero's hit 1:1.)
 //! - an enemy's hit chance on the hero: `100 - evasion` (`Hero+0x128`,
 //!   capped at `60 + Hero+0x130`), minus `Hero+0x12c` too for a ranged
 //!   attack, minus 50 if the attacker is blind.
@@ -438,7 +440,10 @@ when the attack is rolled."
         "",
         "The chance to hit with a ranged attack before the target's evasion. It comes from \
 Dexterity, plus ranged hit bonuses from gear and effects. The target's evasion and ranged \
-evasion are taken off it when the attack is rolled."
+evasion are taken off it when the attack is rolled.\\n\\nA ranged hit's physical damage is \
+then cut by the target's ranged resistance: since game 1.0.7 most enemies have some, and some a \
+lot. The game's Physical Damage row leaves it out. The enemy-health mod shows each enemy's \
+resistances and this hero's real hit chance on its health bar."
     ),
     stat!(
         "melee_damage",
@@ -468,7 +473,8 @@ evasion are taken off it when the attack is rolled."
         true,
         "Ranged Damage",
         "",
-        "Flat damage added to this hero's ranged hits, from gear, passives and effects."
+        "Flat damage added to this hero's ranged hits, from gear, passives and effects. The \
+target's armor and its ranged resistance are taken off the hit afterwards."
     ),
     stat!(
         "ranged_damage_bonus",
@@ -478,7 +484,8 @@ evasion are taken off it when the attack is rolled."
         true,
         "Ranged Damage Bonus",
         "",
-        "Percent added to the weapon's damage for ranged hits, from gear and effects."
+        "Percent added to the weapon's damage for ranged hits, from gear and effects. The \
+target's armor and its ranged resistance are taken off the hit afterwards."
     ),
     stat!(
         "unarmed_damage",
@@ -795,7 +802,8 @@ always costs at least 1 mana. Only for heroes who cast with mana."
         "Armor vs Melee",
         "",
         "Armor against melee attacks: Armor plus melee protection from gear. The attacker's \
-armor pierce is taken off it."
+armor pierce is taken off it. Each point of armor takes 0.6 damage off a hit: the hit loses 60% of this armor, rounded up \
+over the total (8 armor: 5 less damage). A hit brought to 0 or less is blocked."
     ),
     stat!(
         "armor_ranged",
@@ -806,7 +814,8 @@ armor pierce is taken off it."
         "Armor vs Ranged",
         "",
         "Armor against ranged attacks: Armor plus ranged protection from gear. The attacker's \
-armor pierce is taken off it."
+armor pierce is taken off it. Each point of armor takes 0.6 damage off a hit: the hit loses 60% of this armor, rounded up \
+over the total (8 armor: 5 less damage). A hit brought to 0 or less is blocked."
     ),
     stat!(
         "armor_animals",
@@ -817,7 +826,7 @@ armor pierce is taken off it."
         "Armor vs Animals",
         "",
         "Armor against melee attacks by animals: Armor vs Melee plus armor against animals \
-from gear."
+from gear. Each point takes 0.6 damage off a hit, as for Armor vs Melee."
     ),
     stat!(
         "ranged_evasion",

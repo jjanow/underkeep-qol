@@ -19,6 +19,7 @@
 mod rows;
 mod stats;
 mod text;
+mod tooltip;
 
 use std::sync::Mutex;
 use std::sync::OnceLock;
@@ -310,6 +311,10 @@ impl Mod for HiddenStats {
         text::patches()
     }
 
+    fn settings_patches(&self, settings: &toml::Table) -> Vec<(String, String)> {
+        tooltip::patches(settings)
+    }
+
     fn on_load(&mut self, cx: &mut LoadCtx) -> Result<(), String> {
         let at = |name: &str| {
             cx.patterns
@@ -365,6 +370,11 @@ mod tests {
         let pats = PatternFile::parse(m.patterns()).unwrap();
         assert_eq!(pats.patterns.len(), 4);
         assert_eq!(m.patches().len(), text::LANGS.len());
+        assert_eq!(
+            m.settings_patches(&manifest.defaults()).len(),
+            text::LANGS.len(),
+            "the tooltip rename is on by default"
+        );
     }
 
     #[test]
