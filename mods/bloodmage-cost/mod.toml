@@ -30,3 +30,12 @@ type = "bool"
 default = true
 label = "Badge on the skill slot"
 description = "Shows each Blood Mage's mode on their skill slot (B: bones, HP: health); click it to switch."
+
+[[settings]]
+key = "bloodfall_bones"
+type = "int"
+default = 1
+min = 1
+max = 5
+label = "Bones per Bloodfall"
+description = "A balance option, off at 1 (the game's rule: every spell takes one bone). Bloodfall takes this many bones per cast; with fewer bones than that it costs health instead, as any spell does with no bones (the bones are kept)."
