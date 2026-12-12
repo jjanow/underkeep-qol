@@ -130,7 +130,7 @@ pub struct MouseButtonEvent {
     pub y: f32,
 }
 
-/// `integer_x`/`integer_y` were added in 3.2.12.
+/// `integer_x`/`integer_y` were added in 3.2.12 (the game ships 3.4.18).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MouseWheelEvent {
@@ -211,9 +211,15 @@ pub enum Input {
         x: f32,
         y: f32,
     },
+    /// Scroll amounts (positive y away from the user), the whole wheel
+    /// steps SDL accumulated from them (`integer_y`; 0 while a smooth wheel
+    /// or touchpad is between steps) and the pointer (window coordinates).
     Wheel {
         x: f32,
         y: f32,
+        steps: i32,
+        mouse_x: f32,
+        mouse_y: f32,
     },
     PadButton {
         button: u32,
@@ -269,10 +275,19 @@ impl Event {
                 },
                 EVENT_MOUSE_WHEEL => {
                     // SDL_MOUSEWHEEL_FLIPPED = 1: values are reversed.
-                    let s = if self.wheel.direction == 1 { -1.0 } else { 1.0 };
+                    let flipped = self.wheel.direction == 1;
+                    let s = if flipped { -1.0 } else { 1.0 };
+                    let steps = self.wheel.integer_y;
                     Input::Wheel {
                         x: self.wheel.x * s,
                         y: self.wheel.y * s,
+                        steps: if flipped {
+                            steps.saturating_neg()
+                        } else {
+                            steps
+                        },
+                        mouse_x: self.wheel.mouse_x,
+                        mouse_y: self.wheel.mouse_y,
                     }
                 }
                 EVENT_GAMEPAD_BUTTON_DOWN | EVENT_GAMEPAD_BUTTON_UP => Input::PadButton {
@@ -373,6 +388,9 @@ mod tests {
         assert_eq!(offset_of!(MouseButtonEvent, x), 28);
         assert_eq!(offset_of!(MouseWheelEvent, x), 24);
         assert_eq!(offset_of!(MouseWheelEvent, direction), 32);
+        assert_eq!(offset_of!(MouseWheelEvent, mouse_x), 36);
+        assert_eq!(offset_of!(MouseWheelEvent, mouse_y), 40);
+        assert_eq!(offset_of!(MouseWheelEvent, integer_x), 44);
         assert_eq!(offset_of!(MouseWheelEvent, integer_y), 48);
         assert_eq!(offset_of!(GamepadAxisEvent, which), 16);
         assert_eq!(offset_of!(GamepadAxisEvent, axis), 20);
@@ -422,5 +440,36 @@ mod tests {
             },
         };
         assert_eq!(unsafe { e.decode() }, Input::Text("é".into()));
+    }
+
+    #[test]
+    fn decodes_wheel() {
+        let wheel = |direction: u32| Event {
+            wheel: MouseWheelEvent {
+                r#type: EVENT_MOUSE_WHEEL,
+                reserved: 0,
+                timestamp: 0,
+                window_id: 0,
+                which: 0,
+                x: 0.0,
+                y: 1.5,
+                direction,
+                mouse_x: 100.0,
+                mouse_y: 50.0,
+                integer_x: 0,
+                integer_y: 1,
+            },
+        };
+        let input = |y: f32, steps: i32| Input::Wheel {
+            x: 0.0,
+            y,
+            steps,
+            mouse_x: 100.0,
+            mouse_y: 50.0,
+        };
+        // SAFETY: filled in above.
+        assert_eq!(unsafe { wheel(0).decode() }, input(1.5, 1));
+        // SDL_MOUSEWHEEL_FLIPPED: the steps are reversed too.
+        assert_eq!(unsafe { wheel(1).decode() }, input(-1.5, -1));
     }
 }

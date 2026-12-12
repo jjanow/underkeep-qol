@@ -187,11 +187,11 @@ pub trait OverlayHost: Send + Sync {
     fn hud(&self, _ui: &mut egui::Ui) {}
 }
 
-/// Receives each key / gamepad press and release while the menu is closed
-/// and the game has no text field focused. For a press, return true to
-/// swallow it (the host returns true if any mod's `on_input` did); the
-/// return value for a release is ignored (the game gets a release exactly
-/// when it got the press). Called on the thread that polls SDL events,
+/// Receives each key / gamepad press and release and each mouse wheel turn
+/// while the menu is closed and the game has no text field focused. For a
+/// press or a wheel turn, return true to swallow it (the host returns true
+/// if any mod's `on_input` did); the return value for a release is ignored
+/// (the game gets a release exactly when it got the press). Called on the thread that polls SDL events,
 /// inside the overlay's panic guard: the host must run each mod's
 /// `on_input` in `guard::call(mod_id, ...)`, or a mod's panic turns the
 /// overlay off. Must not call back into the overlay (except [`is_open`] and
