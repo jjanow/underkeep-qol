@@ -63,11 +63,16 @@
 //! - Writing: the detour must never store into those slots, since for a
 //!   short call they are the caller's live data. The Rust detours only load
 //!   them (each `detour_N` copies them into the `Args` array in its own
-//!   frame and calls [`dispatch`]); they don't take the address of a
+//!   frame and calls `dispatch`); they don't take the address of a
 //!   parameter and don't tail-call with stack arguments (which would
-//!   overwrite the incoming area). Checked on the release build of the
-//!   Windows DLL: the detours read the four slots once and write only
-//!   below their own `rsp` on entry.
+//!   overwrite the incoming area). Checked in the disassembly of the
+//!   release DLL (2026-12-11): each `detour_N` is `sub rsp, 0x68`, two
+//!   16-byte loads of the entry `[rsp+0x28]..[rsp+0x48]`, stores into its
+//!   own frame only, `call dispatch`; the trampoline call
+//!   (`dispatch`'s closure) puts the four extra arguments at
+//!   `[rsp+0x20]..[rsp+0x40]` of its own frame. (Those 16-byte loads also
+//!   clobber `xmm0` and `xmm1` before anything else runs: one more reason
+//!   float arguments can't pass.)
 //! - Calling the game: the dispatcher calls the trampoline with eight
 //!   arguments, the four extra ones in its own outgoing area
 //!   (`[rsp+0x20]`..`[rsp+0x40]` of its own frame). A function of fewer
