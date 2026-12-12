@@ -96,11 +96,14 @@ README paragraph:
   Shared points: `AttackResult`, `MonsterKilled` (subscribed, unchanged).
 - Settings: `mode` = `ranger` (default) | `any_party`; `chance` 1..100, default 30.
 - `ranger`: the AttackResult callback records (target monster, attacker name's byte pointer) for the last 16
-  hits; on MonsterKilled, if the last hit on that monster came from a living party hero of class 3 whose name
+  landed hits (result outcome `+4 == 0`); on MonsterKilled, if the last landed hit on that monster came from a
+  living party hero of class 3 whose name
   String shares that byte pointer, and the monster's animal byte (`Monster+0x165`) is set and its entity's def
   name (`Entity+0x78`) is in the mod's beast list, the mod calls SpawnLoot like `drop_loot` does
   (`item_food_ham%<chance>`, the entity's tile twice, `&Entity+0x48`, `Entity+0x40`, empty String). Melee,
-  ranged, thrown and skill damage pass AttackResult; damage over time doesn't, so bleed/poison kills don't count.
+  ranged and skill damage pass AttackResult with the hero's name; a thrown item passes its own name, so thrown
+  kills don't count. Damage over time doesn't pass AttackResult, so a beast that bleeds or is poisoned to death
+  counts for whoever last landed a hit on it.
 - `any_party`: per beast one patch on `def/def_enemy.txt`: `expect`+`set` where the def has its own loot (snake,
   wolf, Caerlin wolf), else `exists <def>.animal` + `add <def>.loot`. The two modes are exclusive (ranger mode
   adds no data patch), so no double drops.
@@ -115,11 +118,11 @@ README paragraph:
 
 ```
 - **Ranger hunting** (`ranger-hunting`, off by default): beasts can drop a Ham, so a party low on coins can hunt
-  for food. By default only a Ranger's kills count: when a Ranger lands the killing blow on a beast (rats,
-  wolves, snakes, frogs, vultures, burrowers, worms, basilisks, wyverns, hypogryphs), a Ham drops where it fell
-  with the chance you set (default 30%). Bleeding and poison kills don't count. The other mode gives every party
-  the drop on any beast kill (takes effect the next time the game starts). Insects, spiders and plant creatures
-  never drop meat.
+  for food. By default only a Ranger's hunting counts: when a beast (rats, wolves, snakes, frogs, vultures,
+  burrowers, worms, basilisks, wyverns, hypogryphs) dies and the last hit it took was a Ranger's arrow, blow or
+  skill, a Ham drops where it fell with the chance you set (default 30%). Thrown items don't count. The other
+  mode gives every party the drop on any beast kill (takes effect the next time the game starts). Insects,
+  spiders and plant creatures never drop meat.
 ```
 
 ## new-equipment (built 2026-12-12)
@@ -145,11 +148,14 @@ README paragraph:
   the game's lookup of an object def (type 3) returns null and the name is in the fallback table, it returns the
   fallback's def. The item factory 0x140142450 passes the asked-for name on to the entity (`Entity+0x78`), so the
   next save still writes the new name and the item is whole again when the mod is back. The table is
-  `uk_qol/item_fallbacks.toml` (`[items] name = "fallback"`), loaded at startup whether or not the mod is on;
-  `itemmap::remember(&[(name, fallback)])` adds to it (never removes). The new-equipment mod registers its 11
-  items in `on_load`.
+  filled at startup from every built-in mod's new `Mod::item_fallbacks()` (a defaulted trait method; read
+  whether the mod is on or off, so it works on a second machine where the mod was never on: saves travel
+  through Steam Cloud), plus `uk_qol/item_fallbacks.toml` (`[items] name = "fallback"`), which
+  `itemmap::remember` adds to from a mod's `on_load` and never prunes (covers items a later mod version drops).
+  The new-equipment mod gives its 11 items both ways.
 - Uninstall risk (in the mod description and README): with uk-qol removed, bag/equipped new items vanish (logged
-  "Unknown object def"); a new item dropped on a visited level's floor makes that save fail to load
+  "Unknown object def"); a new item lying on a visited level's floor (dropped, thrown: the sword and spear can be
+  thrown, or left in an alcove) makes that save fail to load
   (SpawnSavedEntity's fatal error); an item sold to a merchant is in the shop's save state (`balance`), which the
   game looks up by name when the shop opens (Shop::Open 0x14019d670 creates each stock line through the item
   factory and skips a null item, so with the def gone the line is silently left out: harmless).
@@ -162,7 +168,8 @@ README paragraph:
   and Scout's Helmet from Ronan, a War Pick, Tower Shield and Ring of the Bear (strength and health) from
   Brenna, and the Rings of the Fox (dexterity and critical hits) and Owl (wisdom and mana) from Barlo. Names and descriptions in all seven languages. They are only sold, never found in the dungeon.
   Before uninstalling uk-qol: new items in your bag or equipped vanish from the save, and a new item lying on
-  the floor of a level you visited makes that save fail to load, so pick it up or sell it first. With uk-qol
+  the floor of a level you visited (dropped, thrown, or left in an alcove) makes that save fail to load, so
+  pick it up or sell it first. With uk-qol
   installed and the mod turned off, new items load as a similar game item and come back when you turn it on.
 ```
 
@@ -191,16 +198,18 @@ panic in any of the three logs.
     (-19,-48). Flandall (paladin) then killed the other vulture: no line, no drop (correct).
   - **race-traits Eye Stalks**: the fire vulture hit Slimethor (slugman): `takes fire 9 -> 14` and `10 -> 15
     before the game's x2 (300% in all)`; the combat log showed 22 fire damage (after resist).
-  - **race-traits Deep Sight**: Flandall (dwarf) sheet: fire/ice/lightning/poison resistance 18 against blood 14.
-- Launch 2 (new-equipment **off**, runtime installed): loaded the quicksave with the bought ring: log `item
-  fallbacks: unknown def item_qol_ring_of_the_fox: using item_ring_of_whisper`; the bag's Apparel slot shows the
-  Whispering Ring picture; Barlo's list has no new rings. (Not saved.) The ranger-hunting mode setting was read
+  - **race-traits Deep Sight**: Flandall (dwarf, wisdom 5) sheet: fire/ice/lightning/poison resistance 18,
+    blood 14. With the random dwarf wizard below (wisdom 6: 20 and 14) both fit "2 x wisdom + 8" for the four
+    elements, i.e. the +8 setting, if the base is 2 x wisdom (the base formula is not traced; inferred).
+- Launch 2 (new-equipment **off**, runtime installed, fallback file present): loaded the quicksave with the
+  bought ring: log `item fallbacks: unknown def item_qol_ring_of_the_fox: using item_ring_of_whisper`; the bag's
+  Apparel slot shows the Whispering Ring picture; Barlo's list has no new rings. (Not saved.) The ranger-hunting mode setting was read
   before my config edit landed, so any_party moved to launch 3.
 - Launch 3 (ranger-hunting `any_party`): def_enemy.txt "applied 20 of 20" (19 beasts + the test patch); loaded
   002, Flandall (paladin) killed a vulture: no mod line (data mode), the quicksave holds a dynamic `item_food_ham`
   entity. Then Quit without Saving -> New Game -> Create Party -> Random Party: `race-traits: Raven hero ...: 1
-  extra stable mutation(s) rolled` (twisted_blood_stable 2). The random dwarf wizard shows 20 elemental
-  resistance against 14 blood.
+  extra stable mutation(s) rolled` (twisted_blood_stable 2). That build's log line didn't count the mutations;
+  the count (before -> after) was added afterwards (see launch 4).
 
 Not tested in game: Fast Learner's 20% experience and Beastwarden's 3 armor vs animals (data patches applied,
 numbers not read off a sheet); the Eye Stalks hit chance bonus; the Twisted Blood mutation count on the sheet
