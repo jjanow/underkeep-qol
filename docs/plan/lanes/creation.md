@@ -97,7 +97,9 @@ Main menu, New Game, Create Party; four heroes made with the pad (vpad) and the 
 - Not tested: the mods turned off in the overlay (they only remove a patch, a data patch and a detour), a
   non-default `total` or `<race>_limits` (unit-tested only), the gamepad (not supported by the panel).
 - After the run the creator step logging was cut to step changes on the creator's own steps (it logged every
-  HUD state change in play before); not relaunched for that log-only change.
+  HUD state change in play before), and the panel was taken off the class step (no stat rows there). **The
+  final build was not relaunched** (the game lock stayed with other lanes); both changes are a constant and a
+  log condition. Check at merge: on the class step no buttons, on the race step buttons as before.
 
 ## README paragraphs (ready to paste)
 
