@@ -180,13 +180,18 @@ pub unsafe fn defenses(m: usize, armor: Option<i32>) -> Option<Defenses> {
         for (i, (_, mi)) in ELEMENTS.iter().enumerate() {
             res_elements[i] = r32(m + M_RES_FIRE + 4 * i)?.wrapping_add(mods[*mi]);
         }
+        let res_melee = r32(m + M_RES_MELEE)?;
+        let res_ranged = r32(m + M_RES_RANGED)?;
+        // With `ranged-balance` on, what a hero's shot really meets.
+        let res_ranged = uk_qol_mod_ranged_balance::effective_ranged_resist(res_ranged, res_melee)
+            .unwrap_or(res_ranged);
         Some(Defenses {
             armor,
             evasion: r32(m + M_EVASION)?,
             evasion_melee: r32(m + M_EVASION_MELEE)?,
             evasion_ranged: r32(m + M_EVASION_RANGED)?,
-            res_melee: r32(m + M_RES_MELEE)?,
-            res_ranged: r32(m + M_RES_RANGED)?,
+            res_melee,
+            res_ranged,
             res_elements,
         })
     }

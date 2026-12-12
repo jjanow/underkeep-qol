@@ -8,9 +8,10 @@
 //! cast). Both scan the party inventory for a bone and take their own "no
 //! bones" path when there is none.
 //!
-//! For a Blood Mage in `health` mode the mod hooks both (`PaySkillCost`
-//! through the runtime's shared point [`shared::Point::PaySkillCost`], so
-//! other mods can hook it too; the others are plain detours) and, for the
+//! For a Blood Mage in `health` mode the mod hooks both (through the
+//! runtime's shared points [`shared::Point::PaySkillCost`] and
+//! [`shared::Point::CanCastSkill`], so other mods can hook them too;
+//! `Hero::LoseHP` is a plain detour) and, for the
 //! duration of the original call only, sets the party inventory's item count
 //! to 0, so the bone scan finds nothing and the game's own health path runs
 //! (with its "red mask" cost reductions and its "not enough health" check).
@@ -34,6 +35,16 @@
 //! N - 1 with the game's stack remover, only when the game did take one
 //! (so free casts and health payments are left alone).
 //!
+//! With `bloodfall_bones` above 1 the skill tooltip's cost line for
+//! Bloodfall shows the number: the game builds it from one text shared by
+//! every Blood Mage skill (`skill_stat_bloodmage_cost`, "Cost {bone}1
+//! {blood}{skill_cost}" in all 7 languages), in the skill's cost-line
+//! builder (0x140244400, a plain detour: `(String* out, SkillDef*,
+//! SkillState*, a4) -> out`). After it, for Bloodfall, the mod turns the
+//! `hud_symbol_bone}1` in the finished text into the setting's digit, in
+//! place (same length), only when the text's buffer is the builder's own
+//! (reference count 1).
+//!
 //! The mode is per hero, keyed `<hero_id>:<name>`, switched with a hotkey
 //! for the selected hero or by clicking the badge the mod draws on each
 //! Blood Mage's skill slot (a toast says the new mode), and kept in the
@@ -44,6 +55,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicUsize, Ordering};
 
 use uk_qol_runtime::egui;
+use uk_qol_runtime::game;
 use uk_qol_runtime::guard;
 use uk_qol_runtime::host::{LoadCtx, Mod, ModSaveState};
 use uk_qol_runtime::hotkey;
@@ -263,8 +275,8 @@ fn default_mode(settings: &toml::Table) -> PayMode {
 /// Addresses resolved in `on_load` (0 = not loaded).
 static INV_COUNT: AtomicUsize = AtomicUsize::new(0);
 static SELECTED: AtomicUsize = AtomicUsize::new(0);
-static ORIG_CAN: AtomicUsize = AtomicUsize::new(0);
 static ORIG_LOSE: AtomicUsize = AtomicUsize::new(0);
+static ORIG_COST_LINES: AtomicUsize = AtomicUsize::new(0);
 static REMOVE: AtomicUsize = AtomicUsize::new(0);
 /// The `bloodfall_bones` setting.
 static NEED: AtomicI32 = AtomicI32::new(1);
@@ -455,8 +467,8 @@ fn restore_bones() {
     }
 }
 
-type CanFn = unsafe extern "system" fn(usize, u64) -> i32;
 type LoseFn = unsafe extern "system" fn(usize, i32) -> usize;
+type CostLinesFn = unsafe extern "system" fn(usize, usize, usize, usize) -> usize;
 type RemoveFn = unsafe extern "system" fn(usize, u8, i32) -> u64;
 
 /// `Hero::PaySkillCost(Hero*, SkillInstance*, int cost)`, a callback on
@@ -518,10 +530,11 @@ fn pay_skill_cost(args: Args, next: Next) -> u64 {
     r
 }
 
-/// `Hero::CanCastSkill(Hero*, u64 skill ref) -> int` (0 = can cast).
-unsafe extern "system" fn can_cast_skill(h: usize, skill: u64) -> i32 {
-    // SAFETY: set before the hook was enabled.
-    let orig: CanFn = unsafe { std::mem::transmute(ORIG_CAN.load(Ordering::Relaxed)) };
+/// `Hero::CanCastSkill(Hero*, u64 skill ref) -> int` (0 = can cast), a
+/// callback on the shared point: `next` runs the mods loaded after this
+/// one, then the game's function, with the game's arguments.
+fn can_cast_skill(args: Args, next: Next) -> u64 {
+    let (h, skill) = (args[0], args[1] as u64);
     // SAFETY: the game passes a live Hero.
     let health = guard::call(ID, || unsafe {
         match blood_mode(h) {
@@ -537,12 +550,10 @@ unsafe extern "system" fn can_cast_skill(h: usize, skill: u64) -> i32 {
     })
     .unwrap_or(false);
     if !health {
-        // SAFETY: the original with the game's arguments.
-        return unsafe { orig(h, skill) };
+        return next(args);
     }
     let hidden = hide_bones();
-    // SAFETY: the original with the game's arguments.
-    let r = unsafe { orig(h, skill) };
+    let r = next(args);
     if hidden {
         restore_bones();
     }
@@ -559,6 +570,82 @@ unsafe extern "system" fn lose_hp(h: usize, amount: i32) -> usize {
         orig(h, amount)
     }
 }
+
+/// The bone count in the Blood Mage cost line, as the game writes it.
+const BONE_ONE: &[u8] = b"hud_symbol_bone}1";
+
+/// Puts digit `need` (2..9) in place of the `1` after the bone sprite in
+/// the game String at `s`, if its buffer is its own (reference count 1,
+/// data right after the 8-byte header). Returns whether it did.
+///
+/// # Safety
+/// `s` must point at a game String (checked reads).
+unsafe fn show_bones(s: usize, need: i32) -> bool {
+    if !(2..=9).contains(&need) {
+        return false;
+    }
+    // SAFETY: checked reads; the write is inside the String's own data.
+    unsafe {
+        let (Some(buf), Some(data), Some(len)) = (
+            game::read::<usize>(s),
+            game::read::<usize>(s + game::STRING_DATA),
+            game::read::<i32>(s + game::STRING_LEN),
+        ) else {
+            return false;
+        };
+        if buf == 0 || data != buf + 8 || game::read::<i32>(buf) != Some(1) {
+            return false;
+        }
+        let Some(bytes) = usize::try_from(len)
+            .ok()
+            .filter(|&l| l <= game::STRING_MAX)
+            .and_then(|l| game::read_bytes(data, l))
+        else {
+            return false;
+        };
+        let Some(i) = bytes.windows(BONE_ONE.len()).position(|w| w == BONE_ONE) else {
+            return false;
+        };
+        let digit = (data + i + BONE_ONE.len() - 1) as *mut u8;
+        digit.write(b'0' + need as u8);
+        true
+    }
+}
+
+/// The skill tooltip's cost-line builder `(String* out, SkillDef* def,
+/// SkillState*, a4) -> out`: the game's, then the Bloodfall bone count.
+unsafe extern "system" fn skill_cost_lines(
+    out: usize,
+    def: usize,
+    state: usize,
+    a4: usize,
+) -> usize {
+    // SAFETY: set before the hook was enabled; the game's arguments.
+    let r = unsafe {
+        let orig: CostLinesFn = std::mem::transmute(ORIG_COST_LINES.load(Ordering::Relaxed));
+        orig(out, def, state, a4)
+    };
+    let need = NEED.load(Ordering::Relaxed);
+    if need > 1 && out != 0 {
+        let _ = guard::call(ID, || {
+            // SAFETY: the game passes a live SkillDef and its finished String.
+            unsafe {
+                if is_bloodfall(def)
+                    && !show_bones(out, need)
+                    && !COST_WARNED.swap(true, Ordering::Relaxed)
+                {
+                    uk_qol_runtime::log(&format!(
+                        "{ID}: Bloodfall tooltip: bone count not found or text shared; it shows the game's 1"
+                    ));
+                }
+            }
+        });
+    }
+    r
+}
+
+/// Whether a tooltip the mod couldn't change was logged.
+static COST_WARNED: AtomicBool = AtomicBool::new(false);
 
 // ---------------------------------------------------------------------------
 // The mod
@@ -588,7 +675,8 @@ impl Mod for BloodmageCost {
                 .map(|&rva| cx.base + rva as usize)
                 .ok_or_else(|| format!("pattern {name} not resolved"))
         };
-        let (can, lose) = (at("can_cast_skill")?, at("lose_hp")?);
+        let lose = at("lose_hp")?;
+        let cost_lines = at("skill_cost_lines")?;
         let inventory = uk_qol_runtime::savehook::party_inventory()
             .ok_or("the party inventory was not found (core pattern g_party_inventory)")?;
         INV_COUNT.store(
@@ -604,19 +692,22 @@ impl Mod for BloodmageCost {
         cx.hooks
             .shared(shared::Point::PaySkillCost, pay_skill_cost)
             .map_err(e)?;
+        cx.hooks
+            .shared(shared::Point::CanCastSkill, can_cast_skill)
+            .map_err(e)?;
         // SAFETY: each target is the start of the named function (verified
         // patterns); each detour has the same signature and ABI. The
         // trampolines are stored before the host enables the hooks.
         unsafe {
-            ORIG_CAN.store(
-                cx.hooks
-                    .detour(can, can_cast_skill as CanFn as usize)
-                    .map_err(e)?,
-                Ordering::Relaxed,
-            );
             ORIG_LOSE.store(
                 cx.hooks
                     .detour(lose, lose_hp as LoseFn as usize)
+                    .map_err(e)?,
+                Ordering::Relaxed,
+            );
+            ORIG_COST_LINES.store(
+                cx.hooks
+                    .detour(cost_lines, skill_cost_lines as CostLinesFn as usize)
                     .map_err(e)?,
                 Ordering::Relaxed,
             );
@@ -705,6 +796,73 @@ mod tests {
 
     /// Tests that use the inventory statics run one at a time.
     static INV_LOCK: Mutex<()> = Mutex::new(());
+
+    /// A game String with its own buffer: (header + text, String struct).
+    fn own_string(text: &[u8], refs: i32) -> (Vec<u8>, Vec<u8>) {
+        let mut buf = vec![0u8; 8 + text.len() + 1];
+        buf[0..4].copy_from_slice(&refs.to_le_bytes());
+        buf[4..8].copy_from_slice(&(text.len() as i32).to_le_bytes());
+        buf[8..8 + text.len()].copy_from_slice(text);
+        let mut s = vec![0u8; 0x18];
+        let b = buf.as_ptr() as usize;
+        s[0..8].copy_from_slice(&b.to_le_bytes());
+        s[8..16].copy_from_slice(&(b + 8).to_le_bytes());
+        s[16..20].copy_from_slice(&(text.len() as i32).to_le_bytes());
+        (buf, s)
+    }
+
+    /// With `UNDERKEEP_DIR` set (game 1.0.7), every pattern resolves, the
+    /// tooltip builder at its known address.
+    #[test]
+    fn patterns_resolve_on_install() {
+        use uk_qol_runtime::host::resolve_pattern;
+        use uk_qol_runtime::pattern::Image;
+        let Some(dir) = std::env::var_os("UNDERKEEP_DIR") else {
+            return;
+        };
+        let exe = std::path::PathBuf::from(dir).join("underkeep.exe");
+        let Ok(file) = std::fs::read(&exe) else {
+            return;
+        };
+        let build = uk_qol_runtime::build::detect_from_file(&exe)
+            .unwrap()
+            .sha256_hex();
+        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
+            return;
+        }
+        let mapped = uk_qol_runtime::pe::map_file(&file).unwrap();
+        let img = Image::new(&mapped).unwrap();
+        for p in PatternFile::parse(new().patterns()).unwrap().patterns {
+            let r = resolve_pattern(&img, &p, Some(&build))
+                .unwrap_or_else(|e| panic!("{}: {e}", p.name));
+            if p.name == "skill_cost_lines" {
+                assert_eq!(r.rva, 0x244400);
+            }
+        }
+    }
+
+    #[test]
+    fn bloodfall_tooltip_bones() {
+        let line = b"{color_hp}Cost{a:right}{color_value} {sprite:hud_symbol_bone}1 {color_hp} {sprite:hud_symbol_blood_magic}4";
+        let (buf, s) = own_string(line, 1);
+        // SAFETY: local buffers laid out as a game String.
+        unsafe {
+            assert!(show_bones(s.as_ptr() as usize, 3));
+        }
+        let text = String::from_utf8_lossy(&buf[8..8 + line.len()]).into_owned();
+        assert!(text.contains("hud_symbol_bone}3 "), "{text}");
+        // Shared text, the game's rule, or no bone line: untouched.
+        let (buf, s) = own_string(line, 2);
+        // SAFETY: as above.
+        unsafe {
+            assert!(!show_bones(s.as_ptr() as usize, 3));
+            assert!(!show_bones(s.as_ptr() as usize, 1));
+        }
+        assert_eq!(&buf[8..8 + line.len()], line);
+        let (_b, s) = own_string(b"{color_mana}Mana cost 4", 1);
+        // SAFETY: as above.
+        unsafe { assert!(!show_bones(s.as_ptr() as usize, 3)) };
+    }
 
     #[test]
     fn bloodfall_rule() {

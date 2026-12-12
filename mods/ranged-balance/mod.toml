@@ -1,0 +1,81 @@
+id = "ranged-balance"
+name = "Ranged balance"
+version = "1.0.20"
+author = "underkeep-qol"
+description = "Control the last two updates' ranged nerfs: the hit chance from Dexterity (the game's Dexterity x 9 since 1.0.6, x 10 before, or your own formula), the enemies' ranged resistance (raised for most enemies in 1.0.7: take a number off it, scale it or use your own formula), plus ranged damage %, the hidden per-level ranged damage bonus and Aura of Blades for ranged attacks (as before 1.0.7). Turned on, the defaults undo both nerfs (x 10, resistance minus 20); every setting can also stay at the game's rule. Off by default: it changes the game's balance."
+# Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
+game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
+enabled = false
+
+[[settings]]
+key = "hit_formula"
+type = "enum"
+choices = ["vanilla", "dex_x10", "custom"]
+default = "dex_x10"
+label = "Ranged hit chance from Dexterity"
+description = "The part of the ranged hit chance that comes from the hero's stats; gear bonuses are added and the target's evasion taken off as usual. dex_x10: Dexterity x 10, as before game 1.0.6. vanilla: the game's Dexterity x 9. custom: the formula below. The chance changes at each hero's next stat update (equipping an item, a level-up, loading a save); the Dexterity description on the character sheet shows the new rule from the next game start."
+
+[[settings]]
+key = "hit_custom"
+type = "string"
+default = "DEX * 10"
+label = "Hit chance formula (custom)"
+description = "The ranged hit chance from the hero's stats, in place of the game's DEX x 9. Numbers, + - * / (or x), parentheses, min(a, b, ...), max(a, b, ...), floor(a). Variables: DEX, STR, END, WIS (the hero's current stats, gear included), LEVEL (the hero's level). Rounded at the end. Example: DEX * 9 + LEVEL * 2. A formula with an error leaves the hit chance to the game until fixed."
+
+[[settings]]
+key = "enemy_resist"
+type = "enum"
+choices = ["vanilla", "minus", "scale", "custom"]
+default = "minus"
+label = "Enemy ranged resistance"
+description = "How much ranged physical damage enemies resist, from each enemy's own value (game 1.0.7 raised it for most enemies: 43 of them went from 0 to 20). minus: that value minus the number below, never below 0 (20 gives the pre-1.0.7 value for those 43). scale: that value times the percentage below. custom: the formula below. vanilla: the game's value. Applies to the party's ranged weapon shots, from the next shot on; thrown items and spells are not changed, and an enemy's own description of its resistance still shows the game's value."
+
+[[settings]]
+key = "resist_minus"
+type = "int"
+default = 20
+min = 0
+max = 100
+label = "Resistance taken off (minus)"
+description = "Points of ranged resistance taken off every enemy's value, never below 0."
+
+[[settings]]
+key = "resist_scale"
+type = "int"
+default = 50
+min = 0
+max = 200
+label = "Resistance kept, % (scale)"
+description = "Percentage of every enemy's ranged resistance kept: 50 halves it, 0 removes it, 100 is the game's."
+
+[[settings]]
+key = "resist_custom"
+type = "string"
+default = "max(0, R - 20)"
+label = "Resistance formula (custom)"
+description = "An enemy's ranged resistance from its own values. Numbers, + - * / (or x), parentheses, min(a, b, ...), max(a, b, ...), floor(a). Variables: R (its ranged resistance), MR (its melee resistance). Rounded at the end and kept within 0 to 100. Example: min(R, MR). A formula with an error leaves the resistance to the game until fixed."
+
+[[settings]]
+key = "ranged_damage_pct"
+type = "int"
+default = 0
+min = -90
+max = 300
+label = "Ranged damage, %"
+description = "Added to every hero's ranged damage bonus (the percentage the game multiplies ranged weapon damage by, from gear and skills). 10 gives 10% more ranged damage; 0 is the game's."
+
+[[settings]]
+key = "level_bonus"
+type = "int"
+default = 1
+min = 0
+max = 5
+label = "Ranged damage per level"
+description = "The hidden flat ranged damage bonus a hero gets for each level above 1 (the game gives 1, also to melee and unarmed). 0 removes it for ranged, 2 doubles it. Melee and unarmed keep the game's."
+
+[[settings]]
+key = "aura_of_blades_ranged"
+type = "bool"
+default = false
+label = "Aura of Blades adds to ranged damage"
+description = "As before game 1.0.7: the party's Aura of Blades bonus also adds to ranged damage, not only to melee."

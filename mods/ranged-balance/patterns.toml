@@ -1,0 +1,35 @@
+# Patterns for ranged-balance. Format: CONTRIBUTING.md, "Adding a mod".
+# Addresses in comments are 1.0.7 (Steam) VAs.
+
+# The hooks are the runtime's shared points (crates/runtime/patterns/core.toml):
+# RecalcStats (hero_recalc_stats), RangedAttack (ranged_attack) and
+# AttackResult (attack_result). The patterns below are not hooked: each is a
+# piece of Hero::RecalcStats (0x14017bf20) whose game rule the mod undoes, and
+# the mod checks it sits at the expected place, so a game patch that changes
+# the rule turns the mod off instead of stacking on a different one.
+
+# The DEX block, 0x14017c5b3 (= hero_recalc_stats + 0x693), right after the
+# equipment loop: `mov ecx, [rbx+0x110]` (effective Dexterity); `DEX / 10`
+# to +0x180 (melee crit); `DEX / 7` to +0x184 (ranged crit); `lea eax,
+# [rcx+rcx*8]; add [rbx+0x168], eax` (ranged hit chance += DEX x 9, x 10
+# before 1.0.6); `DEX x 2` to +0x128 (evasion). The same bytes as dex-crit's
+# dex_crit_block.
+[dex_block]
+pattern = "8B 8B 10 01 00 00 B8 67 66 66 66 F7 E9 C1 FA 02 8B C2 C1 E8 1F 03 D0 B8 93 24 49 92 01 93 80 01 00 00 F7 E9 03 D1 C1 FA 02 8B C2 C1 E8 1F 03 D0 8D 04 C9 01 83 68 01 00 00 8D 04 09 01 83 28 01 00 00 01 93 84 01 00 00"
+
+# The hidden per-level damage bonus, 0x14017c114 (= hero_recalc_stats +
+# 0x1f4), ecx = the hero's level (Hero+0x98): `cmp ecx, 1; jle; lea eax,
+# [rcx-1]` added to +0x148 (unarmed flat damage), +0x14c (melee) and +0x150
+# (ranged). The match starts at the store before it (`mov [rbx+0x19c], eax`).
+[level_bonus]
+pattern = "89 83 9C 01 00 00 83 F9 01 7E 1B 8D 41 FF 01 83 48 01 00 00 8D 41 FF 01 83 4C 01 00 00 8D 41 FF 01 83 50 01 00 00"
+offset = 6
+
+# Aura of Blades, 0x14017c4bd (= hero_recalc_stats + 0x59d): after the loop
+# over the four party heroes (the highest level of a skill of type 0x13
+# among those whose Hero+0x294 is 0x13, as `bonus + bonus_step x (level -
+# 1)`, SkillDef+0x55c/+0x560), `add [rbx+0x14c], r8d`: to melee flat damage
+# only (1.0.6 also added it to +0x150, ranged).
+[aura_melee_add]
+pattern = "4D 3B F2 0F 8C ?? ?? ?? ?? 44 01 83 4C 01 00 00 48 8D 4C 24 48 E8"
+offset = 9

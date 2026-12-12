@@ -13,7 +13,7 @@ type = "enum"
 choices = ["stat_bonus", "ranged_mirror", "custom"]
 default = "stat_bonus"
 label = "Formula"
-description = "The melee hit chance before melee hit bonuses and evasion (the game's is a flat 100). stat_bonus: 100 + the weapon's stat x hit chance per point, never below the game's. ranged_mirror: (STR + DEX + 5) / 2 x 9, like ranged's DEX x 9: 15 points give 90, as 10 DEX does at range; plus the Righteous Strike bonus. custom: your own formula, below."
+description = "The melee hit chance before melee hit bonuses and evasion (the game's is a flat 100). stat_bonus: 100 + the weapon's stat x hit chance per point, never below the game's. ranged_mirror: the ranged rule with the average of Strength and Dexterity, (STR + DEX + 5) / 2, in place of Dexterity: with the game's DEX x 9, 15 points give 90, as 10 DEX does at range; while the Ranged balance mod is on, it follows that mod's hit rule instead (x 10, or its formula); plus the Righteous Strike bonus. custom: your own formula, below."
 
 [[settings]]
 key = "per_point"

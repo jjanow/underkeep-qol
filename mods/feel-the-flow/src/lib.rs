@@ -25,9 +25,14 @@
 //!   don't count (their damage doesn't go through these points).
 //! - `spell_cost`: [`shared::Point::PaySkillCost`] gets the cost lowered by
 //!   `cost_cut[L]` (never below 1, a cost of 0 or less untouched) before the
-//!   game takes it, for heroes of a mana class with the skill. The game's
-//!   `Hero::CanCastSkill` still checks the full cost (`bloodmage-cost`
-//!   holds the only hook on it), and the tooltip shows it.
+//!   game takes it, for heroes of a mana class with the skill. The check
+//!   whether a skill can be cast, [`shared::Point::CanCastSkill`], computes
+//!   the cost itself (it isn't an argument), so for the length of that call
+//!   the mod raises the hero's mana by what the cut takes off the skill's
+//!   cost (`base - cut_cost(base)`, `base` = `def+0x40 + def+0x44 x (level -
+//!   1)` as the game computes it), and puts it back after: a cast can start
+//!   with the reduced cost in mana. The skill tooltip still shows the full
+//!   cost.
 //!
 //! Optionally an English sentence for the mode goes into the skill's
 //! summary (a data patch, so it follows the mode chosen at launch).
@@ -67,7 +72,16 @@ const HERO_SKILL_COUNT: usize = 0x278;
 const HERO_SKILLS: usize = 0x280;
 const SKILL_STATE_SIZE: usize = 0x18;
 const SS_LEVEL: usize = 0x0c;
-const HERO_MANA: usize = 0x104; // i32, current mana (for the log)
+const HERO_MANA: usize = 0x104; // i32, current mana
+// A skill ref's item skill: the item in equipment slot N (+0x210, 11
+// pointers), its "has a skill" flag (+0x5a0) and skill state (+0xd8, laid
+// out as a hero's). SkillDef: +0x40 cost, +0x44 cost per level above 1.
+const HERO_EQUIP: usize = 0x210;
+const EQUIP_SLOTS: i32 = 11;
+const ITEM_HAS_SKILL: usize = 0x5a0;
+const ITEM_SKILL: usize = 0xd8;
+const DEF_COST: usize = 0x40;
+const DEF_COST_STEP: usize = 0x44;
 /// More skill states than this is taken as a bad pointer.
 const MAX_SKILLS: i32 = 256;
 /// Classes that pay skills with mana: voidcaller (4) and wizard (5).
@@ -422,6 +436,95 @@ fn pay_skill_cost(mut args: Args, next: Next) -> u64 {
     next(args)
 }
 
+/// Whether `ptr` is one of the party's four hero structs (cheap: no
+/// reads, for the every-frame [`can_cast_skill`]).
+fn in_party(ptr: usize) -> bool {
+    savehook::party().is_some_and(|p| {
+        let first = p + savehook::PARTY_HEROES;
+        ptr >= first
+            && ptr < first + savehook::HERO_COUNT * savehook::HERO_SIZE
+            && (ptr - first).is_multiple_of(savehook::HERO_SIZE)
+    })
+}
+
+/// The base cost of the skill `skill_ref` names for `hero`, as
+/// `Hero::CanCastSkill` computes it: the skill state is the hero's skill
+/// list entry (low dword) or, out of range, the item skill of the
+/// equipment slot in the high dword; `def+0x40 + def+0x44 x (level - 1)`.
+/// `None` for no skill or a level below 1.
+///
+/// # Safety
+/// `hero` must point at a Hero (checked reads otherwise).
+pub unsafe fn base_cost(hero: usize, skill_ref: u64) -> Option<i32> {
+    // SAFETY: checked reads throughout.
+    unsafe {
+        let i = skill_ref as u32 as i32;
+        let count = game::read::<i32>(hero + HERO_SKILL_COUNT)?;
+        let state = if i >= 0 && i < count {
+            game::read::<usize>(hero + HERO_SKILLS)? + i as usize * SKILL_STATE_SIZE
+        } else {
+            let slot = (skill_ref >> 32) as u32 as i32;
+            if !(0..EQUIP_SLOTS).contains(&slot) {
+                return None;
+            }
+            let item = game::read::<usize>(hero + HERO_EQUIP + slot as usize * 8)?;
+            if item == 0 || game::read::<i32>(item + ITEM_HAS_SKILL)? == 0 {
+                return None;
+            }
+            item + ITEM_SKILL
+        };
+        let def = game::read::<usize>(state)?;
+        let level = game::read::<i32>(state + SS_LEVEL)?;
+        if def == 0 || level < 1 {
+            return None;
+        }
+        let cost = game::read::<i32>(def + DEF_COST)?;
+        let step = game::read::<i32>(def + DEF_COST_STEP)?;
+        Some(cost.saturating_add(step.saturating_mul(level - 1)))
+    }
+}
+
+/// `Hero::CanCastSkill(hero, skill_ref) -> int`: in `spell_cost` mode, the
+/// hero's mana is raised by the cut for the length of the call (module
+/// docs). Called every frame by the HUD, so it logs nothing.
+fn can_cast_skill(args: Args, next: Next) -> u64 {
+    if mode() != Mode::Cost {
+        return next(args);
+    }
+    let hero = args[0];
+    // SAFETY: the hero the game passes; checked reads.
+    let raise = unsafe {
+        let class = game::read::<i32>(hero + savehook::HERO_CLASS);
+        if !class.is_some_and(|c| MANA_CLASSES.contains(&c)) || !in_party(hero) {
+            0
+        } else {
+            match base_cost(hero, args[1] as u64) {
+                Some(base) if base > 0 => base - cut_cost(base, amount(flow_level(hero))),
+                _ => 0,
+            }
+        }
+    };
+    if raise <= 0 {
+        return next(args);
+    }
+    let p = (hero + HERO_MANA) as *mut i32;
+    // SAFETY: a party hero's mana field, on the game thread.
+    let (saved, ours) = unsafe {
+        let saved = p.read_unaligned();
+        let ours = saved.saturating_add(raise);
+        p.write_unaligned(ours);
+        (saved, ours)
+    };
+    let r = next(args);
+    // SAFETY: as above; put back only if it still holds ours.
+    unsafe {
+        if p.read_unaligned() == ours {
+            p.write_unaligned(saved);
+        }
+    }
+    r
+}
+
 pub struct FeelTheFlow;
 
 impl Mod for FeelTheFlow {
@@ -461,6 +564,7 @@ impl Mod for FeelTheFlow {
             (shared::Point::RangedAttack, ranged_attack),
             (shared::Point::AttackResult, attack_result),
             (shared::Point::PaySkillCost, pay_skill_cost),
+            (shared::Point::CanCastSkill, can_cast_skill),
         ] {
             cx.hooks.shared(point, cb).map_err(|e| e.to_string())?;
         }
@@ -625,6 +729,40 @@ mod tests {
         assert_eq!(level(&mut hero), 3);
         put(&mut hero, HERO_SKILL_COUNT, 9999i32);
         assert_eq!(level(&mut hero), 0, "a bad count");
+    }
+
+    #[test]
+    fn base_cost_from_a_skill_ref() {
+        let mut def = vec![0u8; 0x100];
+        put(&mut def, DEF_COST, 4i32);
+        put(&mut def, DEF_COST_STEP, 2i32);
+        let mut states = vec![0u8; SKILL_STATE_SIZE * 2];
+        put(&mut states, SKILL_STATE_SIZE, def.as_ptr() as usize);
+        put(&mut states, SKILL_STATE_SIZE + SS_LEVEL, 3i32);
+        let mut item = vec![0u8; 0x600];
+        put(&mut item, ITEM_HAS_SKILL, 1i32);
+        put(&mut item, ITEM_SKILL, def.as_ptr() as usize);
+        put(&mut item, ITEM_SKILL + SS_LEVEL, 1i32);
+        let mut hero = vec![0u8; savehook::HERO_SIZE];
+        put(&mut hero, HERO_SKILL_COUNT, 2i32);
+        put(&mut hero, HERO_SKILLS, states.as_ptr() as usize);
+        put(&mut hero, HERO_EQUIP + 5 * 8, item.as_ptr() as usize);
+        let h = hero.as_ptr() as usize;
+        // SAFETY: local buffers laid out as the game's.
+        unsafe {
+            // Skill list entry 1, level 3: 4 + 2 x 2.
+            assert_eq!(base_cost(h, 1), Some(8));
+            // Entry 0 has no def.
+            assert_eq!(base_cost(h, 0), None);
+            // Out of range: the item skill in slot 5, level 1.
+            assert_eq!(base_cost(h, (5u64 << 32) | 0xffff_ffff), Some(4));
+            assert_eq!(base_cost(h, (4u64 << 32) | 0xffff_ffff), None);
+            assert_eq!(base_cost(h, (99u64 << 32) | 0xffff_ffff), None);
+        }
+        // The mana raised is what the cut takes off: never below a cost of 1.
+        assert_eq!(8 - cut_cost(8, 3), 3);
+        assert_eq!(2 - cut_cost(2, 3), 1);
+        assert_eq!(1 - cut_cost(1, 3), 0);
     }
 
     #[test]

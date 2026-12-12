@@ -3496,6 +3496,7 @@ version = "1.0.20"
 dependencies = [
  "toml",
  "uk-qol-mod-melee-accuracy",
+ "uk-qol-mod-ranged-balance",
  "uk-qol-runtime",
 ]
 
@@ -3582,6 +3583,7 @@ name = "uk-qol-mod-melee-accuracy"
 version = "1.0.20"
 dependencies = [
  "toml",
+ "uk-qol-mod-ranged-balance",
  "uk-qol-runtime",
 ]
 
@@ -3629,6 +3631,15 @@ dependencies = [
 
 [[package]]
 name = "uk-qol-mod-race-traits"
+version = "1.0.20"
+dependencies = [
+ "toml",
+ "uk-qol-dft",
+ "uk-qol-runtime",
+]
+
+[[package]]
+name = "uk-qol-mod-ranged-balance"
 version = "1.0.20"
 dependencies = [
  "toml",
@@ -3768,6 +3779,7 @@ dependencies = [
  "uk-qol-mod-provoking-shout",
  "uk-qol-mod-quickshot",
  "uk-qol-mod-race-traits",
+ "uk-qol-mod-ranged-balance",
  "uk-qol-mod-ranger-hunting",
  "uk-qol-mod-ranger-unarmed",
  "uk-qol-mod-riposte",
