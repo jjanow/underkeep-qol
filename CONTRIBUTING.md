@@ -206,7 +206,9 @@ rip = { disp = 3, len = 7 }
   `MeleeAttack` (the hero's melee attack, seven arguments, used by
   `melee-accuracy`, `feel-the-flow`), `RangedAttack` (one ranged shot)
   and `AttackResult` (the combat log line every attack's result passes
-  through; `feel-the-flow` reads hits there). A function a mod already detours on its own becomes a
+  through; `feel-the-flow` reads hits there), `CanCastSkill`
+  (`Hero::CanCastSkill(hero, skill_ref)`, the "can this be cast now" check
+  the HUD calls every frame; `bloodmage-cost`, `feel-the-flow`). A function a mod already detours on its own becomes a
   point by moving that mod onto it.
 - To check the shared points in game before a mod uses them (debug and
   testing only, never for players), set `probe_shared = true` under
@@ -220,7 +222,20 @@ rip = { disp = 3, len = 7 }
 - Addresses the runtime already knows are available from `on_load` on, so a
   mod doesn't need its own pattern: `savehook::party()`,
   `savehook::party_heroes()` and `savehook::party_inventory()` (the party's
-  item list; `savehook::inventory_items` reads it).
+  item list; `savehook::inventory_items` reads it,
+  `inventory_stacks_of_type` / `inventory_count_of_type` filter by item type,
+  `party_bones()` counts the bones).
+- A mod that adds item defs (`new-equipment`) returns each with a game item
+  to load as from `Mod::item_fallbacks()`. The runtime reads it from every
+  built-in mod, on or off, and `runtime::itemmap` hands the game the
+  fallback's def when it can't find the new one, so a save with the item
+  loads while the mod is off and keeps the item's name.
+  `itemmap::remember` also writes pairs to `uk_qol/item_fallbacks.toml`
+  (never pruned), for items a later version of the mod drops.
+- `runtime::texture` turns PNG files into game textures and sprites with the
+  game's own texture function (`custom-portraits` uses it for faces; item
+  icons would work the same way). Upload on the render thread, from
+  `on_frame`. No game art in the repo: pictures come from the player.
 - A setting the player writes a formula into uses `uk_qol_runtime::formula`
   (numbers, `+ - * /`, parentheses, `min`, `max`, `floor`, and the
   variables the mod names; `melee-accuracy` and `dex-crit` use it). A value
@@ -334,8 +349,12 @@ Positions come from `uk_qol_runtime::hud`, in overlay points:
   `inventory_rect`, `minimap_rect`, ...); `hud::skill_slot_name(i)` and
   `hud::weapon_slot_name(i)` name hero `i`'s hand slots, and
   `hud::face_rect_name(i)` their portrait. `hud::bar_offset()` is where a
-  portrait's HP bar starts (the second bar is `hud::SECOND_BAR_DY` lower). `hud::gui_rect(name)`
-  gives the same rect in the game's GUI space.
+  portrait's HP bar starts (the second bar is `hud::SECOND_BAR_DY` lower);
+  `hud::hero_bar_centre(i, n)` is the centre of hero `i`'s bar `n` (0 HP,
+  1 the second bar; `bar_geometry` and `bar_centre` underneath), and
+  `hud::outlined_text` paints a number on it as `party-numbers` and
+  `bone-count` do. `hud::gui_rect(name)` gives the same rect in the game's
+  GUI space.
 - `hud::to_screen(p)` / `hud::rect_to_screen(r)` map GUI-space points and
   rects (640 x 360, y down) to points; `hud::points_per_unit()` sizes text
   and widgets like the HUD. The game fits that space into the window
