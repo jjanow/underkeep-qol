@@ -1,0 +1,46 @@
+id = "bone-count"
+name = "Bone count"
+version = "1.0.20"
+author = "underkeep-qol"
+description = "Shows how many bones the party has under each Blood Mage's portrait, in the empty bar below the health bar, so you know how many spells are left before they start costing health."
+# Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
+game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
+enabled = true
+
+[[settings]]
+key = "shown"
+type = "bool"
+default = true
+label = "Bone count on"
+description = "Whether the count is shown. The toggle key flips this, and the choice is kept for the next game."
+
+[[settings]]
+key = "toggle_key"
+type = "key"
+default = ""
+label = "Toggle key"
+description = "Turns the count on or off. Unbound by default."
+
+[[settings]]
+key = "toggle_pad"
+type = "key"
+default = ""
+label = "Toggle button (gamepad)"
+description = "Turns the count on or off. Unbound by default: every pad button already has a game action."
+
+[[settings]]
+key = "with_mana"
+type = "enum"
+choices = ["beside", "hide"]
+default = "beside"
+label = "Blood Mage with mana"
+description = "When gear gives a Blood Mage mana, the second bar is in use. beside: the count goes just right of the bar. hide: no count for that hero."
+
+[[settings]]
+key = "text_size"
+type = "float"
+default = 6.0
+min = 4.0
+max = 10.0
+label = "Text size"
+description = "Height of the count in the game's HUD pixels (the bars are 6 apart)."

@@ -3447,6 +3447,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "uk-qol-mod-bone-count"
+version = "1.0.20"
+dependencies = [
+ "toml",
+ "uk-qol-runtime",
+]
+
+[[package]]
 name = "uk-qol-mod-borderless-compat"
 version = "1.0.20"
 dependencies = [
@@ -3666,6 +3674,7 @@ dependencies = [
  "uk-qol-mod-alchemy-recipes",
  "uk-qol-mod-blood-lance",
  "uk-qol-mod-bloodmage-cost",
+ "uk-qol-mod-bone-count",
  "uk-qol-mod-borderless-compat",
  "uk-qol-mod-dex-crit",
  "uk-qol-mod-divine-guard",
