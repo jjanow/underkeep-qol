@@ -2,6 +2,10 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-11 (evening): the players' feature-request comments on the developers' "Over a Month in Underkeep!" post
+  went into backlog §10 (none decided yet). Equipment, races and classes count as moddable, behind a save research
+  item. A map editor was started as the sister repo `jjanow/underkeep-map-editor` (level reader, `ukmap` CLI; all 41
+  levels round-trip byte-identical); custom levels are meant to load through this runtime.
 - 2026-12-11 (later): a Steam post on game balance (ConsideredHamster) went into the backlog as §9: one mod per
   change, off by default, build now; ranged gets real numbers plus a flexible `ranged-balance` mod; Feel the Flow's
   option after RE. Then the author's earlier post went in too, and the Forgetfulness potion is doubled (Soulforge

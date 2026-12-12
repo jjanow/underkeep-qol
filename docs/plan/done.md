@@ -1206,3 +1206,24 @@ In order of difficulty; each ships when done, with settings and tests.
     what a bottle's winecfg writes) the proxy loads and forwards. A real
     CrossOver/Whisky bottle and the arm64 manager aren't tested: the user
     has no Mac (decided 2026-11-14: left to user reports).
+
+## 10. Players' feature requests
+
+Open §10 items are in backlog.md §10.
+
+- [x] **Saves and new defs (research first; decides `new-equipment`, `new-races`, `new-classes`).** Mods
+      never alter saves, but the game itself writes a new item in a bag, or a hero of a new race or class, into
+      the save. Find out: how a save refers to items, races, classes and skills (def name like
+      `item_battle_axe`, or an index into a def list, where an added record could shift others); what the game
+      does on load with a reference it can't resolve (crash, skip, default); whether the save copies item stats
+      or rereads the def. Then design the fallback for a save made with the mod and loaded without it (e.g. map
+      an unknown item to its `parent` def on load, or refuse cleanly with a message). Saves are DfT like the defs
+      (`save_1`, `save_auto` reach DefTable_Parse, §3), so the `dft` crate can read them. Also check how levels
+      refer to entities (`last_static_entity_id`; the save likely records opened chests and dead enemies by
+      entity id), which matters for the map editor too.
+      **1.0.7 check (2026-12-11):** done (research): saves name everything by string; item stats re-read from
+      defs; hero base stats stored, not re-checked. Unknown names on load: bag/equipped item silently dropped;
+      an unknown entity in a saved level (floor item, loot in an opened chest) = "Fatal Error" and exit;
+      skill/status skipped; face blank; race/class fall back to a default and that is saved back. Levels: full
+      entity snapshots merged by id; map-editor additions need ids above the old `last_static_entity_id`.
+      Details: research.md.

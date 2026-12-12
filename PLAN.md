@@ -10,6 +10,7 @@ evidence, live in `docs/plan/`; read those only when the work needs them.
 | --- | --- | --- |
 | [docs/plan/backlog.md](docs/plan/backlog.md) | the open §6 items in full (`melee-accuracy` formulas, `party-numbers`, `enemy-health`, `hidden-stats`, `item-cooldowns`) §9 balance mods and §10 players' feature requests | before working on one |
 | [docs/plan/done.md](docs/plan/done.md) | §0–§8: everything checked off, with findings, patterns and test evidence | when a section or mod comes up (grep the mod name) |
+| [docs/plan/research.md](docs/plan/research.md) | §9 and §10 checked against game 1.0.7 (2026-12-11): addresses, data fields, shapes, in-game checks per item | before building a §9 or §10 mod (grep the name) |
 | [docs/plan/sessions.md](docs/plan/sessions.md) | older "Last session" entries | rarely |
 
 Sections and item names never change: "PLAN §4" in code comments and docs means §4 in done.md (open §6 items are in
@@ -28,14 +29,14 @@ released: four are Proton-tested, `melee-accuracy` formulas still needs its Prot
 
 ## Next, in order
 
-1. §9 balance mods from a Steam post (backlog.md §9; user 2026-12-11: one mod per change, off by default, build
-   now; ranged gets real numbers plus a flexible `ranged-balance` mod; Feel the Flow option after RE; plus the
-   author's earlier post: DEX crit, Ranger and Blood Mage skills, bone count in the HUD, no forced starting skill;
-   written for game 1.0.5, so check each against 1.0.7 first).
-2. §10 players' feature requests from the devs' "Over a Month" post (backlog.md §10, all added 2026-12-11, none
-   decided): go through them with the user and pick; top candidates `stat-allocation`, `skill-cycle`,
-   `inventory-sort` pinned items; the save research item decides new equipment, races and classes. Map editor:
-   sister repo `jjanow/underkeep-map-editor`.
+1. §9 balance mods (backlog.md §9; user 2026-12-11: one mod per change, off by default, build now). Every item
+   was checked against 1.0.7: all feasible except a true Blood Lance pierce (new code). Start with the groundwork
+   item (shared hooks, select-skill-by-name patch op, runtime inventory lookup), then the data-patch mods
+   (`provoking-shout`, `divine-guard`, `invisibility-cooldown`, `quickshot`, `ranger-unarmed`, `stillstrike`,
+   `alchemy-recipes`), then the detour ones.
+2. §10 players' feature requests (backlog.md §10): all in the plan, checked against 1.0.7; the user peels out
+   what won't work or isn't worth it. Not feasible as asked: new races and new classes (compiled into the game),
+   a true post-game. Save research done (done.md §10). Map editor: sister repo `jjanow/underkeep-map-editor`.
 3. Game 1.0.7 in-game checks not done yet (Proton): a Blood Mage cast, an item on cooldown, `learned-recipes`,
    `shop-sort`, a melee attack by heroes 2-4 (`grep -n '\[ \] In game 1.0.7' docs/plan/*.md`).
 4. `melee-accuracy` formulas: Proton check of `ranged_mirror` and a broken custom formula; Windows.
@@ -53,13 +54,18 @@ None.
 
 ## Open questions for the user
 
-- §10: which feature requests to build (sort them together).
-- §9 `forgetfulness-potion`: does the Tower copy stay as well as the new Soulforge and Furnace copies?
+- §9/§10: which items to peel out (all are in the plan; verdicts in backlog.md).
+- `forgetfulness-potion`: which Soulforge level (Outer Halls suggested, or East/West Garden); and saves that already
+  opened the Tower chest get two extra potions: accept, add code to skip them, or "enable on early runs".
+- `ranged-balance`: commit a table of the pre-1.0.7 enemy ranged resists (game numbers) for the exact mode?
+- `feel-the-flow`: mana on kill (recommended), on weapon hit, or lower spell cost.
+- `skill-cycle`: right-click is taken by the game's skill picker; Shift+right-click or the mouse wheel?
 
 ## Last session
 
-2026-12-11 (latest): the players' feature-request comments on the developers' "Over a Month in Underkeep!" post
-went into backlog §10 (none decided yet). Equipment, races and classes count as moddable, behind a save research
-item. A map editor was started as the sister repo `jjanow/underkeep-map-editor` (level reader, `ukmap` CLI; all 41
-levels round-trip byte-identical); custom levels are meant to load through this runtime.
+2026-12-11 (latest): the Tower potion goes (user). Four research lanes checked every §9 and §10 item against game
+1.0.7 (static analysis; nothing in game yet): verdicts under each backlog item, details in docs/plan/research.md.
+The save research is done (saves name everything by string; an unknown entity in a saved level is a fatal load
+error), races and classes turned out to be compiled in, and a groundwork item (shared hooks, skill-by-name patch
+op) leads §9. All requests stay in the plan for the user to peel out.
 Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
