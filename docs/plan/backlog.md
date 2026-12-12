@@ -7,92 +7,6 @@ Section numbers and item names are unchanged. Done items: [done.md](done.md).
 
 In order of difficulty; each ships when done, with settings and tests.
 
-- [ ] `melee-accuracy` formulas (a player's request, 2026-11-17): setting
-      `formula` picks the base chance that replaces the game's 100;
-      the mod adds `base - 100` to `Hero+0x160` (now possibly negative).
-  - `stat_bonus` (default, the 1.0.5 rule): `100 + max(0, WSTAT x
-    per_point)`. `ranged_mirror` (the player's): `(STR + DEX + 5) / 2 x 9
-    + RS x righteous_strike` (`x 10` until game 1.0.6 made ranged DEX x 9;
-    changed 2026-11-19 at the user's request) (default 10, flat at every rank, the player's
-    suggestion for Paladins). `custom`: `custom_formula`, a string parsed
-    by `src/formula.rs` (+ - * / x, parentheses, min, max; STR DEX END WIS
-    WSTAT RS; f64, rounded at the end). A parse error turns the effect off
-    with a toast and a log line; a non-finite result leaves that attack to
-    the game.
-  - Effective END/WIS are `Hero+0x114`/`+0x118` (`RecalcStats` copies them
-    beside STR `+0x10c` and DEX `+0x110`).
-  - RS = `Hero+0x20a != 0 && a6 == 0`: the melee attack's own condition for
-    Righteous Strike's damage (a6 = the weapon skill, null on a plain
-    attack); the hero attack routine 0x1401313a0 clears the flag after the
-    attack. The cast sets it for skill effect 0x18 when the class is 1 or 3
-    (Paladin, or Archer?); unchecked which Archer skill, if any, uses it.
-  - [x] Proton: `ranged_mirror` on forest rats (a hero with STR + DEX < 18
-    gets a negative change), a broken custom formula shows the toast. No
-    Paladin in the test party, so RS is untested in game.
-    2026-12-12 (Proton, main 2673acc, vultures in Fangroot Forest): Flandall (Paladin, STR 11 DEX 3)
-    `base 86 instead of 100 (melee bonus 0 -> -14)`, with Righteous Strike `RS 1 -> base 96`; the elk
-    Warrior (STR 15 DEX 40) `base 270`. Custom formula `STR +` typed in the F10 menu: toast "Melee
-    accuracy: custom formula error (unexpected end); using the game's hit chance" and the log line
-    `custom formula "STR +": unexpected end; melee attacks use the game's chance`; back to
-    `ranged_mirror` it logs the formula again.
-  - [ ] Windows.
-- [ ] `party-numbers` (a player's request, 2026-11-20: "display character
-      hit points, mana & stamina on screen"): numbers on the portrait bars.
-      User's choice: its own mod, separate from enemy health (a pattern miss
-      in one mustn't take the other down; enemy health is a balance choice).
-      Released together with `enemy-health` and `hidden-stats`.
-  - Bars (1.0.5 0x14021e6b0, same code in 1.0.6 with the hero array 0x20
-    later): at `face_rect_N` + `face_hp_mana_offset` (GuiLayout+0xe0), the
-    second 6 lower; sprite `hud_hero_hpbar` 60x5, pivot 0. HP `+0xfc`/`+0xec`;
-    by class `+0x94`: Paladin Zeal pips `+0x108`/`+0xf8`, classes 0/2/3
-    stamina `+0x100`/`+0xf0`, 4/5/6 mana `+0x104`/`+0xf4`; max 0 = no fill.
-    The portrait position is `face_rect_N` except while a portrait is
-    dragged.
-  - No patterns of its own (core `g_party`, `g_gui_layout`). New runtime
-    hook: `Mod::hud_display_only`, drawn also in interaction mode 1
-    (target pick); clickable widgets stay plain-HUD only.
-  - Game 1.0.7: the hero grew to 0x2d0 bytes, so heroes 2-4 came from the
-    wrong address until the core `HERO_SIZE` fix (section 2). The bar fields and
-    class (+0x94, +0xec..+0x108) and the portrait bar drawing are unchanged.
-    Not tried in game on 1.0.7.
-  - [x] Proton: numbers line up with the bars; Zeal 0/5 -> 1/5 after a
-    hit, mana 44 -> 37 after Void Mend, HP 32 -> 36/37 healed; shown during
-    the Void Mend target pick and on the character sheet.
-  - Proton, 2026-11-20, game 1.0.6, 3440x1440, Abandoned Caves autosave
-    (Paladin, Voidcaller, two Rangers) and a Fallen Swordsman fight; the
-    user also checked everything in game and found it fine.
-    Not tried: 720p / 1080p (the transform is unit-tested), a dead hero.
-  - [ ] Windows.
-- [ ] `enemy-health` (a player's request, 2026-11-20: "an enemy hit point
-      display ... where their current health is"): numbers on the game's own
-      enemy health bars. Off by default (balance choice). Released together
-      with `party-numbers` and `hidden-stats`.
-  - The game already draws enemy bars: enemy-bar HUD 0x1401ffc60 (1.0.6
-    0x1401ffd50), called each frame by the dungeon HUD; up to two faced
-    enemies (0x1401feaf0); skipped if Monster+0x128 (`invisible_hp_bar`);
-    size by +0x1f1 (`hpbar_size` 1..3); fill +0xd0 / +0x120; name centred in
-    the bar; y = dung_view.y + 12, x projected. Then the status row
-    0x1401ff4a0 (1.0.6 0x1401ff590; one caller) gets (monster, {x, y+h, w, h}).
-  - Monster: +0xd0 HP (TakeDamage 0x1401e4cf0 subtracts it), +0x120 max,
-    +0x108 def `health` (copied to +0x10c/+0x120/+0xd0 by Init 0x1401de310).
-  - Detours both; the status row records (hp, max, bar rect) while inside
-    the bar function, which publishes the frame's list; hud() paints lists
-    under 250 ms old. Display only (`hud_display_only`).
-  - Not covered: the `enemy_dragon_territory` bar (third path, no status row).
-  - Game 1.0.7: `enemy_bars` 0x140200c00, `enemy_status_row` 0x140200440.
-    Monster +0xd0/+0x120/+0x128/+0x1f1/+0x208 and the status-row call
-    (monster, rect) are unchanged; the changes are the HUD's own fields
-    (+0xeb8 -> +0xf88), the interact hint's pad action id (0x26 -> 0x27),
-    a 32-slot entity pool's stride (0x3b8 -> 0x3c0) and, in the status row,
-    the effect entry stride (0x2c8 -> 0x2d0). No code change. Not tried in
-    game on 1.0.7.
-  - [x] Proton: "79/79" above the Fallen Swordsman's bar, 69/79 after a
-    10-damage hit, shown during a target pick.
-  - Proton, 2026-11-20, game 1.0.6, 3440x1440, Abandoned Caves autosave
-    (Paladin, Voidcaller, two Rangers) and a Fallen Swordsman fight; the
-    user also checked everything in game and found it fine.
-    Not tried: other bar sizes, two enemies side by side, `on_bar`.
-  - [ ] Windows.
 - [ ] `hidden-stats` (2026-11-20, asked with party-numbers and
       enemy-health): the hidden hero stats on the stats page. Own RE only
       (not taken from the Nexus mod of the same idea). On by default,
@@ -122,7 +36,6 @@ In order of difficulty; each ships when done, with settings and tests.
     (Paladin, Voidcaller, two Rangers) and a Fallen Swordsman fight; the
     user also checked everything in game and found it fine.
     Not tried: pad scrolling, `show_zero`, the mod turned on mid-game.
-  - [ ] Windows.
   - 2026-11-21 (1.0.17, a player's report: "-x mana cost for spells" was
     missing): row Spell Mana Cost in Offense, Voidcaller/Wizard only. It's
     not in the stat block: PaySkillCost (1.0.6 0x140184940), classes 4/5,
@@ -161,48 +74,6 @@ In order of difficulty; each ships when done, with settings and tests.
       Animals, Void Resistance 0 ...); the game's own rows (Physical Damage, both crit chances,
       resistances) as before. Spell Mana Cost -2 with the Archmage Hat, on Slimethor (Voidcaller; no Wizard
       in the test party); clicking the row puts its description in the side panel. Not tried: a Wizard.
-- [ ] `item-cooldowns` (2026-11-21, a player's request: see a belt's
-      ability cooldown without equipping it): a line at the bottom of an
-      item's tooltip with the turns of cooldown left, or Ready. On by
-      default, setting `show_ready`.
-  - Game 1.0.6: an item's ability state is at Item+0xd8 (+0 SkillDef*,
-    +0xc level, +0x10 = Item+0xe8 turns left); has-ability flag
-    Item+0x598. Casting (0x140183ad0) sets turns left to SkillDef+0x4c;
-    the party tick 0x140187da0 counts every inventory item down and the
-    per-hero tick 0x140180370 every equipped one; equip/unequip don't touch
-    it. The game's skill tooltip (0x140243780) shows only SkillDef+0x4c.
-  - Detours the item tooltip builder 0x1402495f0 (9 arguments), since
-    learned-recipes owns the outer item tooltip 0x140249370 and a function
-    takes one detour. A real item is recognised by params == skill + 0x48
-    (the other caller, 0x14024daa0, builds from a def on its stack). Ready
-    only for party inventory and hero equipment items.
-  - [x] Proton, 2026-11-21, game 1.0.6, 3440x1440, edited quicksave
-    (Abandoned Caves): Belt of Second Wind "Cooldown left 37", 36 after one
-    waited turn; Ring of Lightning Bolt "Ready" in green; a plain sword has
-    no line. Not tried: an equipped item, slot II, other languages, shops.
-  - Game 1.0.7 (2026-12-11): the builder (0x14024a280, frame 0x10 bigger,
-    same 9 arguments; the outer tooltip still passes `Item+0x120` and
-    `+0xd8`) and `party_inventory` missed (Hero::EquipItem now `mov r12d,
-    edi; test r14d, r14d` after the call; site 0x14017f62d, inventory
-    0x140442450). Has-ability flag moved to params +0x480 (`Item+0x5a0`,
-    the builder's `cmp [rdi+0x480], 0`). Cast (0x140185098: turns left =
-    SkillDef+0x4c) and the inventory tick (0x14018914a: `Item+0xe8` - 1)
-    unchanged. Heroes now hold 13 item pointers at +0x210 (11 worn + the
-    native weapon swap's other set); the per-hero tick (0x14018187c..) now
-    counts all 13 down (11 in 1.0.6), and Ready counts all 13. Hero stride comes
-    from the core `HERO_SIZE` (0x2d0 in 1.0.7, core lane's fix).
-    - [x] In game 1.0.7: an item with an ability on cooldown in the
-      inventory (turns left, one less after a turn), equipped, and in the
-      other weapon set (Ready / turns); a shop item has no Ready.
-      2026-12-12 (Proton, main c5bb38e, save_2): Belt of Second Wind (cooldown 100) cast from an extra
-      slot, then equipped "Cooldown left 99" after a wait, unequipped (right-click) into the bag still 99,
-      98 after one more wait (pad LT; a mouse click on the hourglass with the sheet open didn't pass a
-      turn). Staff of Ice Crystals put into weapon set II: "Cooldown left: Ready" (green); cast (5), then
-      swapped to set I, two waits, swapped back: 3, so the other set counts down. The game can't show an
-      item of the inactive set (no tooltip on the set marker), so it is only seen after swapping back. Shop
-      item: Barlo's Ring of Lightning Bolt (added by a test patch) has no Cooldown left / Ready line; long
-      items (the staff) are cut off at the bottom of the shop's item panel by the game.
-  - [ ] Windows.
 
 ## 9. Balance mods (ConsideredHamster's Steam post, 2026-12-11)
 
