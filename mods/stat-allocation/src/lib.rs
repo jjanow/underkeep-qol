@@ -25,8 +25,8 @@
 //! stores them like rolled ones (the load doesn't check them against the
 //! ranges), so heroes made this way load with the mod off too.
 //!
-//! The panel is drawn on the creator's steps (class, race, face, name,
-//! skill) while the creator runs (its update seen in the last quarter of a
+//! The panel is drawn on the creator's steps that show the hero's stats
+//! (race, skill, face, name; the class step shows help text there) while the creator runs (its update seen in the last quarter of a
 //! second), with the runtime's `Mod::hud_anywhere` (the HUD pass only covers
 //! play otherwise). Mouse only: HUD widgets have no gamepad focus.
 
@@ -56,9 +56,9 @@ const HERO_BASE_STATS: usize = 0xb0;
 const HERO_MAX_POOLS: usize = 0xec;
 const HERO_POOLS: usize = 0xfc;
 
-/// Creator states with the hero panel and a hero being made: class, race,
-/// face, name, skill.
-const PANEL_STATES: std::ops::RangeInclusive<i32> = 3..=7;
+/// Creator states whose hero panel shows the stats: race, face, name, skill
+/// (3, the class step, shows help text in their place).
+const PANEL_STATES: std::ops::RangeInclusive<i32> = 4..=7;
 /// How long after the creator's last update the panel stays up.
 const SEEN_FOR: Duration = Duration::from_millis(250);
 

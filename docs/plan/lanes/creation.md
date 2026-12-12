@@ -80,7 +80,7 @@ Main menu, New Game, Create Party; four heroes made with the pad (vpad) and the 
   Mage 10/2/10/3 (vanilla human/elk can't exceed 24). Log: `def/def.txt: applied 1 of 1 patches`.
 - `stat-allocation`: the panel draws right of the hero panel's STR/DEX/END/WIS rows on the race, skill,
   face and name steps (on the class step the game shows help text there instead of stats; the buttons still
-  draw). Human warrior END - (7 to 6, Health 20 to 19, "Points left: 1" in green), STR + (8 to 9, Stamina
+  draw then; after the run the panel was limited to the steps that show stats: race, skill, face, name). Human warrior END - (7 to 6, Health 20 to 19, "Points left: 1" in green), STR + (8 to 9, Stamina
   17 to 18, points 0, every + greyed). Dwarf warrior: END 7 and WIS 3 at the race minimum had - greyed; after
   the dice re-roll (12/3/7/3) STR 12 = dwarf warrior maximum had + greyed. Face step: STR - / DEX + gave
   11/4/7/3 (Evasion 6 to 8). Raven wizard DEX - / WIS + twice: the second + did nothing (0 left), Mana 30 to

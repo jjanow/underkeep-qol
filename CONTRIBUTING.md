@@ -319,6 +319,13 @@ a skill slot, a button on the inventory panel). Implement two methods:
   the portraits still on screen (`hud::HudState::portraits_shown`: game
   interaction mode 1), where clickable widgets would get in the way of the
   pick. Everyone else is drawn only on the plain HUD.
+- `Mod::hud_anywhere(&self) -> bool`: return true to draw on the game's
+  other screens too (default false): the HUD pass then runs for the mod in
+  every game state, so its `has_hud` must say itself when its screen is up
+  (`stat-allocation` draws on the character creator and returns true only
+  while its detour of the creator's update has run in the last quarter of
+  a second). The creator uses the same 640 x 360 GUI space, so
+  `hud::to_screen` and `hud::rect_to_screen` place widgets there as well.
 
 Positions come from `uk_qol_runtime::hud`, in overlay points:
 

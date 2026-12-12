@@ -126,7 +126,8 @@ pub trait Mod: Send {
     /// CONTRIBUTING, "HUD widgets"). Called once per frame on the game's
     /// render thread while the mod menu is closed, the plain HUD is up
     /// ([`crate::hud::shown`]; for a [`Mod::hud_display_only`] mod, also
-    /// during a target pick) and [`Mod::has_hud`] is true. `ui` covers the
+    /// during a target pick; for a [`Mod::hud_anywhere`] mod, on any
+    /// screen) and [`Mod::has_hud`] is true. `ui` covers the
     /// whole window, in overlay points; place widgets with `ui.put` at
     /// [`crate::hud::rect`]s. A click on a widget that senses clicks is
     /// swallowed (the game doesn't see it); every other click goes to the
