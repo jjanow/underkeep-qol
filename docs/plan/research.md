@@ -348,7 +348,8 @@ callback in core (preferred; S-M). No existing mod hooks RecalcStats, TakeDamage
      must still match, else the knob turns itself off. The clamp 0x1400d10b0 (verified) clamps crit (+0x180,
      +0x184), evasion-type fields to 0..100 but not +0x168, so no re-clamp needed here. hidden-stats shows the
      result for free.
-  2. `enemy_ranged_resist = vanilla | pre_1_0_7 | scale | minus | custom`:
+  2. `enemy_ranged_resist = vanilla | pre_1_0_7 | scale | minus | custom` (user, 2026-12-11: no `pre_1_0_7`
+     table; build `minus` (default 20), `scale` and `custom` only):
      - `pre_1_0_7`: **data patch** on `def/def_enemy.txt`, records top-level by name, e.g.
        `set = "enemy_giant_rat.ranged_physical_resist"`. Only 73 defs carry the key (others inherit via
        `parent`), and `set` needs an existing key while `add` fails if present, so the op list must be generated

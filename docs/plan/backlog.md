@@ -281,7 +281,7 @@ Items, in the post's order:
         needs only a text tweak. Details: research.md.
   - [ ] `ranged-balance`: flexible control of the nerfs and their formulas, "as much as possible" (user):
         ranged hit formula (vanilla DEX x 9, old DEX x 10, custom formula via `src/formula.rs` like
-        `melee-accuracy`), enemy ranged resistance (vanilla / pre-nerf / scale / custom), ranged damage scaling,
+        `melee-accuracy`), enemy ranged resistance (vanilla / minus / scale / custom), ranged damage scaling,
         maybe equipment ranged bonuses, early ranged weapon damage and the hidden per-level ranged damage
         bonus (the author's alternatives in the 1.0.7 patch-notes comments: 1.0.7 made every monster take
         20% less ranged damage). RE: what exactly changed in 1.0.6 and 1.0.7 (`tools/pattern-diff.py`,
@@ -290,10 +290,11 @@ Items, in the post's order:
         1.0.7 per-enemy `ranged_physical_resist` (data only: 43 enemies 0->20, some to 30/40, a few less; so
         "pre-1.0.7" is not "minus 20"), and Aura of Blades no longer adds to ranged. Hidden per-level bonus
         (+1 flat per level above 1, all attack kinds) and gear unchanged. Hit formula, per-level bonus and
-        ranged damage % via a RecalcStats detour (formula code moves out of `melee-accuracy`); exact
-        pre-1.0.7 resists as a data patch (a committed table of the old values: decided 2026-12-11, game facts are
-        fine in the repo, CONTRIBUTING "The one hard rule"; ship it plus the minus/scale/custom modes);
-        scale/subtract modes need a detour or a computed patch op. `melee-accuracy`'s `ranged_mirror`
+        ranged damage % via a RecalcStats detour (formula code moves out of `melee-accuracy`); enemy
+        ranged resist: **user's choice (2026-12-11): formula modes only, no table of old values**: `vanilla |
+        minus N` (default 20: exact for the 43 enemies that went 0->20, close for most others; floored at 0) `|
+        scale % | custom formula` on the current resist. These need a detour (Monster Init) or a computed
+        patch op. `melee-accuracy`'s `ranged_mirror`
         hard-codes DEX x 9. Details: research.md.
 - [ ] `forgetfulness-potion`: move the last Potion of Forgetfulness out of the Tower (point of no return, <30 min
       before the end). **User's choice (2026-12-11): duplicate it, one copy in Soulforge and one in The
