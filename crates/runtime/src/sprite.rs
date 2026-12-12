@@ -223,7 +223,7 @@ pub fn load(base: &Path, name: &str) -> Result<Sprite, String> {
 }
 
 /// Decodes a PNG to 8-bit RGBA: (width, height, pixels).
-fn decode_png(path: &Path) -> Result<(i64, i64, Vec<u8>), String> {
+pub(crate) fn decode_png(path: &Path) -> Result<(i64, i64, Vec<u8>), String> {
     let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
     let mut dec = png::Decoder::new(std::io::BufReader::new(f));
     dec.set_transformations(png::Transformations::normalize_to_color8());

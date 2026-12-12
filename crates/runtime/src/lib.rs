@@ -36,6 +36,7 @@ pub mod savehook;
 pub mod shared;
 pub mod sprite;
 pub mod steam;
+pub mod texture;
 pub mod toast;
 
 use std::fs::{self, File, OpenOptions};
