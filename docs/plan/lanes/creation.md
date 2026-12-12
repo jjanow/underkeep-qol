@@ -1,11 +1,14 @@
 # Lane `creation` (night run 2026-12-12): `no-starting-skill`, `stat-total`, `stat-allocation`
 
-Work in progress. Findings first; test evidence and README paragraphs follow as the items land.
+All three mods done and seen working in game (2026-12-12, one launch, Proton). Findings, design, test
+evidence and README paragraphs below.
 
 ## Findings (game 1.0.7, static RE)
 
 - Character creator: `Creator::Update(this, dt)` 0x1401b90a0 switches on `*this` (creator state):
-  1 party overview, 2 difficulty, 3 select class, 4 select race, 5 select face, 6 name, 7 select skill. In
+  1 party overview, 2 difficulty, 3 select class, 4 select race, 5 select face, 6 name, 7 select skill; a
+  new hero goes 3, 4, 7, 5, 6, back to 1 (seen in game); 0 = not in the creator (the update runs on every
+  frame, on the main menu and in play too; game_state is 6 in the creator, 4 in play). In
   every state but 2 (and 1 with an empty slot) it draws the current hero's quick info at
   `party_creator_hero_quick_info_position` (20, 20). The state-enter function (UI set-up per state) is
   0x1401b9520.
@@ -19,9 +22,9 @@ Work in progress. Findings first; test evidence and README paragraphs follow as 
   (`hero+0x90 = value`) and set class 0x14028b590 (`hero+0x94 = value`). Each caller then runs the racial
   traits (0x140173db0), sets skill points to 1, resets skills (0x140176ee0), runs RecalcStats(hero, 0) and
   fills HP/stamina/mana (+0xfc..+0x104 = +0xec..+0xf4).
-- **There is no reroll button in 1.0.7**: `party_creator_reroll_rect` is in def_def's gui table but no code
-  reads it (no "reroll" string in the exe but the roll's error message; none in the English text). Players
-  re-roll by picking the class or race again.
+- Reroll: `party_creator_reroll_rect` in def_def's gui table is read by no code (no such string in the exe),
+  but the race step has a reroll button all the same: a dice icon on the picked race (seen in game; it is a
+  list-item widget, no text). Picking a class or race also re-rolls.
 - Roll: STR/DEX/END/WIS uniform in the race ranges; the class's primary stat = race `<stat>_mod` + class
   range (paladin STR 7-9, every other class 8-10); then random non-primary stats are nudged by 1 inside their
   race range until the total is in the race's `stats_range`; no fit after the nudges = a fresh roll, up to 100,
@@ -59,13 +62,42 @@ Work in progress. Findings first; test evidence and README paragraphs follow as 
     then applies the panel's queued clicks: write +0xb0..+0xbc, call RecalcStats(hero, 0) (pattern
     `hero_recalc_stats`, the core pattern's bytes), copy max HP/stamina/mana +0xec..+0xf4 to +0xfc..+0x104,
     exactly what the game does after a roll. Only there, so nothing is written outside the creator.
-  - "Keep the reroll button too" (from the request): there is no reroll button in 1.0.7 (see findings); picking
-    the class or race again still re-rolls, and the panel starts from whatever the roll gave. So no setting.
+  - "Keep the reroll button too" (from the request): the game's dice keeps working with the panel (seen in
+    game: a re-roll is the new starting point and the buttons follow its limits). Nothing removes it, so no
+    setting is needed; hiding the dice would need another hook for no gain.
   - Gamepad: not supported (HUD widgets have no pad focus in the runtime); mouse only. The game's pad controls
     of the creator are untouched.
   - Runtime addition (additive): `Mod::hud_anywhere()` (default false) in `crates/runtime/src/host.rs`; when
     true the mod's HUD pass runs on every game screen (it gates itself in `has_hud`). `Host::wants_hud` and
     `Host::hud` use a new `hud_runs` helper (unit test `hud_anywhere_runs_off_the_hud`).
+
+## In-game evidence (2026-12-12, game 1.0.7, Proton, one launch ~13 min, build of this branch)
+
+Main menu, New Game, Create Party; four heroes made with the pad (vpad) and the panel with the mouse (uinput):
+
+- `stat-total` (25): every roll seen added up to 25: human warrior 8/5/7/5, dwarf warrior 11/4/7/3 and
+  (dice) 12/3/7/3, elk thief 4/11/3/7, raven wizard base 4/8/4/9, slugman warrior 9/3/7/6, Stoneborn Blood
+  Mage 10/2/10/3 (vanilla human/elk can't exceed 24). Log: `def/def.txt: applied 1 of 1 patches`.
+- `stat-allocation`: the panel draws right of the hero panel's STR/DEX/END/WIS rows on the race, skill,
+  face and name steps (on the class step the game shows help text there instead of stats; the buttons still
+  draw). Human warrior END - (7 to 6, Health 20 to 19, "Points left: 1" in green), STR + (8 to 9, Stamina
+  17 to 18, points 0, every + greyed). Dwarf warrior: END 7 and WIS 3 at the race minimum had - greyed; after
+  the dice re-roll (12/3/7/3) STR 12 = dwarf warrior maximum had + greyed. Face step: STR - / DEX + gave
+  11/4/7/3 (Evasion 6 to 8). Raven wizard DEX - / WIS + twice: the second + did nothing (0 left), Mana 30 to
+  33. Stoneborn Blood Mage STR - / END + to 9/2/11/3 (END 11 = maximum, + greyed; Health 27 to 28).
+  The finished heroes kept these values on the party screen, in game on the character sheet, after F5/F9
+  (quicksave/quickload), and in the save file (`save_quick`: base_str..base_wis 11/4/7/3, 9/3/7/6,
+  9/2/11/3, 4/7/4/10). Note: the game's rows show stats with race bonuses (the Raven's DEX showed 1 above
+  its base from a mutation); the limits apply to the base stats.
+- `no-starting-skill`: Next was enabled on "Choose Starting Skill" with "Skill Points: 1" and nothing picked,
+  for all four heroes; the party started; portraits and the Skills tab showed the unspent point ("Skill
+  Points: 1"); Unlock spent it (Flurry Thrust, then "Skill Points: 0"), and it survived F5/F9 (save:
+  skill_points 0 for that hero, 1 for the three others).
+- Log: no pattern miss, no panic; all three mods active.
+- Not tested: the mods turned off in the overlay (they only remove a patch, a data patch and a detour), a
+  non-default `total` or `<race>_limits` (unit-tested only), the gamepad (not supported by the panel).
+- After the run the creator step logging was cut to step changes on the creator's own steps (it logged every
+  HUD state change in play before); not relaunched for that log-only change.
 
 ## README paragraphs (ready to paste)
 
@@ -84,7 +116,7 @@ next time the game starts.
 next to STR, DEX, END and WIS in the hero panel move base stat points from one stat to another, and a line
 under them shows the points left. Each stat stays within the game's own limits for the race and class (the
 race's roll range; the class's main stat from the class range plus the race's bonus): hover a button to see
-them. The stats the game rolls are the starting point; picking the class or race again still re-rolls. With
+them. The stats the game rolls are the starting point, and the game's dice on the picked race still re-rolls. With
 **Same stat total for every race** at the same number, every roll starts with no point left to spend.
 Settings: `total` (default 25, the points the four stats may add up to) and one `<race>_limits` per race
 (empty: the game's limits; or four ranges such as `3-8, 4-9, 3-8, 4-9` in STR, DEX, END, WIS order). Mouse

@@ -3,15 +3,18 @@
 //! part (b); research.md "stat-allocation").
 //!
 //! The game rolls a new hero's STR/DEX/END/WIS when the class or race is
-//! picked (Hero::RollBaseStatsFromClassAndRace2; there is no reroll button
-//! in 1.0.7, picking again re-rolls). The mod draws a - and a + button next
+//! picked, and again with the dice button on the picked race
+//! (Hero::RollBaseStatsFromClassAndRace2). The mod draws a - and a + button next
 //! to each of the four stats in the creator's hero panel (the quick info on
 //! the left, `party_creator_hero_quick_info_position` + the
 //! `hero_quick_info_<stat>_rect` rows of def_def's `gui` table) and a
 //! "points left" line under them. A click moves one point: a stat can't go
 //! below or above its limit (the game's own by default: the race's roll
 //! range, the class's main stat from the class range plus the race's bonus),
-//! and the four can't add up to more than the `total` setting.
+//! and the four can't add up to more than the `total` setting. The game's
+//! dice keeps working: a re-roll is the new starting point. The panel shows
+//! no numbers of its own: the game's rows show the stats, with race bonuses
+//! (a Raven's mutation) on top of the base stats the limits are for.
 //!
 //! Where it writes: the mod detours the creator's per-frame update
 //! (Creator::Update, `creator_update`) and does the queued clicks there, on
@@ -143,8 +146,8 @@ struct Shared {
     /// Per race: the player's limits, if set.
     custom: [Option<Limits>; 6],
     layout: Layout,
-    /// The last (creator state, HUD state) logged.
-    logged: Option<(i32, hud::HudState)>,
+    /// The last creator state logged.
+    logged: Option<i32>,
 }
 
 static SHARED: Mutex<Option<Shared>> = Mutex::new(None);
@@ -296,12 +299,15 @@ unsafe fn before_frame(this: usize) {
     with(|sh| {
         sh.seen = Some(Instant::now());
         sh.state = state;
-        let hs = hud::state();
-        if sh.logged != Some((state, hs)) {
-            sh.logged = Some((state, hs));
-            log = Some(format!(
-                "{ID}: creator step {state}, hero {hero:#x?}, {info:?}, HUD state {hs:?}"
-            ));
+        // The update runs on every frame, in play too (step 0): log the
+        // steps only.
+        if sh.logged != Some(state) {
+            sh.logged = Some(state);
+            if PANEL_STATES.contains(&state) {
+                log = Some(format!(
+                    "{ID}: creator step {state}, hero {hero:#x?}: {info:?}"
+                ));
+            }
         }
         let queue = std::mem::take(&mut sh.queue);
         sh.view = None;
