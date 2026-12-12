@@ -63,6 +63,11 @@ expected to work but haven't been tested; reports are welcome in the
 | `alchemy-recipes` | Upgrade recipes take one lesser potion plus berries instead of two potions; the Hearty Mushroom Stew is made from the small one. **Off by default** (balance). |
 | `spell-impact` | Fireball ends in an explosion instead of a few sparks. Looks only. **Off by default**. |
 | `scarlet-shackles` | Scarlet Shackles' paralyze lasts 2 rounds (setting) instead of 1. **Off by default** (balance). |
+| `feel-the-flow` | Feel the Flow also feeds the Wizard mana by skill level: per kill (default), per weapon hit, or cheaper spells. **Off by default** (balance). |
+| `dex-crit` | More crit chance from Dexterity (Dexterity / 3 by default, / 2, or your own formula); the character sheet shows it. **Off by default** (balance). |
+| `riposte` | Riposte's counterattack gets extra hit chance per level and also fires when the Warrior dodges. **Off by default** (balance). |
+| `flame-of-conviction` | Flame of Conviction's damage per Zeal grows with skill level (3, 4, 5, 6, 8 by default); the tooltip shows it. **Off by default** (balance). |
+| `blood-lance` | Blood Lance options: hit the whole group on the target's tile, and pierce to the enemies behind it. **Off by default** (balance). |
 
 Details for each are in [Mod designs](#mod-designs).
 
@@ -780,6 +785,47 @@ If a game update changes what a mod expects, that mod turns itself off
   (setting) instead of 1; the tooltip shows the new number in every
   language. Only this skill's paralyze changes.
 
+The next five change how the game computes something, so they hook its
+code instead (shared hook points where two mods need one function). Their
+settings take effect at once, except where a description says otherwise.
+
+- **`feel-the-flow`** (Wizard): on top of the max-mana bonus, Feel the Flow
+  feeds the Wizard mana by skill level. Setting **mode**: `mana_on_kill`
+  (default; every Wizard with the skill gets 2, 3, 4, 5, 6 mana by level
+  when the party kills an enemy, like the Gravemind Link mutation),
+  `mana_on_hit` (1, 1, 2, 2, 3 per melee or ranged weapon hit that deals
+  damage; not spells or thrown items) or `spell_cost` (spells cost 1, 1,
+  2, 2, 3 less, never below 1; the game still asks for the full cost
+  before a cast, and the tooltip shows it). The amounts are settings, one
+  number per level: `"2, 3, 4, 5, 6"`.
+- **`dex-crit`**: crit chance from Dexterity is Dexterity / 3 for melee and
+  ranged by default (the game: / 10 melee, / 7 ranged; 10 Dexterity = 1%).
+  Presets `dex_div_3`, `dex_div_2`, `vanilla`, or `custom` with your own
+  formulas (as in `melee-accuracy`, plus `floor()`). The character sheet's
+  crit rows show the result at the next stat update; their descriptions
+  show the formula from the next start, in every language. Crit-immune
+  enemies stay immune.
+- **`riposte`** (Warrior): the counterattack gets **+10 hit chance per
+  Riposte level** (setting) and, with **on_dodge** (default on), also
+  strikes back when the Warrior dodges, so Riposte builds needn't give up
+  Evasion. The game's own conditions still apply (enemy next to the party,
+  one-handed weapon, the counter uses up the stance). Casting Riposte is
+  unchanged: it attacks and ignores armor. Works together with
+  `melee-accuracy`.
+- **`flame-of-conviction`** (Paladin): fire damage per Zeal is **3, 4, 5,
+  6, 8** by skill level (setting; the game: 3 at every level), so level 5
+  at 5 Zeal deals 40 instead of 15 before resistances. The skill tooltip
+  shows the number for the hero's level, in every language.
+- **`blood-lance`** (Blood Mage), each option off until you turn it on:
+  **area_damage** hits every enemy on the target's tile (from the next
+  start); **pierce** also hits enemies on the tiles behind the target, in a
+  line away from the party up to 4 tiles, stopped by walls and closed
+  doors (one enemy per tile, the whole group with area_damage on; the
+  lance's flight still ends at the first target).
+- **`bloodmage-cost`** has a new balance setting for Bloodfall: **Bones per
+  Bloodfall** (1 = the game's rule). With fewer bones than that, Bloodfall
+  costs health and the bones are kept.
+
 ## Reliability (for a public release)
 
 - **Safe mode.** If the game exits abnormally twice in a row after the mods
@@ -821,6 +867,7 @@ mods/
   shop-sort/  party-numbers/  enemy-health/  hidden-stats/  item-cooldowns/
   provoking-shout/  divine-guard/  invisibility-cooldown/  quickshot/
   ranger-unarmed/  stillstrike/  alchemy-recipes/  spell-impact/  scarlet-shackles/
+  feel-the-flow/  dex-crit/  riposte/  flame-of-conviction/  blood-lance/
 tools/
   pattern-diff.py  every pattern on two game builds, and what changed (game updates)
 ```
