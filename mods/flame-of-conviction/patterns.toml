@@ -1,1 +1,41 @@
 # Patterns for flame-of-conviction. Format: CONTRIBUTING.md, "Adding a mod".
+# Addresses in comments are 1.0.7 (Steam) VAs.
+
+# The skill damage function, 0x140186220: (Hero* hero, Monster* target,
+# a3, a4, SkillState* state, SkillDef* def, int zeals), seven arguments
+# (state, def and zeals on the stack). Called by the skill casts
+# 0x140184680, 0x140184890 and 0x140184e10, once per target; the last one
+# reads the hero's Zeal (Hero+0x108) before PaySkillCost empties it and
+# passes it as `zeals`. The prologue's frame size makes the match unique.
+[skill_damage]
+pattern = "48 89 5C 24 20 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 70 FD FF FF 48 81 EC 90 03 00 00 48 8B 05"
+
+# Inside it, 0x140186320 (= skill_damage + 0x100): the Paladin rule.
+# `cmp byte [r14+0x5c8], sil; jne <level rule>; cmp dword [rdi+0x94], 1`
+# (the hero's class, 1 = Paladin); `jne <level rule>`; then with
+# n = max(0, zeals - 1) and d = [state] (the def), damage is a roll in
+# `d+0x54 + n * d+0x5c` .. `d+0x58 + n * d+0x60`. Other classes use the
+# skill level there (0x140194ec0). Not hooked: the mod checks it sits at
+# the expected place, so a game patch that changes the rule turns the mod
+# off instead of writing into a def the game no longer reads that way.
+[skill_damage_zeal]
+pattern = "33 F6 41 38 B6 C8 05 00 00 0F 85 ?? ?? ?? ?? 83 BF 94 00 00 00 01 0F 85 ?? ?? ?? ?? 8B 85 00 03 00 00 85 C0 7F ?? 8B DE E9 ?? ?? ?? ?? FF C8 44 8B DE 85 C0 44 0F 4F D8 49 8B 55 00 45 8B D3 44 0F AF 52 60 44 03 52 58 44 0F AF 5A 5C 44 03 5A 54"
+
+# The skill text formatter, 0x140246b00: (String* out, SkillState* state,
+# SkillDef* def, int level_delta) -> out. Fills the `{skill_*}`
+# placeholders of a skill's tooltip for level `state+0xc + level_delta`
+# (0 for the current level, 1 for the next). Called only by the skill
+# tooltip 0x140247300 (at 0x14024741d and 0x140248c63, with def = [state]).
+# Optional: without it the tooltip shows the game's number.
+[skill_text]
+pattern = "40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 E8 FC FF FF 48 81 EC 18 04 00 00 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 00 03 00 00 41 8B F9 4D 8B F8 48 8B DA"
+optional = true
+
+# Inside it, 0x140246bce (= skill_text + 0xce): Flame's own rule for
+# `{skill_damage}`. `cmp dword [r15+0x24], 1` (a Paladin skill); compare
+# the def's name with "skill_flame_of_conviction" (0x140028fa0); if equal,
+# `{skill_damage}` is `d+0x54` .. `d+0x58`, the same at every level. The
+# mod checks the place like skill_damage_zeal.
+[skill_text_flame]
+pattern = "41 83 7F 24 01 75 ?? 44 8B CE 45 8B 47 10 48 8D 15 ?? ?? ?? ?? 49 8B 4F 08 E8 ?? ?? ?? ?? 85 C0 75 ?? 48 8B 03 44 8B 68 54 8B 40 58"
+optional = true
