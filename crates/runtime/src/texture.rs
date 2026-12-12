@@ -1,6 +1,6 @@
 //! Textures and sprites from image files, made by the game's own renderer
 //! and registered in its resource table, so the game draws them like its own
-//! art (done.md section 10 `custom-portraits`; docs/plan/done.md section 10).
+//! art (docs/plan/done.md section 10, `custom-portraits`).
 //!
 //! The engine (1.0.7) keeps every resource in a proxy table: `Resource_Get
 //! (type, name, must_be_loaded)` returns a proxy's index, making an empty
