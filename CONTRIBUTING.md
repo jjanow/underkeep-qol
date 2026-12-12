@@ -312,8 +312,8 @@ value = 3
 remove = "old_record.unused"      # in a list, later items move up
 
 [[op]]
-expect = "skills[name=skill_quickshot].type"   # a check: change nothing,
-value = "generic"                              # stop the patch if different
+expect = "skills[name=skill_quickshot].chance"   # a check: change nothing,
+value = 20                                       # stop the patch if different
 ```
 
 - **Paths** are names joined by `.`, with list positions in brackets:
