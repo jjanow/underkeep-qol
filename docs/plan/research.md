@@ -13,7 +13,10 @@ Cross-cutting findings (they affect several items; the first three are handled b
   0x140130e10 (`melee-accuracy` vs. a mana-on-hit `feel-the-flow`), PaySkillCost (`bloodmage-cost` vs.
   Bloodfall bone cost, lower spell cost), the skill-slot right-click (`extra-skill-slots` vs. `skill-cycle`),
   the inventory sort comparator (`shop-sort` area). Plan: shared callbacks in the runtime core (e.g. "after
-  RecalcStats(hero)") instead of one mod owning a hook.
+  RecalcStats(hero)") instead of one mod owning a hook. **Resolved 2026-12-11:** RecalcStats, MonsterKilled,
+  PaySkillCost and the melee attack are shared points; the skill slot and the sort comparator turned out not to
+  clash (`skill-cycle` uses the wheel without a hook; only pinned items would detour the comparator), see
+  "Groundwork RE" under those two items below.
 - **Skill patches select by position.** Data patches address skills as `skills[N]`; a game update that
   reorders skills would silently patch the wrong one. Add a select-by-name (or check-name) op to the patch
   format before the first skill mod.
@@ -759,6 +762,19 @@ Method: save_1 / save_2 / player_profile copied to the Ghidra copy's out/saves a
 defs dumped from base/*.rfile; code via retrore on uk5-d. "Verified" = seen in data or decompiled code; "inferred"
 = read from code shape without a runtime check.
 
+**Groundwork RE, 2026-12-11:** no clash, no shared point needed.
+- The comparator 0x14019a230 (entry*, entry*) -> bool, where entry+0 is Item* and entry+0xc is seq, is used only as
+  a function pointer by the two grid layouts 0x14019acc0 / 0x14019af90 (data refs 0x14019ad35, 0x14019afe9). Its
+  pattern in this file is unique in the 1.0.7 exe.
+- Item-grid hooks today: shop-sort detours the grid layout update 0x14019ab10; learned-recipes detours slot drawing
+  0x14019b170. inventory-sort has no detours (it renumbers seqs). No section 9/10 item hooks 0x14019a230, 0x14019ab10
+  or the category function 0x1400ee4a0.
+- Only pinned items "ahead of every category" detours the comparator, an address of its own, so no HookError::Busy.
+  It runs inside shop-sort's update for the merchant grid and must pass through any entry not in the party inventory.
+  It tells the grids apart by checking whether the entry lies in the party inventory's entry array (runtime party
+  lookup), with no grid_update hook.
+- "Pins within a section" needs no detour. In-game check stays: section breaks when an "other" item comes before weapons.
+
 ### Saves and new defs (save research)
 - Status in 1.0.7 (verified, data): a save (`save_N`, DfT) refers to everything **by name string**, never by index:
   - bag items `party.inventory[i] = {def_name, count, newly_picked}`; equipped items
@@ -981,6 +997,28 @@ defs dumped from base/*.rfile; code via retrore on uk5-d. "Verified" = seen in d
 - Effort: M (shares the detour with extra-skill-slots; one owner for 0x14021eae0 is needed). Verdict: feasible.
 - Open checks: in game, writing +0x288 directly updates the slot icon and the cast uses it; item-skill entries
   in the pair (kind 3) cycle correctly.
+
+**Groundwork RE, 2026-12-11:** no shared skill-slot point needed.
+- The selected skill is only the 8-byte pair at Hero+0x288 (party array 0x140441738, 0x2d0 per hero, so hero 0's
+  pair is at 0x1404419c0). It is either (state index, -1) or (-1, equipment slot).
+- The game's skill picker 0x140209070 has no setter function. On a pick it plays the "ui_slot_selected" sound
+  (0x140136c20) and stores the pair directly (0x140209ed6, 0x140209f2b), after checking that the index is in range or
+  the equipped item has a skill (+0x5a0). Besides that, only the party init at 0x14012cd00/0x14012cd62 writes it.
+- Everything else reads the pair when it runs, so a direct write is safe: the slot icon 0x14020b6b0 (every frame),
+  CanCastSkill 0x140182300 (a pure check, also called by the slot function each frame) and the round action. The
+  mod writes the same pair (from extra-skill-slots' assignable_skills / resolve) and may play 0x140136c20.
+- The slot function 0x14021eae0 (extra-skill-slots' tooltip detour) does not read the wheel.
+- The game reads the wheel only through its event loop 0x140071e70: SDL event 0x403 adds to the global 0x14044490c.
+  Readers: scroll regions 0x140166480 / 0x1400a53b0 (only while hovered, "scroll_offset_y"), zoom code 0x140116ea0 /
+  0x140044580 / 0x140266800, and an input-seen flag in 0x14015dda0. Inferred: nothing in vanilla uses the wheel over
+  the portrait skill slot (in-game check).
+- So the mod needs no game hook: the wheel event, hud::rect(hud::skill_slot_name(i)) (face_hand_slot_(2i+2)) and the
+  pointer position decide. Write the pair on the game thread; SDL_PollEvent is called from the game loop.
+- Don't cover the slot with a HUD widget instead: hud_hits rects swallow mouse presses, which would break the left
+  click (cast) and right click (picker) on the slot.
+- Gate it like extra-skill-slots' keys: can_queue_hero_action 0x140141c50(2), interaction mode 0, hud::state().shown().
+  That also keeps cycling out of extra-skill-slots' temporary +0x288 swap during target selection.
+- extra-skill-slots' own buttons can take the wheel through the same event (hover rect = the button).
 
 ### post-game
 - Status (verified, data + code): the endings are encounter script commands `game_end <ending>`

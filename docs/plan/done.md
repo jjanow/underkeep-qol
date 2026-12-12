@@ -521,10 +521,11 @@ In order of difficulty; each ships when done, with settings and tests.
     +8 (0x18 each), Item count +0xd0, type +0x100 (16 = bone). The runtime's
     `savehook::HERO_SIZE` (0x2b8) must become 0x2d0 for the badge and the
     hotkey on heroes 2-4 (not this mod's file).
-    - [ ] In game 1.0.7: with a Blood Mage not in the first party slot, a
+    - [x] In game 1.0.7: with a Blood Mage not in the first party slot, a
       cast in `health` mode costs HP and keeps the bones, `bones` mode takes
       a bone; the badge sits on that hero's slot and its click and the **B**
       key switch the mode (log line per cast: hp and bones before/after).
+      Passed 2026-12-11 (Proton): Creaux in the 4th slot, Blood Lance in combat.
 - [x] `inventory-sort`: category → rarity/value → name, merge stacks,
       skip equipped and quick slots; hotkey **S** first, then the overlay
       button anchored to the inventory panel.
@@ -545,6 +546,8 @@ In order of difficulty; each ships when done, with settings and tests.
       split potion stacks merge, prices order within a category; no sort
       while dragging an item (gui_ctx+0x58 and the hud_mode values are
       not re-checked statically).
+      2026-12-11 (Proton): Z and the button on the plain HUD pass. Still open: the
+      character sheet, the pad cursor, stack merging (the game merges on load), dragging.
 - [x] `weapon-swap`: ranged slot on the character sheet (ranged weapons
       only), drag in/out like other slots, swap via the game's equip function;
       Shift+1..4 and a selected-hero key; `swap_costs_turn` (default true);
@@ -967,6 +970,8 @@ In order of difficulty; each ships when done, with settings and tests.
       instead of 100` with the right STR/DEX and the bonus is back to the
       game's value afterwards; a Paladin's Righteous Strike attack with
       `ranged_mirror` shows RS 1; a ranged shot doesn't go through the hook.
+      2026-12-11 (Proton): Slimethor (slot 2) logs `base 108`; a bow shot doesn't go
+      through the hook. Still open: the bonus restored afterwards, Righteous Strike.
 - [x] `learned-recipes` (a player's request, 2026-11-16; built 2026-11-17):
       learned recipes get a check mark on their icon and a tooltip line.
   - Learned = the recipe id is in `Party+0xb30` (count) / `+0xb38`
@@ -1229,25 +1234,50 @@ Open section 9 items are in backlog.md section 9.
     `savehook::party_inventory()` (and `party()`, `party_heroes()`) work in `on_load`;
     `savehook::inventory_items` reads the list. `inventory-sort`, `weapon-swap`, `item-cooldowns` and
     `bloodmage-cost` (count = inventory + 8) dropped their own patterns and use it.
-    - [ ] In game 1.0.7: the four mods still work (sort, an old slot II weapon returned, an item cooldown line,
-      a Blood Mage cast taking a bone).
+    - [x] In game 1.0.7 (Proton, 2026-12-11, main 54c29cc): the four mods still work. `inventory-sort`: Z and
+      the button (`sorted 96 entries`); `weapon-swap`: a seeded slot II sling came back on load; `item-cooldowns`:
+      the Belt of Second Wind tooltip shows its cooldown line; `bloodmage-cost`: Blood Lance by Creaux (4th
+      slot) in combat, bones mode `bones 125 -> 124`, health mode `hp 15 -> 9`. Not covered: merging split
+      stacks (the game merges them on load, so `merged 0`). Crimson Renewal never costs a bone in 1.0.7 (game
+      code), so test `bloodmage-cost` with Blood Lance.
   - (1) `runtime::shared`: the runtime owns a point's detour (installed on the first subscriber, left in as
     a pass-through) and runs the subscribed mods' callbacks as a chain, `fn(args, next) -> u64`, in load
     order, each in its mod's guard (a panic skips that callback; `next` never runs twice). Mods subscribe
     with `cx.hooks.shared(point, cb)` on their own `HookSet`, so the callbacks go live and away with the
     mod's hooks. Points: `RecalcStats` (`hero_recalc_stats`, 0x14017bf20, `(Hero*, bool)`: callers pass
     `dl = 1`, use unknown) and `MonsterKilled` (`on_monster_killed`, 0x140138320, `(Monster*)`); both
-    signatures checked in Ghidra (uk5 copy). Up to four integer arguments, passed through as registers.
+    signatures checked in Ghidra (uk5 copy). Up to four integer arguments, passed through as registers
+    (eight since the follow-up below).
     Tested live under Wine (`hook::win_tests::shared_point_chains_two_sets`: two sets chained on one
     function, a plain detour there refused, the original back after both leave).
     Not done on purpose: PaySkillCost (`bloodmage-cost` wraps it around its own state), the skill slot
     (`extra-skill-slots`) and the melee attack (`melee-accuracy`) stay plain detours until a second mod
-    needs one; that mod's change moves the owner onto a new point (see backlog.md section 9 `feel-the-flow`).
-    - [ ] In game 1.0.7: the first mod on each point (a RecalcStats callback changes a stat on the
-      character sheet; a kill callback fires once per kill from melee, spell and damage over time).
+    needs one; that mod's change moves the owner onto a new point. (Built the same day after all: below.)
+    - [x] In game 1.0.7 (Proton, 2026-12-11, main 9032d9c, with the debug probe): every point installs
+      once (`shared hooks: … installed` x4) and turning a mod off and on adds none. RecalcStats: the probe's
+      +5 armor shows on the sheet (Flandall 11, gear 6) and doesn't build up. MonsterKilled: once per kill, by
+      melee and by damage over time (Blood Lance's bleed); a spell kill not seen. Ranged shots don't go
+      through the melee attack.
       Before any mod subscribes, the runtime's debug probe (`crates/runtime/src/probe.rs`) can check this:
       `[runtime] probe_shared = true` logs every point's calls, `probe_stat_bonus = N` adds N armor
       (`Hero+0x134`) after RecalcStats. Off by default, never for players.
+  - [x] Shared points not built yet (deferred from the groundwork, 2026-12-11): PaySkillCost (`bloodmage-cost` owns
+        it; needed by `feel-the-flow`'s spell-cost mode and a Bloodfall bone cost), the melee attack 0x140130e10
+        (`melee-accuracy`; `feel-the-flow`'s mana-on-hit mode), the skill slot (`extra-skill-slots`; only if
+        `skill-cycle` ends up hooking it). Each: add the point, move the owning mod onto it, re-test that mod in
+        game.
+        **Built (2026-12-11):** points take eight integer arguments now (four registers, four stack
+        slots; safe for shorter functions, reasoning and disassembly check in the `runtime::shared` module doc);
+        `PaySkillCost` (core pattern `pay_skill_cost`, 0x140185c80) and `MeleeAttack` (`melee_attack`,
+        0x140130e10) added, both patterns moved from the mods into core.toml and checked on the 1.0.7 exe.
+        `bloodmage-cost` (its PaySkillCost hook only) and `melee-accuracy` are callbacks on them, same behaviour.
+        Wine tests: eight args through a point with a stack argument changed, and a one-argument point leaving
+        its caller's stack slots alone.
+        Skill slot: not needed (`skill-cycle` uses the wheel with no hook on the slot function, research.md
+        "skill-cycle"), so no point. Mouse wheel events for mods (`InputEvent::Wheel`) added for it instead.
+    - [x] In game 1.0.7 (same pass): `bloodmage-cost` on PaySkillCost (bones `125 -> 124`, health `hp 17 ->
+      11`), `melee-accuracy` on MeleeAttack (one `base N instead of 100` line per melee attack, slots 1 and 2;
+      off in the menu stops them, on brings them back). A wheel turn no mod takes still scrolls the inventory.
 
 ## 10. Players' feature requests
 

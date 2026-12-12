@@ -2,6 +2,11 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-11 (walk-through): walk-through of every open section 9 and 10 decision with the user; each answer is
+  recorded under its item in backlog.md ("User's decision (2026-12-11, walk-through)"). Dropped: `new-races`,
+  `new-classes`, `tavern-crow`. Notable scope: `blood-lance` gets area damage, a Bloodfall bone cost and a true line
+  pierce; `stat-allocation` and `custom-portraits` both parts now; `race-traits` all traits; `forgetfulness-potion`
+  accepts the extras.
 - 2026-12-11 (latest before the walk-through): section 9 groundwork built: `[key=value]` selectors and an `expect` op in
   data patches (checked on the game's skill file), the party inventory in the runtime (inventory-sort, weapon-swap,
   item-cooldowns, bloodmage-cost moved onto it), shared hook points RecalcStats and OnMonsterKilled (a chain of mod

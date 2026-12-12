@@ -22,30 +22,29 @@ under the item they concern ("decided 2026-11-14", "the user's decision"); there
 
 ## Where we are
 
-Sections 0–5, 7 and 8 are all done; all 14 mods of section 6 are released. Latest release **v1.0.20** (2026-12-11) for game
-1.0.7 ("Weapon Swap"). The five open section 6 items are released: four are Proton-tested, `melee-accuracy` formulas still
-needs its Proton check, and all five need Windows. Section 9 groundwork is done (unreleased, on main): data patches select
-list items by a field and can `expect` values, the runtime owns the party-inventory lookup (four mods moved onto it),
-and RecalcStats and OnMonsterKilled are shared hook points (PaySkillCost, the melee attack and the skill slot are
-deferred: backlog.md section 9). Not tested in game yet, including the four mods moved onto the inventory lookup.
+Sections 0–5, 7 and 8 are done; all 14 mods of section 6 are released. Latest release **v1.0.20** (2026-12-11) for
+game 1.0.7 ("Weapon Swap"). The five open section 6 items are released: four are Proton-tested, `melee-accuracy`
+formulas still needs its Proton check, and all five need Windows. Section 9 groundwork is done and tested in game
+(Proton, unreleased, on main): select-by-name and `expect` in data patches, the runtime's party-inventory lookup,
+shared points RecalcStats, MonsterKilled, PaySkillCost and the melee attack (`bloodmage-cost`, `melee-accuracy`
+moved onto them), mouse-wheel events for mods, and a debug probe (`[runtime] probe_shared`).
 
 ## Next, in order
 
-1. Section 9 balance mods (backlog.md section 9; user 2026-12-11: one mod per change, off by default, build now). Data-patch
-   mods first (`provoking-shout`, `divine-guard`, `invisibility-cooldown`, `quickshot`, `ranger-unarmed`,
-   `stillstrike`, `alchemy-recipes`, `spell-impact`, `scarlet-shackles`; skills by name + `expect`), then the
-   detour ones (`feel-the-flow`, `dex-crit`, `riposte`, `flame-of-conviction`, `blood-lance`). Scope of each
-   was decided 2026-12-11 (line under each item). Before a release: the groundwork's in-game checks (done.md section 9).
+1. Section 9 balance mods (backlog.md section 9; user 2026-12-11: one mod per change, off by default, build now).
+   Data-patch mods first (`provoking-shout`, `divine-guard`, `invisibility-cooldown`, `quickshot`,
+   `ranger-unarmed`, `stillstrike`, `alchemy-recipes`, `spell-impact`, `scarlet-shackles`; skills by name +
+   `expect`), then the hook ones (`feel-the-flow`, `dex-crit`, `riposte`, `flame-of-conviction`, `blood-lance`).
+   Scope of each was decided 2026-12-11 (line under each item).
 2. Section 10 players' feature requests (backlog.md section 10): scope decided per item 2026-12-11; `new-races`,
    `new-classes` and `tavern-crow` dropped (done.md section 10). Large ones: `stat-allocation` point-buy overlay,
    `custom-portraits` texture loading. Map editor: sister repo `jjanow/underkeep-map-editor`.
-3. Game 1.0.7 in-game checks not done yet (Proton): a Blood Mage cast, an item on cooldown, `learned-recipes`,
-   `shop-sort`, a melee attack by heroes 2-4, the section 9 groundwork (`grep -n '\[ \] In game 1.0.7' docs/plan/*.md`).
+3. Game 1.0.7 in-game checks not done yet (Proton): `learned-recipes`, `shop-sort` (both need the shop recipe), an
+   item on cooldown, rest of `inventory-sort` and `melee-accuracy`, a MonsterKilled from a spell kill
+   (`grep -n '\[ \] In game 1.0.7' docs/plan/*.md`).
 4. `melee-accuracy` formulas: Proton check of `ranged_mirror` and a broken custom formula; Windows.
-5. `party-numbers`: Windows.
-6. `enemy-health`: Windows.
-7. `hidden-stats`: Windows; Spell Mana Cost with Archmage items in game.
-8. `item-cooldowns`: Windows.
+5. Windows: `party-numbers`, `enemy-health`, `hidden-stats` (plus Spell Mana Cost with Archmage items in game),
+   `item-cooldowns`.
 
 Open sub-checks inside done items (item-highlight in-game objects, melee-accuracy, learned-recipes, shop-sort; mostly
 Windows): `grep -n '\[ \]' docs/plan/done.md`.
@@ -60,8 +59,7 @@ None.
 
 ## Last session
 
-2026-12-11 (latest): walk-through of every open section 9 and 10 decision with the user; each answer is recorded under its
-item in backlog.md ("User's decision (2026-12-11, walk-through)"). Dropped: `new-races`, `new-classes`,
-`tavern-crow`. Notable scope: `blood-lance` gets area damage, a Bloodfall bone cost and a true line pierce;
-`stat-allocation` and `custom-portraits` both parts now; `race-traits` all traits; `forgetfulness-potion` accepts
-the extras. Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
+2026-12-11 (latest): all section 9 groundwork finished and tested in game in parallel lanes: PaySkillCost and melee
+attack shared points (eight arguments), the debug probe, mouse-wheel events; RE showed the skill slot and the sort
+comparator need no shared point. Two Proton passes all green. The section sign is gone from every doc and comment
+(global rule now). Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).

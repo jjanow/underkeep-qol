@@ -208,22 +208,9 @@ User's choices (2026-12-11):
 
 Groundwork (shared hooks, select-by-name, inventory lookup, `expect`): done 2026-12-11, done.md section 9. Data
 patches select skills by name (`skills[name=skill_x]`) and start with an `expect`; RecalcStats and
-OnMonsterKilled are shared points (`cx.hooks.shared`); PaySkillCost, the skill slot and the melee attack become
-points when a second mod needs them, by moving the owning mod (`bloodmage-cost`, `extra-skill-slots`,
-`melee-accuracy`) onto the point in the same change.
-
-- [ ] Shared points not built yet (deferred from the groundwork, 2026-12-11): PaySkillCost (`bloodmage-cost` owns
-      it; needed by `feel-the-flow`'s spell-cost mode and a Bloodfall bone cost), the melee attack 0x140130e10
-      (`melee-accuracy`; `feel-the-flow`'s mana-on-hit mode), the skill slot (`extra-skill-slots`; only if
-      `skill-cycle` ends up hooking it). Each: add the point, move the owning mod onto it, re-test that mod in
-      game.
-      **Built (2026-12-11):** points take eight integer arguments now (four registers, four stack
-      slots; safe for shorter functions, reasoning and disassembly check in the `runtime::shared` module doc);
-      `PaySkillCost` (core pattern `pay_skill_cost`, 0x140185c80) and `MeleeAttack` (`melee_attack`,
-      0x140130e10) added, both patterns moved from the mods into core.toml and checked on the 1.0.7 exe.
-      `bloodmage-cost` (its PaySkillCost hook only) and `melee-accuracy` are callbacks on them, same behaviour.
-      Wine tests: eight args through a point with a stack argument changed, and a one-argument point leaving
-      its caller's stack slots alone. Skill slot not done. Left: the in-game re-test of both mods.
+OnMonsterKilled, PaySkillCost (`bloodmage-cost`) and the melee attack (`melee-accuracy`) are shared points
+(`cx.hooks.shared`, up to eight integer arguments), all tested in game; mods get mouse-wheel events. The skill
+slot and the sort comparator need no point (research.md).
 
 Items, in the post's order:
 
@@ -279,9 +266,9 @@ Items, in the post's order:
       Decision for the user at build time. Details: research.md.
       **User's choice (2026-12-11): all three, as a setting the player picks** (`mode = mana_on_kill |
       mana_on_hit | spell_cost`, default mana on kill, the recommended one). Kill: shared point `MonsterKilled`
-      (exists). Weapon hit: the melee attack (owned by `melee-accuracy`), ranged and thrown attacks, so
-      `melee-accuracy` moves onto a new shared point first. Spell cost: PaySkillCost (owned by `bloodmage-cost`),
-      same move. Each mode's amounts per level as settings.
+      (exists). Weapon hit: shared point `MeleeAttack` (exists, `melee-accuracy` is on it), plus ranged and
+      thrown attacks (no point yet). Spell cost: shared point `PaySkillCost` (exists, `bloodmage-cost` is on
+      it). Each mode's amounts per level as settings.
 - [ ] Ranged, two parts. The last two updates cut ranged accuracy (1.0.6: DEX x 9) and raised every enemy's
       ranged resistance; the author would rather the equipment bonuses or Ranger skills were cut, and says the
       character screen "lies" about ranged damage.
@@ -409,7 +396,7 @@ each, balance mods off by default; QoL ones on by default, as usual).
       bone-cost field); Bloodfall hits three times per cast, hence item bonuses count thrice. Options:
       Bloodfall HP cost (data, S); Bloodfall bone cost as a `bloodmage-cost` setting (its two detours, M);
       Blood Lance area damage (data, S); a real line pierce is new code (L). Details: research.md.
-      **User's decision (2026-12-11, walk-through):** build three options, each its own setting, off by default: Blood Lance area damage (data), a Bloodfall bone cost in `bloodmage-cost` (needs the PaySkillCost shared point), and a true line pierce for Blood Lance (new code, L). No Bloodfall HP cost.
+      **User's decision (2026-12-11, walk-through):** build three options, each its own setting, off by default: Blood Lance area damage (data), a Bloodfall bone cost in `bloodmage-cost` (the PaySkillCost shared point, built), and a true line pierce for Blood Lance (new code, L). No Bloodfall HP cost.
 - [ ] `bone-count` (QoL, on by default): show the party's bone count in the HUD, in the empty space under a
       Blood Mage's HP bar (where others have mana/stamina). Bones = Item type 16, count +0xd0 (bloodmage-cost
       already scans them); fits next to the `bloodmage-cost` badge or `party-numbers`. The author also asked
@@ -472,6 +459,9 @@ Moddable:
       slot's HUD rect; to check), so no clash with `extra-skill-slots`; check whether its own slots should cycle the same way.
       **Runtime (2026-12-11):** mods now get the wheel: `InputEvent::Wheel { steps, x, y }` in `on_input`, the
       pointer in overlay points (test with `hud::rect(&hud::skill_slot_name(i))` and `hud::shown()`), true swallows it.
+      **Groundwork RE (2026-12-11):** no hook on the slot function: the selected skill is the pair at Hero+0x288,
+      written directly like the game's picker does (no setter; nothing caches it). Gate like `extra-skill-slots`'
+      keys. Details and addresses: research.md "skill-cycle".
 - [ ] `inventory-sort` pinned items (Skinner): sort "manually or automatically", with bones first so their
       count shows at a glance, and the Mortar & Pestle near the front. Extension of the existing mod: a setting
       listing item types or names to put first (default: none, or bones + Mortar & Pestle). Ties in with section 9
@@ -481,6 +471,9 @@ Moddable:
       near `shop-sort`'s detour (M, needs in-game check). Mortar & Pestle's section unconfirmed. Details:
       research.md.
       **User's decision (2026-12-11, walk-through):** both: pins within a section and pins ahead of every category (sort comparator detour).
+      **Groundwork RE (2026-12-11):** the comparator 0x14019a230 clashes with nothing (`shop-sort` detours the grid
+      update, `learned-recipes` slot drawing): a plain detour, passing through entries outside the party
+      inventory. Details: research.md "inventory-sort pinned items".
 - [ ] `race-traits` (Pysassin): race choice feels meaningless (Slug's fire weakness never mattered, Raven traits
       never felt like anything). A balance mod (off by default) that scales racial traits up; settings per race.
       RE: where race traits live (race defs, data patch first). Ties in with CatPrince's request for bigger
