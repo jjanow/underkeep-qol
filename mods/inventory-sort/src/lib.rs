@@ -268,6 +268,19 @@ mod tests {
         assert_eq!(pats.patterns.len(), 9);
     }
 
+    /// Every character sheet tab (6 Equip, 7 Char, 8 Skills, 9 Quests in
+    /// 1.0.7) shows the party inventory, so all four sort; the gamepad's
+    /// pick-from-floor (2) and the alchemy panel (10) don't.
+    #[test]
+    fn sort_modes_cover_every_sheet_tab() {
+        for mode in [1, 3, 6, 7, 8, 9] {
+            assert!(game::SORT_MODES.contains(&mode), "{mode}");
+        }
+        for mode in [0, 2, 4, 5, 10, 11] {
+            assert!(!game::SORT_MODES.contains(&mode), "{mode}");
+        }
+    }
+
     #[test]
     fn button_in_the_panel_corner() {
         let panel = egui::Rect::from_min_size(egui::pos2(3.0, 3.0), egui::vec2(142.0, 257.0));

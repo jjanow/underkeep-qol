@@ -59,9 +59,11 @@ pub struct Game {
 
 /// HUD panel modes (`hud_mode`) in which the inventory can be sorted: 1
 /// plain HUD (the party inventory is always on screen during play), 3
-/// gamepad inventory cursor, 6 character sheet. Not 2 (gamepad
+/// gamepad inventory cursor, 6 to 9 the character sheet's Equip, Char,
+/// Skills and Quests tabs (each tab is its own mode in 1.0.7, seen in game;
+/// the party inventory stays on screen beside all four). Not 2 (gamepad
 /// pick-from-floor), nor the alchemy, map and other panels.
-pub const SORT_MODES: &[i32] = &[1, 3, 6];
+pub const SORT_MODES: &[i32] = &[1, 3, 6, 7, 8, 9];
 
 /// Outcome of a sort.
 #[derive(Debug, PartialEq)]
