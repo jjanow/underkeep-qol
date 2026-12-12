@@ -1266,3 +1266,25 @@ Open §10 items are in backlog.md §10.
       skill/status skipped; face blank; race/class fall back to a default and that is saved back. Levels: full
       entity snapshots merged by id; map-editor additions need ids above the old `last_static_entity_id`.
       Details: research.md.
+- [x] `new-races` (CatPrince, Romegotti): a race as data: stat ranges, traits, portrait set. New combinations of
+      existing traits are a data patch; new portraits share the problem of `custom-portraits` (original art or
+      runtime recolors). Pairs with `stat-allocation` (per-race min/max) and `race-traits`. Was blocked by the save
+      research (done.md §10).
+      **1.0.7 check (2026-12-11):** not feasible as asked (L+): races are a fixed list of 6 compiled into the
+      game, not defs. Realistic version: rebalance existing races (`race-traits`, `stat-allocation`). Details:
+      research.md.
+      **Dropped (user, 2026-12-11):** not feasible; rebalancing existing races is `race-traits` and `stat-allocation`.
+- [x] `new-classes` (CatPrince, e.g. a warrior-mage who enchants a sword with fire or lightning): the hardest:
+      a skill tree, skill defs, class screen layout, text and skill behaviour. Skills built from existing
+      effects may be data; new behaviour needs combat hooks. Several mods' worth of RE; maybe start with one
+      new skill for an existing class. Was blocked by the save research (done.md §10).
+      **1.0.7 check (2026-12-11):** a new class is not feasible (fixed list of 7 in code). New skills for
+      existing classes are feasible as data where they reuse an existing skill behaviour (S-M each); an
+      unknown skill in a save is skipped. Details: research.md.
+      **Dropped (user, 2026-12-11):** not feasible, and no reshaping into new skills for existing classes.
+- [x] `tavern-crow` (GeusedBetel): an option to kill the crow in the tavern. Low value, likely a joke; RE only
+      if it turns out cheap (is the crow an NPC or a decoration?).
+      **1.0.7 check (2026-12-11):** the crow is part of the tavern encounter picture, not an entity: a
+      dialogue choice plus muting its taunt is a cheap data patch (S); the bird stays visible. Details:
+      research.md.
+      **Dropped (user, 2026-12-11):** low value; the crow can't disappear.

@@ -2,6 +2,11 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-11 (latest before the walk-through): §9 groundwork built: `[key=value]` selectors and an `expect` op in
+  data patches (checked on the game's skill file), the party inventory in the runtime (inventory-sort, weapon-swap,
+  item-cooldowns, bloodmage-cost moved onto it), shared hook points RecalcStats and OnMonsterKilled (a chain of mod
+  callbacks; live test under Wine). User's answers: Feel the Flow gets all three options as a setting; skill-cycle on
+  the mouse wheel, right-click unchanged; Soulforge level left to us (Outer Halls).
 - 2026-12-11 (night): the Tower potion goes (user). Four research lanes checked every §9 and §10 item against game
   1.0.7 (static analysis; nothing in game yet): verdicts under each backlog item, details in docs/plan/research.md.
   The save research is done (saves name everything by string; an unknown entity in a saved level is a fatal load

@@ -33,11 +33,12 @@ deferred: backlog.md §9). Not tested in game yet, including the four mods moved
 
 1. §9 balance mods (backlog.md §9; user 2026-12-11: one mod per change, off by default, build now). Data-patch
    mods first (`provoking-shout`, `divine-guard`, `invisibility-cooldown`, `quickshot`, `ranger-unarmed`,
-   `stillstrike`, `alchemy-recipes`; skills by name + `expect`), then the detour ones (`feel-the-flow` and
-   `dex-crit` use the shared points). Before a release: the groundwork's in-game checks (done.md §9).
-2. §10 players' feature requests (backlog.md §10): all in the plan, checked against 1.0.7; the user peels out
-   what won't work or isn't worth it. Not feasible as asked: new races and new classes (compiled into the game),
-   a true post-game. Save research done (done.md §10). Map editor: sister repo `jjanow/underkeep-map-editor`.
+   `stillstrike`, `alchemy-recipes`, `spell-impact`, `scarlet-shackles`; skills by name + `expect`), then the
+   detour ones (`feel-the-flow`, `dex-crit`, `riposte`, `flame-of-conviction`, `blood-lance`). Scope of each
+   was decided 2026-12-11 (line under each item). Before a release: the groundwork's in-game checks (done.md §9).
+2. §10 players' feature requests (backlog.md §10): scope decided per item 2026-12-11; `new-races`,
+   `new-classes` and `tavern-crow` dropped (done.md §10). Large ones: `stat-allocation` point-buy overlay,
+   `custom-portraits` texture loading. Map editor: sister repo `jjanow/underkeep-map-editor`.
 3. Game 1.0.7 in-game checks not done yet (Proton): a Blood Mage cast, an item on cooldown, `learned-recipes`,
    `shop-sort`, a melee attack by heroes 2-4, the §9 groundwork (`grep -n '\[ \] In game 1.0.7' docs/plan/*.md`).
 4. `melee-accuracy` formulas: Proton check of `ranged_mirror` and a broken custom formula; Windows.
@@ -55,14 +56,12 @@ None.
 
 ## Open questions for the user
 
-- §9/§10: which items to peel out (all are in the plan; verdicts in backlog.md).
-- `forgetfulness-potion`: saves that already opened the Tower chest get two extra potions: accept, add code to skip
-  them, or "enable on early runs". (Soulforge level decided: Outer Halls.)
+None.
 
 ## Last session
 
-2026-12-11 (latest): §9 groundwork built: `[key=value]` selectors and an `expect` op in data patches (checked on the
-game's skill file), the party inventory in the runtime (inventory-sort, weapon-swap, item-cooldowns, bloodmage-cost
-moved onto it), shared hook points RecalcStats and OnMonsterKilled (a chain of mod callbacks; live test under Wine).
-User's answers: Feel the Flow gets all three options as a setting; skill-cycle on the mouse wheel, right-click
-unchanged; Soulforge level left to us (Outer Halls). Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
+2026-12-11 (latest): walk-through of every open §9/§10 decision with the user; each answer is recorded under its
+item in backlog.md ("User's decision (2026-12-11, walk-through)"). Dropped: `new-races`, `new-classes`,
+`tavern-crow`. Notable scope: `blood-lance` gets area damage, a Bloodfall bone cost and a true line pierce;
+`stat-allocation` and `custom-portraits` both parts now; `race-traits` all traits; `forgetfulness-potion` accepts
+the extras. Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).

@@ -227,6 +227,7 @@ Items, in the post's order:
       `provoking_shout` status (the flag Cloak of Ironveil sets, Hero+0x205; Champion's Grip feeds stun
       immunity the same way). The Shout redirects the whole attack (40-100% chance), not a damage split.
       Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep.
 - [ ] `riposte` (Warrior): Riposte overlaps Slice and Dice (both deal damage and ignore armor). (a) Replace its
       armor piercing with extra melee accuracy (setting, amount TBD after RE); (b) let it also trigger on dodged
       attacks, so Riposte builds don't have to lower Evasion (setting, author: "if possible"). RE: Riposte's proc
@@ -236,11 +237,13 @@ Items, in the post's order:
       attack with no skill, so (a) is really "add accuracy" (raise Hero+0x164 around the counter, compatible
       with `melee-accuracy`); (b) detour the enemy hit 0x14012f700 and call the game's own counter on a dodge.
       Open: does casting Riposte itself attack? Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep both, each a setting: (a) extra accuracy on the counter, (b) the counter also fires on a dodge.
 - [ ] `divine-guard` (Paladin): practically a waste of points; Sacred Bulwark gives almost the same for the same
       cost. Duration grows with skill level; recasting refreshes, doesn't stack. Settings: duration per level.
       **1.0.7 check (2026-12-11):** feasible, S, data patch: it is a passive giving +level armor for 1 turn on
       every Zeal spend, refreshed not stacked; only the duration doesn't grow. Add `duration_step` (and
       `duration`) to `skill_divine_guard`'s status effect. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep.
 - [ ] `flame-of-conviction` (Paladin): damage per Zeal scales with skill level, from 3 (vanilla) up to 7-8 at the
       top level (author's numbers; ~40 damage before resistances at full Zeal). Stun chance (55%) unchanged.
       Settings: damage per Zeal at each level.
@@ -248,6 +251,7 @@ Items, in the post's order:
       uses Zeal spent where others use skill level, so it's 3 x Zeal at every level (level only raises stun
       15-55%). Detour swaps in a per-level per-Zeal value (default [3, 4, 5, 6, 8]); data-only fallback = one
       flat value. Tooltip shows vanilla unless text is patched. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** the detour, per-level damage per Zeal (default [3, 4, 5, 6, 8]); patch the tooltip text too.
 - [ ] `invisibility-cooldown` (Wizard): Invisibility has no cooldown and can be cast as the last action of every
       turn (author: 305 mana, 7 mana a cast with Archmage clothes = 43 casts). Give it a cooldown, setting with
       3 turns as default (author: 3 or 5). RE: the skill def's cooldown field (Arcane Lock has one).
@@ -255,6 +259,7 @@ Items, in the post's order:
       skill's cooldown is the same def field). The abuse still works in 1.0.7: enemies skip invisible heroes;
       the Wizard's last cast hides the whole party each round. Cost 20->12 by level, 7 with Archmage items
       (matches the author). Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep.
 - [ ] `feel-the-flow` (Wizard): only bonus max mana (60, now 55); not scalable, worthless late. Options from the
       author: (1) mana regen like the Grave Link mutation, not abusable like Aura of the Void: mana on kill, or
       on weapon hits; (2) lower spell costs. It should scale with skill level. **Decide after RE** (user,
@@ -279,6 +284,7 @@ Items, in the post's order:
         **1.0.7 check (2026-12-11):** feasible, S-M, display only: `enemy-health` already has each enemy on
         its bar and can show armor, resists, evasion and the active hero's real hit chance; `hidden-stats`
         needs only a text tweak. Details: research.md.
+        **User's decision (2026-12-11, walk-through):** keep both parts: enemy-health bars (armor, resists, evasion, the active hero's hit chance) and the hidden-stats text.
   - [ ] `ranged-balance`: flexible control of the nerfs and their formulas, "as much as possible" (user):
         ranged hit formula (vanilla DEX x 9, old DEX x 10, custom formula via `src/formula.rs` like
         `melee-accuracy`), enemy ranged resistance (vanilla / minus / scale / custom), ranged damage scaling,
@@ -306,11 +312,12 @@ Items, in the post's order:
       save by entity id: an id above the save's stored maximum spawns into existing saves once and never
       again, so no potion is lost. The Tower copy is in a chest on Tower Level 4, read from the level file
       while unopened. Needs a guard that turns the mod off if an update raises the level's own max id (crash
-      otherwise; the `expect` op is in, 2026-12-11). Open for the user: saves that already opened the Tower
-      chest get two extra potions (accept, M code to skip, or "enable on early runs"). Details: research.md.
+      otherwise; the `expect` op is in, 2026-12-11). Saves that already opened the Tower chest get two extra
+      potions (decided below). Details: research.md.
       **Soulforge level: Outer Halls** (`level_West_Dungeon_1`; the user left the pick to us, 2026-12-11): the
       first Soulforge level entered and a dungeon like The Furnace, so the potion can't be skipped by taking
       the other garden.
+      **User's decision (2026-12-11, walk-through):** accept the two extra potions on saves that already opened the Tower chest; say so in the mod's description (no skip code).
 - [ ] `alchemy-recipes`: recipes that turn two lesser potions into one stronger potion restore less than the two
       inputs. Change them to augment one lesser potion: e.g. Empty Flask + Potion of Minor Healing + Crimsonspire
       Berries -> Potion of Healing (same for mana and stamina). Mushroom Stew: make Hearty Mushroom Stew an
@@ -324,6 +331,7 @@ Items, in the post's order:
       Minor Mana 29 -> Mana 21; Stamina loses 6; Healing breaks even minus the flask). Recipes are keyed by id
       in the game, the save and `learned-recipes`, so changing ingredients keeps learned state; matching is
       exact-set, no clashes. In game: a finished stew is accepted in the mortar. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep, potions and stews.
 
 ### From the earlier post, "Some thoughts on the game balance" (2026-11-15, game 1.0.5)
 
@@ -338,17 +346,20 @@ each, balance mods off by default; QoL ones on by default, as usual).
       10 melee, DEX / 7 ranged, clamped 0-100. The game's stats page already shows both crit chances and
       states the formula in 7 languages, so patch that text and re-clamp; `hidden-stats` needs no row.
       Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep.
 - [ ] Melee/ranged protection is never explained (QoL). `hidden-stats` already shows armor vs melee
       (0x134 + 0x140) and vs ranged (0x134 + 0x144); check the rows' descriptions say that protection adds to
       armor against that attack kind, and consider a line in the item tooltip.
       **1.0.7 check (2026-12-11):** feasible, S, mostly done: `hidden-stats` descriptions already say
       protection adds to Armor against that attack kind; missing is what an Armor point is worth (60% of a
       damage point). Tooltip lines could be renamed by text patch. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** add the Armor-worth line (60% of a damage point) to hidden-stats **and** rename the protection lines in item tooltips by text patch (7 languages).
 - [ ] `spell-impact` (cosmetic): Fireball and other area spells end with a few sparks; give them an explosion
       effect on impact. RE: the projectile/effect sprites and whether the game has an explosion effect to reuse.
       **1.0.7 check (2026-12-11):** needs in-game check, S-M, data: the "few sparks" is Fireball's projectile
       death effect, a particle def; reusable explosions exist (`fx_smoke_bomb_explosion`,
       `fx_swamp_boss_smoke_explosion`). The look can only be judged in game. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep, normal priority (with the other §9 data mods).
 - [ ] `no-starting-skill` (QoL): character creation forces a skill pick (an unarmed Thief must take a
       dagger/sword skill). Allow finishing a character with the point unspent. Known workaround: change the
       class in the editor and skip the skill (Neo007 in the thread), so the game already handles a hero with
@@ -356,28 +367,33 @@ each, balance mods off by default; QoL ones on by default, as usual).
       **1.0.7 check (2026-12-11):** feasible, S: the creation screen's Next button stays disabled until
       `skill_points == 0`; a 4-byte patch at 0x1401b9423 enables it and the hero keeps the point. In-game
       check needed. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep, QoL, on by default.
 - [ ] `quickshot` (Ranger): at max level only 40% chance to shoot twice; feels like 60% wasted stamina. Make
       the second shot guaranteed like Warrior's Flurry Thrust, or a higher chance (setting).
       **1.0.7 check (2026-12-11):** feasible, S, data: second-shot chance is a field (20% + 5%/level, 40% at
       max); 100 makes it certain. Flurry Thrust's second strike is certain but 35-55% damage; Quickshot's is
       full damage, no crit. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** second-shot chance as a setting, default 100 (certain).
 - [ ] `ranger-unarmed` (Ranger): Rangers have 3 skills usable unarmed vs. the Thief's 5, and the Ranger's
       Cloak of Swiftness raises only ranged crit, not melee. Make it raise melee crit too (setting).
       **1.0.7 check (2026-12-11):** feasible, S, data: Cloak of Swiftness raises only ranged crit; add a
       `critical_chance` entry to its per-level bonuses (melee crit, which unarmed hits use). Details:
       research.md.
+      **User's decision (2026-12-11, walk-through):** keep.
 - [ ] `stillstrike` (Ranger): unlocked at level 4, 45% chance to paralyze for one turn, 3-turn cooldown, no
       other effect, useless in melee; Wizard's Arcane Lock is 100% paralyze plus stun, earlier. Raise the
       chance and/or duration (settings); maybe an extra effect.
       **1.0.7 check (2026-12-11):** feasible for the numbers, S, data: chance 25% + 5%/level, duration 1 (no
       step), cooldown 3. An extra effect (e.g. stun) needs more RE. In game: a 2-round paralyze really lasts
       two enemy turns. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** chance and duration as settings only; no extra effect.
 - [ ] `scarlet-shackles` (Blood Mage): its paralyze is melee-only and wears off before the party can move away.
       The author later called it a minor side bonus (it also stops Burrowers burrowing; the 100% bleed is the
       point), so low priority: a longer paralyze (setting) at most.
       **1.0.7 check (2026-12-11):** feasible, S: the paralyze is a line in the skill's script whose command
       takes an optional duration; one-line script patch (default 2) plus the hardcoded "1" in the skill text
       (7 languages). Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep, normal priority.
 - [ ] `blood-lance` (Blood Mage): Bloodfall beats Blood Lance: blood damage items add a flat bonus that
       Bloodfall applies three times per hit, and with bones it costs nothing. Options: a higher bone cost for
       Bloodfall, or Blood Lance pierces enemies on several tiles in a line (author's ideas). Note: Bloodfall is
@@ -386,6 +402,7 @@ each, balance mods off by default; QoL ones on by default, as usual).
       bone-cost field); Bloodfall hits three times per cast, hence item bonuses count thrice. Options:
       Bloodfall HP cost (data, S); Bloodfall bone cost as a `bloodmage-cost` setting (its two detours, M);
       Blood Lance area damage (data, S); a real line pierce is new code (L). Details: research.md.
+      **User's decision (2026-12-11, walk-through):** build three options, each its own setting, off by default: Blood Lance area damage (data), a Bloodfall bone cost in `bloodmage-cost` (needs the PaySkillCost shared point), and a true line pierce for Blood Lance (new code, L). No Bloodfall HP cost.
 - [ ] `bone-count` (QoL, on by default): show the party's bone count in the HUD, in the empty space under a
       Blood Mage's HP bar (where others have mana/stamina). Bones = Item type 16, count +0xd0 (bloodmage-cost
       already scans them); fits next to the `bloodmage-cost` badge or `party-numbers`. The author also asked
@@ -393,6 +410,7 @@ each, balance mods off by default; QoL ones on by default, as usual).
       **1.0.7 check (2026-12-11):** feasible, S, needs a screenshot check: a Blood Mage has an empty second
       bar under the portrait; bone scan from `bloodmage-cost`, bar position logic from `party-numbers`. Move
       the party-inventory lookup into the runtime first. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep.
 
 ## 10. Players' feature requests ("Over a Month in Underkeep!", 2026-12-11)
 
@@ -403,9 +421,9 @@ developers will look at skill balance and equipment requirements next, then port
 that mods are a good way to get changes that don't fit their vision.
 
 User (2026-12-11): every suggestion goes in the backlog. All of them were checked against game 1.0.7 on 2026-12-11
-(verdicts under each item, details in research.md) and **all are in the plan** (user, 2026-12-11: "add them all
-to the plan; I'll peel them out in a later session if they don't look like they will work or be worth the
-effort"). Each is tagged **moddable**, **done** (an existing mod covers it) or **content** (new maps and story:
+(verdicts under each item, details in research.md) and all went into the plan (user, 2026-12-11); the user
+went through them one by one the same day (decision under each item): `new-races`, `new-classes` and
+`tavern-crow` were dropped (done.md §10), the rest stay. Each is tagged **moddable**, **done** (an existing mod covers it) or **content** (new maps and story:
 out of reach for this project, listed so nothing is lost; maps go to the sister project `underkeep-map-editor`).
 Equipment, races and classes were first filed as content and moved to moddable on 2026-12-11 (user); the save
 research (done.md §10) then showed races and classes are compiled into the game.
@@ -422,20 +440,7 @@ Moddable:
       an unknown item to its `parent` def on load to avoid losses. Uninstalled: bag items vanish, a new item
       on a floor or in an opened chest makes the save unloadable, so keep new items out of level placement and
       document the risk. Details: research.md.
-- [ ] `new-races` (CatPrince, Romegotti): a race as data: stat ranges, traits, portrait set. New combinations of
-      existing traits are a data patch; new portraits share the problem of `custom-portraits` (original art or
-      runtime recolors). Pairs with `stat-allocation` (per-race min/max) and `race-traits`. Was blocked by the save
-      research (done.md §10).
-      **1.0.7 check (2026-12-11):** not feasible as asked (L+): races are a fixed list of 6 compiled into the
-      game, not defs. Realistic version: rebalance existing races (`race-traits`, `stat-allocation`). Details:
-      research.md.
-- [ ] `new-classes` (CatPrince, e.g. a warrior-mage who enchants a sword with fire or lightning): the hardest:
-      a skill tree, skill defs, class screen layout, text and skill behaviour. Skills built from existing
-      effects may be data; new behaviour needs combat hooks. Several mods' worth of RE; maybe start with one
-      new skill for an existing class. Was blocked by the save research (done.md §10).
-      **1.0.7 check (2026-12-11):** a new class is not feasible (fixed list of 7 in code). New skills for
-      existing classes are feasible as data where they reuse an existing skill behaviour (S-M each); an
-      unknown skill in a save is skipped. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep, new items in shops and loot only, never placed in levels; document the uninstall risk. At build time check how loot spawns: if drops land on the floor as level entities (same uninstall risk as placed items), new items go to shops only.
 - [ ] `stat-allocation` (character creation; the most asked-for: Burnsie, seconded by TZODnmr2K5 and CatPrince):
       replace the stat reroll with point allocation. Burnsie: the reroll cycles through 25 points for some races
       and 24 for others; make it 25 for all, with racial minimums and maximums, and let players spend them.
@@ -447,6 +452,7 @@ Moddable:
       dwarf/Stoneborn/slugman 23-25, raven 22-25; 25 for all is a one-line patch (S). Real point-buy needs an
       overlay panel on the creation screen (L). 1.0.6 respec = Potion of Forgetfulness, skill points only.
       Details: research.md.
+      **User's decision (2026-12-11, walk-through):** both now: 25 points for every race (data) and true point-buy with racial min/max (overlay panel on the creation screen, L).
 - [ ] `skill-cycle` (Aldin): right-click a hero's skill slot to cycle through their learned active skills, in
       the spirit of 1.0.7's right-click weapon swap. Check against `extra-skill-slots`, whose right-click on its
       own slots opens the skill panel: same gesture, different slot, so no clash, but the two should feel
@@ -465,6 +471,7 @@ Moddable:
       section (bones first in "other", S). First in the whole inventory means detouring the sort comparator
       near `shop-sort`'s detour (M, needs in-game check). Mortar & Pestle's section unconfirmed. Details:
       research.md.
+      **User's decision (2026-12-11, walk-through):** both: pins within a section and pins ahead of every category (sort comparator detour).
 - [ ] `race-traits` (Pysassin): race choice feels meaningless (Slug's fire weakness never mattered, Raven traits
       never felt like anything). A balance mod (off by default) that scales racial traits up; settings per race.
       RE: where race traits live (race defs, data patch first). Ties in with CatPrince's request for bigger
@@ -472,6 +479,7 @@ Moddable:
       **1.0.7 check (2026-12-11):** feasible: traits are status effects; Deep Sight resists, Fast Learner XP,
       Beastwarden and Eye Stalks crit immunity are data (S); Stonebound, Eye Stalks' double fire damage and
       Twisted Blood are code (M each). Details: research.md.
+      **User's decision (2026-12-11, walk-through):** all traits now, the data ones and the three code ones (Stonebound, Eye Stalks' double fire damage, Twisted Blood).
 - [ ] `post-game` (lilBugger): keep exploring after the ending, e.g. to hunt missed enemies for the level-15
       achievement, without a new run or an old save. RE: what the ending does (credits, back to the menu, the
       save it writes) and whether the party can be put back in the dungeon afterwards. Probably hard; check
@@ -479,11 +487,13 @@ Moddable:
       **1.0.7 check (2026-12-11):** a true post-game is not feasible: the ending tears the game down into
       cinematic, credits and menu. A "save just before the ending" hook is feasible with caveats (M). Details:
       research.md.
+      **User's decision (2026-12-11, walk-through):** build the pre-ending save (a separate save copy kept just before the ending; the game's own saves untouched). No true post-game.
 - [ ] `ranger-hunting` (Xenos): Rangers can get food from hunting when broke, for class identity. Possible
       shape: Ranger kills of beasts drop meat (loot-table data patch or a kill hook), or a Ranger skill that
       makes food. A pet (Xenos's alternative) is content.
       **1.0.7 check (2026-12-11):** feasible: meat in the loot of the 33 animal enemies is a data patch for
       every party (S); Ranger-only drops need a loot hook (M). Details: research.md.
+      **User's decision (2026-12-11, walk-through):** both, as a setting: Ranger-only meat drops (loot hook) by default, or meat for any party (data).
 - [ ] `custom-portraits` (CatPrince; Romegotti asks for a race "not disgusting to look at"): more character
       portraits, or a portrait editor. Moddable part: load extra portrait images from a folder next to the mod
       and offer them at creation (and maybe on an existing hero). RE: how portraits are stored per hero (index
@@ -492,11 +502,7 @@ Moddable:
       **1.0.7 check (2026-12-11):** any face for any race is a trivial data patch on `hero_faces` (95 faces
       with race filters, S). New images need runtime texture loading, which the runtime lacks (L). An unknown
       face draws blank. Details: research.md.
-- [ ] `tavern-crow` (GeusedBetel): an option to kill the crow in the tavern. Low value, likely a joke; RE only
-      if it turns out cheap (is the crow an NPC or a decoration?).
-      **1.0.7 check (2026-12-11):** the crow is part of the tavern encounter picture, not an entity: a
-      dialogue choice plus muting its taunt is a cheap data patch (S); the bird stays visible. Details:
-      research.md.
+      **User's decision (2026-12-11, walk-through):** both now: any face for any race (data) and new portrait images from a folder (runtime texture loading, L).
 
 Done already:
 
