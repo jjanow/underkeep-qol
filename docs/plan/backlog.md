@@ -7,73 +7,7 @@ Section numbers and item names are unchanged. Done items: [done.md](done.md).
 
 In order of difficulty; each ships when done, with settings and tests.
 
-- [ ] `hidden-stats` (2026-11-20, asked with party-numbers and
-      enemy-health): the hidden hero stats on the stats page. Own RE only
-      (not taken from the Nexus mod of the same idea). On by default,
-      setting `show_zero`.
-  - Stats page (1.0.5 / 1.0.6): row rebuild 0x140236f20 / 0x140237010
-    (page, hero), called every frame by the page draw 0x14023b290 /
-    0x14023b380. Row vector at page+0x28 {count, cap, data}, rows 0x140:
-    +0 kind (0 stat, 1 header, 2 effect), +8 key String, +0x20 value String;
-    label = text(key) with %1 = value; description = text(key + "_desc") if
-    it exists (Text_Exists 0x1400ecac0). Push 0x14027a860 / 0x14027af30
-    moves the strings in.
-  - Hero stat block: RecalcStats 0x14017a8b0 sums item/effect blocks
-    (0x1400cfe80) into Hero+0x10c..; names from the parser 0x1400c2880;
-    units from the item tooltip (0x140169cb0: 0 flat, 1 percent, 2 plain).
-    Melee hit 100 + 0x160; ranged 0x164; armor vs melee 0x134+0x140
-    (+0x13c animals), vs ranged 0x134+0x144 (1.0.5 0x14012e120, 1.0.6 0x14012e170); evasion cap
-    clamp(60 + 0x130); ranged evasion 0x12c; heals 0x1e0 / 0x1e8 / 0x1e4;
-    immunities bytes 0x200..0x206.
-  - Detours the rebuild; appends rows with the game's push, then moves
-    them bytewise to the end of Hero / Offense / Defense. Values made with
-    String_Concat so the game frees them. melee-accuracy on (read from the
-    config every 2 s): the melee row's description says so.
-  - [x] Proton: gray rows at the end of Offense and Defense, Void
-    Resistance in its color, descriptions in the side panel (Evasion Cap),
-    mouse-wheel scrolling; Ranged Hit Chance 27% for DEX 3 (x 9, 1.0.6).
-  - Proton, 2026-11-20, game 1.0.6, 3440x1440, Abandoned Caves autosave
-    (Paladin, Voidcaller, two Rangers) and a Fallen Swordsman fight; the
-    user also checked everything in game and found it fine.
-    Not tried: pad scrolling, `show_zero`, the mod turned on mid-game.
-  - 2026-11-21 (1.0.17, a player's report: "-x mana cost for spells" was
-    missing): row Spell Mana Cost in Offense, Voidcaller/Wizard only. It's
-    not in the stat block: PaySkillCost (1.0.6 0x140184940), classes 4/5,
-    pays cost + 1 with effect 0xa0 (Arcane Appetite) minus the bonuses of
-    item feature 9 (`cloak_of_the_spells`: Archmage Hat 2, Cloak of the
-    Archmage 1, Archmage's Seal 1, Staff of the Archmage 1) over the 11
-    equipped items that pass CanUseItem (0x14017ba30, pure: race 3 no
-    armor, class, STR/DEX/WIS/END), counted only when feature 9 is the
-    item's first, a two-handed item not again in slot 5; at least 1. The
-    mod mirrors that in Rust (no new pattern).
-    - [ ] In game: Archmage items on a Wizard or Voidcaller.
-    The Blood Mage's equivalent (`red_mask`, feature 0x13, HP cost) isn't
-    shown yet.
-  - Game 1.0.7 (2026-12-11): rebuild 0x140237bd0 and push 0x14027c020
-    missed: stats page rows grew to 0x148 bytes (`imul 0x148`; kind, key,
-    value as before). The stat block (parser 0x1400c3210) has the new
-    `damage_up_to_undead` at block+0x48 = `Hero+0x154`, so every field from
-    `damage_up_to_animals` on is 4 bytes further: animals 0x158, bleeding
-    0x15c, objects 0x160, melee hit 0x164, ranged hit 0x168 (DEX x 9,
-    unchanged), void resist 0x19c, heals 0x1e4 / 0x1e8 / 0x1ec, immunities
-    0x204..0x20a. RecalcStats 0x14017bf20: same formulas (evasion cap
-    60 + 0x130), except the aura of blades no longer adds to ranged damage
-    and the HP/mana/stamina change; the mod only reads the fields.
-    Undead / animal / bleeding damage are added to melee and ranged hits
-    (0x1401311e7, 0x140134978; Monster+0x163 undead). New row **Damage to
-    Undead** (Offense, shown when not 0). PaySkillCost 0x140185c80 is the
-    same code: effects at `Hero+0x2b0` / `+0x2b8`, 0x2d0 each; item
-    features `Item+0x444`, two-handed `+0x438`. Text_Exists 0x1400eda70:
-    only its jump table moved.
-    - [x] In game 1.0.7: stats page of a Ranger (ranged hit, Damage to
-      Undead with Ranger's Guard or a Gravebane/Corpsebane ring), a
-      Wizard with an Archmage item (Spell Mana Cost), descriptions in the
-      side panel, `show_zero` on; the game's own rows unchanged.
-      2026-12-12 (Proton, main c5bb38e, save_2, `show_zero = true`): Raven (Ranger, DEX 12) with a Ring of
-      Corpsebane: Ranged Hit Chance 123%, Damage to Undead +3, the zero rows shown (Armor Ignored, Damage to
-      Animals, Void Resistance 0 ...); the game's own rows (Physical Damage, both crit chances,
-      resistances) as before. Spell Mana Cost -2 with the Archmage Hat, on Slimethor (Voidcaller; no Wizard
-      in the test party); clicking the row puts its description in the side panel. Not tried: a Wizard.
+No open items: `hidden-stats`, the last one, was checked off on 2026-12-12 and moved to done.md section 6.
 
 ## 9. Balance mods (ConsideredHamster's Steam post, 2026-12-11)
 
@@ -105,38 +39,13 @@ slot and the sort comparator need no point (research.md).
 Built 2026-12-11 and moved to done.md section 9 (with findings and in-game evidence): `provoking-shout`, `riposte`,
 `divine-guard`, `flame-of-conviction`, `invisibility-cooldown`, `feel-the-flow`, `alchemy-recipes`, `dex-crit`,
 `spell-impact`, `quickshot`, `ranger-unarmed`, `stillstrike`, `scarlet-shackles`, `blood-lance` (plus a Bloodfall bone
-cost in `bloodmage-cost`). Open below: ranged (QoL and `ranged-balance`), `forgetfulness-potion`, the protection text,
-`no-starting-skill`, `bone-count`.
+cost in `bloodmage-cost`). Built 2026-12-12 (night run) and moved to done.md section 9: ranged (QoL display and
+`ranged-balance`), the protection text, `no-starting-skill`, `bone-count`, plus two follow-ups (CanCastSkill as a
+shared point for `feel-the-flow`'s `spell_cost`; Bloodfall's tooltip with `bloodfall_bones`). Open below:
+`forgetfulness-potion`.
 
 Open items, in the post's order:
 
-- [ ] Ranged, two parts. The last two updates cut ranged accuracy (1.0.6: DEX x 9) and raised every enemy's
-      ranged resistance; the author would rather the equipment bonuses or Ranger skills were cut, and says the
-      character screen "lies" about ranged damage.
-  - [ ] QoL: show the real ranged numbers (damage after the target's ranged resistance, hit chance), probably
-        in `hidden-stats` and/or the enemy-health / tooltip display. RE: where enemy ranged resistance is
-        applied.
-        **1.0.7 check (2026-12-11):** feasible, S-M, display only: `enemy-health` already has each enemy on
-        its bar and can show armor, resists, evasion and the active hero's real hit chance; `hidden-stats`
-        needs only a text tweak. Details: research.md.
-        **User's decision (2026-12-11, walk-through):** keep both parts: enemy-health bars (armor, resists, evasion, the active hero's hit chance) and the hidden-stats text.
-  - [ ] `ranged-balance`: flexible control of the nerfs and their formulas, "as much as possible" (user):
-        ranged hit formula (vanilla DEX x 9, old DEX x 10, custom formula via `src/formula.rs` like
-        `melee-accuracy`), enemy ranged resistance (vanilla / minus / scale / custom), ranged damage scaling,
-        maybe equipment ranged bonuses, early ranged weapon damage and the hidden per-level ranged damage
-        bonus (the author's alternatives in the 1.0.7 patch-notes comments: 1.0.7 made every monster take
-        20% less ranged damage). RE: what exactly changed in 1.0.6 and 1.0.7 (`tools/pattern-diff.py`,
-        the uk4 Ghidra project vs. the 1.0.7 one).
-        **1.0.7 check (2026-12-11):** feasible with caveats, M. What changed: 1.0.6 hit DEX x 10 -> x 9;
-        1.0.7 per-enemy `ranged_physical_resist` (data only: 43 enemies 0->20, some to 30/40, a few less; so
-        "pre-1.0.7" is not "minus 20"), and Aura of Blades no longer adds to ranged. Hidden per-level bonus
-        (+1 flat per level above 1, all attack kinds) and gear unchanged. Hit formula, per-level bonus and
-        ranged damage % via a RecalcStats detour (the formula language is in the runtime since 2026-12-11, `runtime::formula`); enemy
-        ranged resist: **user's choice (2026-12-11): formula modes only, no table of old values**: `vanilla |
-        minus N` (default 20: exact for the 43 enemies that went 0->20, close for most others; floored at 0) `|
-        scale % | custom formula` on the current resist. These need a detour (Monster Init) or a computed
-        patch op. `melee-accuracy`'s `ranged_mirror`
-        hard-codes DEX x 9. Details: research.md.
 - [ ] `forgetfulness-potion`: move the last Potion of Forgetfulness out of the Tower (point of no return, <30 min
       before the end). **User's choice (2026-12-11): duplicate it, one copy in Soulforge and one in The
       Furnace**; the Tower copy goes (user, 2026-12-11: "the Tower potion does not stay"). RE first: how map
@@ -159,29 +68,7 @@ Open items, in the post's order:
 Each was checked against 1.0.7 on 2026-12-11 (verdicts below, details in research.md). Same rules as above (own mod
 each, balance mods off by default; QoL ones on by default, as usual).
 
-- [ ] Melee/ranged protection is never explained (QoL). `hidden-stats` already shows armor vs melee
-      (0x134 + 0x140) and vs ranged (0x134 + 0x144); check the rows' descriptions say that protection adds to
-      armor against that attack kind, and consider a line in the item tooltip.
-      **1.0.7 check (2026-12-11):** feasible, S, mostly done: `hidden-stats` descriptions already say
-      protection adds to Armor against that attack kind; missing is what an Armor point is worth (60% of a
-      damage point). Tooltip lines could be renamed by text patch. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** add the Armor-worth line (60% of a damage point) to hidden-stats **and** rename the protection lines in item tooltips by text patch (7 languages).
-- [ ] `no-starting-skill` (QoL): character creation forces a skill pick (an unarmed Thief must take a
-      dagger/sword skill). Allow finishing a character with the point unspent. Known workaround: change the
-      class in the editor and skip the skill (Neo007 in the thread), so the game already handles a hero with
-      no skill.
-      **1.0.7 check (2026-12-11):** feasible, S: the creation screen's Next button stays disabled until
-      `skill_points == 0`; a 4-byte patch at 0x1401b9423 enables it and the hero keeps the point. In-game
-      check needed. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep, QoL, on by default.
-- [ ] `bone-count` (QoL, on by default): show the party's bone count in the HUD, in the empty space under a
-      Blood Mage's HP bar (where others have mana/stamina). Bones = Item type 16, count +0xd0 (bloodmage-cost
-      already scans them); fits next to the `bloodmage-cost` badge or `party-numbers`. The author also asked
-      the developers (2026-11-19) whether it's possible.
-      **1.0.7 check (2026-12-11):** feasible, S, needs a screenshot check: a Blood Mage has an empty second
-      bar under the portrait; bone scan from `bloodmage-cost`, bar position logic from `party-numbers`. Move
-      the party-inventory lookup into the runtime first. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep.
+All three were built on 2026-12-12 (night run) and moved to done.md section 9.
 
 ## 10. Players' feature requests ("Over a Month in Underkeep!", 2026-12-11)
 
@@ -199,66 +86,12 @@ out of reach for this project, listed so nothing is lost; maps go to the sister 
 Equipment, races and classes were first filed as content and moved to moddable on 2026-12-11 (user); the save
 research (done.md section 10) then showed races and classes are compiled into the game.
 
+Built 2026-12-12 (night run) and moved to done.md section 10: `new-equipment`, `stat-allocation` (as two mods,
+`stat-total` and `stat-allocation`), `skill-cycle`, `inventory-sort` pinned items, `race-traits`, `ranger-hunting`,
+`custom-portraits`. Open below: `post-game`.
+
 Moddable:
 
-- [ ] `new-equipment` (CatPrince: "more equipment, as much variety as possible"): new items as data patches. An
-      item def inherits from a `parent` and names its picture in `icon` (done.md, `weapon-swap` icons), so a
-      new item can be a copy of an existing one with its own name, stats, requirements and an existing icon.
-      Effects the game already has (element damage, stat bonuses, procs) are fields; a new kind of effect needs
-      code. Where they appear: shop stock, loot tables, or placed in levels. Text through `text_*_en` patches.
-      Original icons possible later (no game art in the repo). Was blocked by the save research (done.md section 10).
-      **1.0.7 check (2026-12-11):** feasible with caveats, S-M: data patches; with the runtime installed, map
-      an unknown item to its `parent` def on load to avoid losses. Uninstalled: bag items vanish, a new item
-      on a floor or in an opened chest makes the save unloadable, so keep new items out of level placement and
-      document the risk. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep, new items in shops and loot only, never placed in levels; document the uninstall risk. At build time check how loot spawns: if drops land on the floor as level entities (same uninstall risk as placed items), new items go to shops only.
-- [ ] `stat-allocation` (character creation; the most asked-for: Burnsie, seconded by TZODnmr2K5 and CatPrince):
-      replace the stat reroll with point allocation. Burnsie: the reroll cycles through 25 points for some races
-      and 24 for others; make it 25 for all, with racial minimums and maximums, and let players spend them.
-      CatPrince adds bonuses, penalties or limits by race and class. Settings: total points (25), per-race
-      min/max (defaults from the game's roll ranges), maybe "keep the reroll button too". RE: the creation
-      screen's roll function and the race stat ranges; how 1.0.6's respec (Patch 1.0.6 "Character Respec Is
-      Here!") treats base stats; the screen needs +/- controls (overlay, or reuse the game's widgets).
-      **1.0.7 check (2026-12-11):** feasible. 24 vs 25 confirmed, pure data: `stats_range` human/elk 22-24,
-      dwarf/Stoneborn/slugman 23-25, raven 22-25; 25 for all is a one-line patch (S). Real point-buy needs an
-      overlay panel on the creation screen (L). 1.0.6 respec = Potion of Forgetfulness, skill points only.
-      Details: research.md.
-      **User's decision (2026-12-11, walk-through):** both now: 25 points for every race (data) and true point-buy with racial min/max (overlay panel on the creation screen, L).
-- [ ] `skill-cycle` (Aldin): right-click a hero's skill slot to cycle through their learned active skills, in
-      the spirit of 1.0.7's right-click weapon swap. Check against `extra-skill-slots`, whose right-click on its
-      own slots opens the skill panel: same gesture, different slot, so no clash, but the two should feel
-      consistent. Gamepad: maybe a modifier binding.
-      **1.0.7 check (2026-12-11):** feasible, M, but right-click on a hero's skill slot already opens the
-      game's skill picker: use Shift+right-click or the mouse wheel. Same game function `extra-skill-slots`
-      hooks, so one owner or a shared hook. Details: research.md.
-      **User's choice (2026-12-11): mouse wheel over a hero's skill slot cycles, as a setting; right-click keeps
-      the game's skill picker.** The wheel probably needs no hook on the slot function (mouse input over the
-      slot's HUD rect; to check), so no clash with `extra-skill-slots`; check whether its own slots should cycle the same way.
-      **Runtime (2026-12-11):** mods now get the wheel: `InputEvent::Wheel { steps, x, y }` in `on_input`, the
-      pointer in overlay points (test with `hud::rect(&hud::skill_slot_name(i))` and `hud::shown()`), true swallows it.
-      **Groundwork RE (2026-12-11):** no hook on the slot function: the selected skill is the pair at Hero+0x288,
-      written directly like the game's picker does (no setter; nothing caches it). Gate like `extra-skill-slots`'
-      keys. Details and addresses: research.md "skill-cycle".
-- [ ] `inventory-sort` pinned items (Skinner): sort "manually or automatically", with bones first so their
-      count shows at a glance, and the Mortar & Pestle near the front. Extension of the existing mod: a setting
-      listing item types or names to put first (default: none, or bones + Mortar & Pestle). Ties in with section 9
-      `bone-count` (bones in the HUD), which answers the same wish.
-      **1.0.7 check (2026-12-11):** feasible: the game always groups by category, so pins work within a
-      section (bones first in "other", S). First in the whole inventory means detouring the sort comparator
-      near `shop-sort`'s detour (M, needs in-game check). Mortar & Pestle's section unconfirmed. Details:
-      research.md.
-      **User's decision (2026-12-11, walk-through):** both: pins within a section and pins ahead of every category (sort comparator detour).
-      **Groundwork RE (2026-12-11):** the comparator 0x14019a230 clashes with nothing (`shop-sort` detours the grid
-      update, `learned-recipes` slot drawing): a plain detour, passing through entries outside the party
-      inventory. Details: research.md "inventory-sort pinned items".
-- [ ] `race-traits` (Pysassin): race choice feels meaningless (Slug's fire weakness never mattered, Raven traits
-      never felt like anything). A balance mod (off by default) that scales racial traits up; settings per race.
-      RE: where race traits live (race defs, data patch first). Ties in with CatPrince's request for bigger
-      race and class differences.
-      **1.0.7 check (2026-12-11):** feasible: traits are status effects; Deep Sight resists, Fast Learner XP,
-      Beastwarden and Eye Stalks crit immunity are data (S); Stonebound, Eye Stalks' double fire damage and
-      Twisted Blood are code (M each). Details: research.md.
-      **User's decision (2026-12-11, walk-through):** all traits now, the data ones and the three code ones (Stonebound, Eye Stalks' double fire damage, Twisted Blood).
 - [ ] `post-game` (lilBugger): keep exploring after the ending, e.g. to hunt missed enemies for the level-15
       achievement, without a new run or an old save. RE: what the ending does (credits, back to the menu, the
       save it writes) and whether the party can be put back in the dungeon afterwards. Probably hard; check
@@ -267,21 +100,6 @@ Moddable:
       cinematic, credits and menu. A "save just before the ending" hook is feasible with caveats (M). Details:
       research.md.
       **User's decision (2026-12-11, walk-through):** build the pre-ending save (a separate save copy kept just before the ending; the game's own saves untouched). No true post-game.
-- [ ] `ranger-hunting` (Xenos): Rangers can get food from hunting when broke, for class identity. Possible
-      shape: Ranger kills of beasts drop meat (loot-table data patch or a kill hook), or a Ranger skill that
-      makes food. A pet (Xenos's alternative) is content.
-      **1.0.7 check (2026-12-11):** feasible: meat in the loot of the 33 animal enemies is a data patch for
-      every party (S); Ranger-only drops need a loot hook (M). Details: research.md.
-      **User's decision (2026-12-11, walk-through):** both, as a setting: Ranger-only meat drops (loot hook) by default, or meat for any party (data).
-- [ ] `custom-portraits` (CatPrince; Romegotti asks for a race "not disgusting to look at"): more character
-      portraits, or a portrait editor. Moddable part: load extra portrait images from a folder next to the mod
-      and offer them at creation (and maybe on an existing hero). RE: how portraits are stored per hero (index
-      into a list, or a texture name) and whether the save can hold a non-vanilla one; mods never alter saves,
-      so a custom portrait must fall back cleanly when the mod is off. No game art in the repo.
-      **1.0.7 check (2026-12-11):** any face for any race is a trivial data patch on `hero_faces` (95 faces
-      with race filters, S). New images need runtime texture loading, which the runtime lacks (L). An unknown
-      face draws blank. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** both now: any face for any race (data) and new portrait images from a folder (runtime texture loading, L).
 
 Done already:
 

@@ -1,9 +1,9 @@
-# Done items (sections 0–8)
+# Done items (sections 0–10)
 
 The checked-off roadmap items with their findings, addresses, patterns and test evidence, moved out of PLAN.md
 (2026-12-09). Section numbers and item names are unchanged: "PLAN section 2" in code comments and docs means section 2
-here. The open section 6 items are in [backlog.md](backlog.md). Some done items still carry open sub-checks (`- [ ]`,
-mostly in-game checks): `grep -n '\[ \]' docs/plan/done.md`.
+here. Open items (sections 9 and 10; section 6 has none left) are in [backlog.md](backlog.md). Some done items
+still carry open sub-checks (`- [ ]`, mostly in-game checks): `grep -n '\[ \]' docs/plan/done.md`.
 
 ## 0. Groundwork
 
@@ -533,6 +533,10 @@ decision, 2026-12-12). No item waits on a Windows check.
       a bone; the badge sits on that hero's slot and its click and the **B**
       key switch the mode (log line per cast: hp and bones before/after).
       Passed 2026-12-11 (Proton): Creaux in the 4th slot, Blood Lance in combat.
+  - 2026-12-12 (night run): `can_cast_skill` moved into the runtime as the shared point `CanCastSkill`
+    (the mod subscribes, same behaviour; done.md section 9 groundwork), the bone scan uses
+    `savehook::party_bones()` and friends (section 9 `bone-count`), and Bloodfall's tooltip shows
+    `bloodfall_bones` (pattern `skill_cost_lines`; section 9 `blood-lance`).
 - [x] `inventory-sort`: category → rarity/value → name, merge stacks,
       skip equipped and quick slots; hotkey **S** first, then the overlay
       button anchored to the inventory panel.
@@ -565,6 +569,8 @@ decision, 2026-12-12). No item waits on a Windows check.
       existing stack (Inventory::Add merges), and loading merges a save's duplicates. The merge stays as
       a guard, covered by the unit test `finds_duplicate_stacks` (closed 2026-12-12; reopen if a game
       update adds stack splitting).
+  - 2026-12-12 (night run): pinned items (`pinned`, `pin_place`, a detour of the grid comparator
+    0x14019a230): done.md section 10 "`inventory-sort` pinned items".
 - [x] `weapon-swap`: ranged slot on the character sheet (ranged weapons
       only), drag in/out like other slots, swap via the game's equip function;
       Shift+1..4 and a selected-hero key; `swap_costs_turn` (default true);
@@ -883,6 +889,9 @@ decision, 2026-12-12). No item waits on a Windows check.
       points" (30 -> 35), Slimethor's mana went 44 -> 37 (cost 7), and the log said `target selection over;
       original skill back`. The slot turned red and its tooltip ends "On cooldown."; Slimethor's turn was
       used.
+  - 2026-12-12 (night run): setting `wheel_cycle` (on): the mouse wheel over an extra slot's button
+    assigns it the hero's next/previous skill (`assignable_skills`), as `skill-cycle` does on the game's
+    slot; seen in game (done.md section 10 `skill-cycle`).
 - [x] `borderless-compat`: borderless fullscreen always takes the game's
       Compatibility ("emulated borderless") path; one on/off setting, on
       by default, nothing saved.
@@ -1037,8 +1046,11 @@ decision, 2026-12-12). No item waits on a Windows check.
     recipes) marks the merchant's Healing row and the party's list; the
     shop panel shows the line; nothing drawn for rows scrolled out.
     English only; other languages and chest panels not checked.
-  - [ ] The English fallback (mod turned on mid-session, keys missing) is
+  - [x] The English fallback (mod turned on mid-session, keys missing) is
     untested: in every test the keys were there.
+    2026-12-12 (night run, Proton, game 1.0.7): turned on in the F10 menu mid-session ("switched on in
+    the menu: active"; its text patches not applied at start); Barlo's Potion of Healing recipe
+    shows "Not learned yet" (the built-in English).
   - [ ] While an item is moving (bought, sold, moved: the list at
     0x1404412c8 / the grid's `bVar10` case) the game skips its icon; the
     mark doesn't check that, so a learned recipe's check may show on an
@@ -1143,6 +1155,9 @@ decision, 2026-12-12). No item waits on a Windows check.
     accuracy: custom formula error (unexpected end); using the game's hit chance" and the log line
     `custom formula "STR +": unexpected end; melee attacks use the game's chance`; back to
     `ranged_mirror` it logs the formula again.
+  - 2026-12-12 (night run): `ranged_mirror` follows `ranged-balance`'s hit rule while that mod is on,
+    and `pub unsafe fn base_hit_chance` gives `enemy-health` the base for its hit line (same
+    `ranged_mirror` choice as the attack); done.md section 9 "Ranged, two parts".
 - [x] `party-numbers` (a player's request, 2026-11-20: "display character
       hit points, mana & stamina on screen"): numbers on the portrait bars.
       User's choice: its own mod, separate from enemy health (a pattern miss
@@ -1198,6 +1213,8 @@ decision, 2026-12-12). No item waits on a Windows check.
     (Paladin, Voidcaller, two Rangers) and a Fallen Swordsman fight; the
     user also checked everything in game and found it fine.
     Not tried: other bar sizes, two enemies side by side, `on_bar`.
+  - 2026-12-12 (night run): details lines under each bar (hit chance, armor, evasion, resists; settings
+    `details`, `hit_chance`, `details_size`): done.md section 9 "Ranged, two parts".
 - [x] `item-cooldowns` (2026-11-21, a player's request: see a belt's
       ability cooldown without equipping it): a line at the bottom of an
       item's tooltip with the turns of cooldown left, or Ready. On by
@@ -1239,6 +1256,78 @@ decision, 2026-12-12). No item waits on a Windows check.
       item of the inactive set (no tooltip on the set marker), so it is only seen after swapping back. Shop
       item: Barlo's Ring of Lightning Bolt (added by a test patch) has no Cooldown left / Ready line; long
       items (the staff) are cut off at the bottom of the shop's item panel by the game.
+- [x] `hidden-stats` (2026-11-20, asked with party-numbers and
+      enemy-health): the hidden hero stats on the stats page. Own RE only
+      (not taken from the Nexus mod of the same idea). On by default,
+      setting `show_zero`.
+  - Stats page (1.0.5 / 1.0.6): row rebuild 0x140236f20 / 0x140237010
+    (page, hero), called every frame by the page draw 0x14023b290 /
+    0x14023b380. Row vector at page+0x28 {count, cap, data}, rows 0x140:
+    +0 kind (0 stat, 1 header, 2 effect), +8 key String, +0x20 value String;
+    label = text(key) with %1 = value; description = text(key + "_desc") if
+    it exists (Text_Exists 0x1400ecac0). Push 0x14027a860 / 0x14027af30
+    moves the strings in.
+  - Hero stat block: RecalcStats 0x14017a8b0 sums item/effect blocks
+    (0x1400cfe80) into Hero+0x10c..; names from the parser 0x1400c2880;
+    units from the item tooltip (0x140169cb0: 0 flat, 1 percent, 2 plain).
+    Melee hit 100 + 0x160; ranged 0x164; armor vs melee 0x134+0x140
+    (+0x13c animals), vs ranged 0x134+0x144 (1.0.5 0x14012e120, 1.0.6 0x14012e170); evasion cap
+    clamp(60 + 0x130); ranged evasion 0x12c; heals 0x1e0 / 0x1e8 / 0x1e4;
+    immunities bytes 0x200..0x206.
+  - Detours the rebuild; appends rows with the game's push, then moves
+    them bytewise to the end of Hero / Offense / Defense. Values made with
+    String_Concat so the game frees them. melee-accuracy on (read from the
+    config every 2 s): the melee row's description says so.
+  - [x] Proton: gray rows at the end of Offense and Defense, Void
+    Resistance in its color, descriptions in the side panel (Evasion Cap),
+    mouse-wheel scrolling; Ranged Hit Chance 27% for DEX 3 (x 9, 1.0.6).
+  - Proton, 2026-11-20, game 1.0.6, 3440x1440, Abandoned Caves autosave
+    (Paladin, Voidcaller, two Rangers) and a Fallen Swordsman fight; the
+    user also checked everything in game and found it fine.
+    Not tried: pad scrolling, `show_zero`, the mod turned on mid-game.
+  - 2026-11-21 (1.0.17, a player's report: "-x mana cost for spells" was
+    missing): row Spell Mana Cost in Offense, Voidcaller/Wizard only. It's
+    not in the stat block: PaySkillCost (1.0.6 0x140184940), classes 4/5,
+    pays cost + 1 with effect 0xa0 (Arcane Appetite) minus the bonuses of
+    item feature 9 (`cloak_of_the_spells`: Archmage Hat 2, Cloak of the
+    Archmage 1, Archmage's Seal 1, Staff of the Archmage 1) over the 11
+    equipped items that pass CanUseItem (0x14017ba30, pure: race 3 no
+    armor, class, STR/DEX/WIS/END), counted only when feature 9 is the
+    item's first, a two-handed item not again in slot 5; at least 1. The
+    mod mirrors that in Rust (no new pattern).
+    - [x] In game: Archmage items on a Wizard or Voidcaller.
+      2026-12-12 (night run, Proton, game 1.0.7, one launch): Slimethor made a Wizard by save edit (level 10,
+      WIS 10, Archmage Hat in slot 0, the wizard skill list): "Spell Mana Cost -2". Done.
+    The Blood Mage's equivalent (`red_mask`, feature 0x13, HP cost) isn't
+    shown yet.
+  - Game 1.0.7 (2026-12-11): rebuild 0x140237bd0 and push 0x14027c020
+    missed: stats page rows grew to 0x148 bytes (`imul 0x148`; kind, key,
+    value as before). The stat block (parser 0x1400c3210) has the new
+    `damage_up_to_undead` at block+0x48 = `Hero+0x154`, so every field from
+    `damage_up_to_animals` on is 4 bytes further: animals 0x158, bleeding
+    0x15c, objects 0x160, melee hit 0x164, ranged hit 0x168 (DEX x 9,
+    unchanged), void resist 0x19c, heals 0x1e4 / 0x1e8 / 0x1ec, immunities
+    0x204..0x20a. RecalcStats 0x14017bf20: same formulas (evasion cap
+    60 + 0x130), except the aura of blades no longer adds to ranged damage
+    and the HP/mana/stamina change; the mod only reads the fields.
+    Undead / animal / bleeding damage are added to melee and ranged hits
+    (0x1401311e7, 0x140134978; Monster+0x163 undead). New row **Damage to
+    Undead** (Offense, shown when not 0). PaySkillCost 0x140185c80 is the
+    same code: effects at `Hero+0x2b0` / `+0x2b8`, 0x2d0 each; item
+    features `Item+0x444`, two-handed `+0x438`. Text_Exists 0x1400eda70:
+    only its jump table moved.
+    - [x] In game 1.0.7: stats page of a Ranger (ranged hit, Damage to
+      Undead with Ranger's Guard or a Gravebane/Corpsebane ring), a
+      Wizard with an Archmage item (Spell Mana Cost), descriptions in the
+      side panel, `show_zero` on; the game's own rows unchanged.
+      2026-12-12 (Proton, main c5bb38e, save_2, `show_zero = true`): Raven (Ranger, DEX 12) with a Ring of
+      Corpsebane: Ranged Hit Chance 123%, Damage to Undead +3, the zero rows shown (Armor Ignored, Damage to
+      Animals, Void Resistance 0 ...); the game's own rows (Physical Damage, both crit chances,
+      resistances) as before. Spell Mana Cost -2 with the Archmage Hat, on Slimethor (Voidcaller; no Wizard
+      in the test party); clicking the row puts its description in the side panel. Not tried: a Wizard.
+  - 2026-12-12 (night run, Proton): the Armor-worth line, the ranged-resistance text and the `armor_tooltips`
+    rename of the item tooltips' protection lines were added for section 9; findings and evidence under
+    done.md section 9 "Ranged, two parts" and "Melee/ranged protection is never explained".
 
 ## 7. Manager
 
@@ -1447,6 +1536,20 @@ Open section 9 items are in backlog.md section 9.
     - [x] In game 1.0.7 (same pass): `bloodmage-cost` on PaySkillCost (bones `125 -> 124`, health `hp 17 ->
       11`), `melee-accuracy` on MeleeAttack (one `base N instead of 100` line per melee attack, slots 1 and 2;
       off in the menu stops them, on brings them back). A wheel turn no mod takes still scrolls the inventory.
+    - [x] 2026-12-12 (night run): `Point::CanCastSkill`, `Hero::CanCastSkill(Hero*, u64 skill_ref) -> int`
+      0x140182300, core pattern `can_cast_skill` (moved from `bloodmage-cost`'s patterns.toml to core.toml,
+      same bytes), appended at the end of `Point::ALL` (index 6, `detour_6`; `corehooks` name list and address
+      test 0x182300 updated; no existing point changed). Decompiled: resolves the skill ref (low dword = index
+      into the hero's skill list `+0x280`, 0x18-byte states; out of range: high dword = equipment slot, `+0x210
+      + 8 x slot`, the item's skill state at `Item+0xd8` when `Item+0x5a0` != 0), then returns 2 (no skill), 3
+      (silenced: status 0x18, or def+0x5b4), 4 (level < 1), 5 (hero level < def+0x34), 7 (item not usable),
+      0x0c-0x15 (wrong weapon kind, def+0x30), 6 (cooldown), then the cost by class: cost = `def+0x40 +
+      def+0x44 x (level - 1)` (when > 0); Blood Mage: any bone -> 0, else `hp <= cost` -> 8; Zeal (class 1) ->
+      9; stamina classes (0, 2, 3) -> 10; mana classes (4, 5): +1 under status 0xa0, minus the equipped items'
+      feature 9 values, raised to 1 if below 0, `mana (+0x104) < cost` -> 11. The cost is computed inside, not
+      passed. PaySkillCost applies the same +1 / feature 9 / floor 1 to the cost it is given. `bloodmage-cost`
+      moved onto the point (the runtime refuses two hooks on one address), same behaviour; `feel-the-flow`
+      subscribes for `spell_cost` (done.md section 9 `feel-the-flow`).
 
 
 Section 9 mods built 2026-12-11 (moved from backlog.md; each off by default, its own crate; groundwork for them: `Mod::settings_patches` + `runtime::patchtext`, the `replace` patch op, `runtime::formula` with `floor` and `levels`; tests apply every data mod's patches to the install with `UNDERKEEP_DIR`):
@@ -1525,6 +1628,18 @@ Section 9 mods built 2026-12-11 (moved from backlog.md; each off by default, its
       Known limit: in `spell_cost` mode CanCastSkill (0x140182300, a plain detour of `bloodmage-cost`) still asks for the full cost and the tooltip shows it; making CanCastSkill a shared point would fix it.
       - [x] In game 1.0.7 (Proton, 2026-12-11, main b1b1f2e, all section 9 mods on): mana_on_kill at level 2: three kills `+3 mana (kill): 60 -> 63`, `63 -> 66`, `41 -> 44`; the summary sentence shows.
       - [x] In game 1.0.7: modes mana_on_hit (melee and ranged) and spell_cost. (Proton, 2026-12-12, main 2673acc, edited quicksave/autosave in Fangroot Forest: party Paladin Flandall, an elk Warrior, Ranger, Wizard; then Wizard, Warrior, Blood Mage, Ranger; enabled vultures placed in a line east of the party; test-only patch: vulture crit 100%, health 300), level 5, mode changed in the F10 menu (applies at once): ranged (sling) `+3 mana (ranged hit): 400 -> 403`, melee (a wizard in front with a sword) `+3 mana (melee hit): 395 -> 398`, misses give nothing; spell_cost: Fire Spark `skill cost 8 -> 5 (level 5)`, mana 400 -> 395; mana_on_kill after a Fireball kill `+6 mana (kill)`.
+      - [x] 2026-12-12 (night run), the known limit above fixed: a callback on the new shared point
+        `CanCastSkill` (groundwork above): in `spell_cost` mode, for a party hero of a mana class with the
+        skill, it computes the base cost as the game does (`def+0x40 + def+0x44 x (level - 1)`, the skill ref
+        resolved like the game) and raises `Hero+0x104` (mana) by `base - cut_cost(base, cut)` for the call,
+        then puts it back (only if it still holds the raised value): so `mana >= cost - cut`, exactly the cost
+        PaySkillCost will take. The party check is pointer arithmetic on `g_party` (no reads; the HUD calls
+        CanCastSkill every frame); no log line per call. The skill tooltip still shows the full cost (left as
+        is: it would need the cost-line builder and a number written into a fresh String). In game 1.0.7
+        (Proton, 2026-12-12): Creaux made a Wizard by save edit (the game drops a skill of another class on
+        load, so the voidcaller couldn't hold Feel the Flow), Fire Spark 1 (cost 8), Feel the Flow 5 (cut 3),
+        mana 6/100: the cast started, `skill cost 8 -> 5 (level 5)`, mana 6 -> 1, the tooltip still says 8.
+        Before the change the same case said "Not enough mana!".
 - [x] `alchemy-recipes`: recipes that turn two lesser potions into one stronger potion restore less than the two
       inputs. Change them to augment one lesser potion: e.g. Empty Flask + Potion of Minor Healing + Crimsonspire
       Berries -> Potion of Healing (same for mana and stamina). Mushroom Stew: make Hearty Mushroom Stew an
@@ -1613,7 +1728,246 @@ Section 9 mods built 2026-12-11 (moved from backlog.md; each off by default, its
         `forest_trees3` wall tile, so the last vulture is behind the wall but within the reach of 4.) One
         cast gave `pierced 1 more enemies behind (-22, -49)`. An F5 quicksave read back: target 53 -> 36,
         the vulture at -50 53 -> 41, the one behind the wall untouched at 53.
+      - [x] 2026-12-12 (night run): Bloodfall's tooltip shows `bloodfall_bones`. The "1 bone" is not
+        Bloodfall's own text: the cost line is `skill_stat_bloodmage_cost` in `text/text_common_<lang>.txt`,
+        shared by every Blood Mage skill (`{color_hp}Cost{a:right}{color_value}{sprite:hud_symbol_bone}1
+        {color_hp} {sprite:hud_symbol_blood_magic}{skill_cost}`, the `1` literal in all 7 languages), so a text
+        patch would change every Blood Mage skill. The builder 0x140244400 `(String* out, SkillDef* def,
+        SkillState* state, a4) -> out` (two callers, both in the skill tooltip 0x140247300) picks the cost text
+        by `def+0x24` (1 Zeal; 6 Blood Mage: `skill_stat_bloodmage_cost`, or `skill_stat_bloodmage_hp_cost` for
+        `skill_crimson_renewal`; stamina; mana), substitutes `{skill_cost}` (0x140126630), then the cooldown and
+        stat lines. `bloodmage-cost` got a plain detour on it (pattern `skill_cost_lines`, its prologue, unique,
+        rva 0x244400 in a test): after the game's, for Bloodfall with `bloodfall_bones` 2-5, it writes the
+        digit over the `1` of `hud_symbol_bone}1` in the finished String, in place, only when the buffer is the
+        String's own (refcount 1 at `buf+0`, data at `buf+8`); otherwise it leaves the game's text and logs
+        once. Same length, so no game allocator needed. In game 1.0.7 (Proton, 2026-12-12, `bloodfall_bones =
+        2`, save 001, Brazkin Blood Mage with Bloodfall 1 by save edit): Bloodfall's skill panel shows "Cost
+        [bone] 2 [blood] 12", Blood Lance beside it still "Cost [bone] 1 [blood] 6"; no "bone count not found"
+        log line.
 - [x] Larger potions and the two stews: merged into `alchemy-recipes` above.
+
+Section 9 items built 2026-12-12 (night run) and moved from backlog.md (game 1.0.7, Proton; each new mod its own crate, `ranged-balance` off by default, the QoL ones on):
+
+- [x] Ranged, two parts. The last two updates cut ranged accuracy (1.0.6: DEX x 9) and raised every enemy's
+      ranged resistance; the author would rather the equipment bonuses or Ranger skills were cut, and says the
+      character screen "lies" about ranged damage.
+  - [x] QoL: show the real ranged numbers (damage after the target's ranged resistance, hit chance), probably
+        in `hidden-stats` and/or the enemy-health / tooltip display. RE: where enemy ranged resistance is
+        applied.
+        **1.0.7 check (2026-12-11):** feasible, S-M, display only: `enemy-health` already has each enemy on
+        its bar and can show armor, resists, evasion and the active hero's real hit chance; `hidden-stats`
+        needs only a text tweak. Details: research.md.
+        **User's decision (2026-12-11, walk-through):** keep both parts: enemy-health bars (armor, resists, evasion, the active hero's hit chance) and the hidden-stats text.
+  - [x] `ranged-balance`: flexible control of the nerfs and their formulas, "as much as possible" (user):
+        ranged hit formula (vanilla DEX x 9, old DEX x 10, custom formula via `src/formula.rs` like
+        `melee-accuracy`), enemy ranged resistance (vanilla / minus / scale / custom), ranged damage scaling,
+        maybe equipment ranged bonuses, early ranged weapon damage and the hidden per-level ranged damage
+        bonus (the author's alternatives in the 1.0.7 patch-notes comments: 1.0.7 made every monster take
+        20% less ranged damage). RE: what exactly changed in 1.0.6 and 1.0.7 (`tools/pattern-diff.py`,
+        the uk4 Ghidra project vs. the 1.0.7 one).
+        **1.0.7 check (2026-12-11):** feasible with caveats, M. What changed: 1.0.6 hit DEX x 10 -> x 9;
+        1.0.7 per-enemy `ranged_physical_resist` (data only: 43 enemies 0->20, some to 30/40, a few less; so
+        "pre-1.0.7" is not "minus 20"), and Aura of Blades no longer adds to ranged. Hidden per-level bonus
+        (+1 flat per level above 1, all attack kinds) and gear unchanged. Hit formula, per-level bonus and
+        ranged damage % via a RecalcStats detour (the formula language is in the runtime since 2026-12-11, `runtime::formula`); enemy
+        ranged resist: **user's choice (2026-12-11): formula modes only, no table of old values**: `vanilla |
+        minus N` (default 20: exact for the 43 enemies that went 0->20, close for most others; floored at 0) `|
+        scale % | custom formula` on the current resist. These need a detour (Monster Init) or a computed
+        patch op. `melee-accuracy`'s `ranged_mirror`
+        hard-codes DEX x 9. Details: research.md.
+      **RE, 2026-12-12 (night run; game 1.0.7 VAs, verified in code):**
+      - Party `g_party` 0x140441728 (core pattern), hero 0 at 0x140441738, 0x2d0 each; `Hero+4` is the position
+        (0, 1 front; 2, 3 back). The attack button uses **equipment slot 4** (`Hero+0x230`; the round action
+        0x1401c7580 reads `0x140441968 + i x 0x2d0`): the ranged driver 0x140133ce0 when that weapon exists and
+        `Item+0x120 == 5` (ItemParams' first field), else the melee driver 0x1401328d0 (also unarmed).
+      - Melee hit (0x140130e10, at 0x140130f45): `100 + Hero+0x164 - Monster+0x134 - Monster+0x130` (-50 instead
+        of the 100 while the hero has status 0x1000007, blind); hit if `rand(1..100) <= chance`. A back-row hero
+        (position 2 or 3) whose front hero (struct 0 or 1) is valid with HP > 0 can't melee unless the weapon has
+        reach (`Item+0x439`): "tutorial_out_of_reach".
+      - Ranged hit (0x140134690): `Hero+0x168 - Monster+0x138 - Monster+0x130`, -50 blind; a miss is rolled again
+        once if the hero has an equipped, usable item (slots 0..10, CanUseItem 0x14017cec0; check 0x1401804b0)
+        whose features (`Item+0x444`, 3 x 0xc) include 0x11 (Lucky Farsight): `1 - (1 - p)^2`.
+      - Monster fields (Init 0x1401df400): armor `+0x12c`, evasion `+0x130`, melee evasion `+0x134`, ranged
+        evasion `+0x138`, resists fire `+0x13c`, ice `+0x140`, lightning `+0x144`, blood `+0x148`, poison `+0x14c`,
+        void `+0x150`, melee physical `+0x154`, ranged physical `+0x158`; immunity bytes from `+0x15c` (critical).
+      - Damage to a monster (TakeDamage 0x1401e5ee0): physical `dmg x (100 - min(100, res)) / 100` (rounded);
+        `+0x158` is read only for element 0 with `is_ranged = 1`. Elements 1 fire, 2 ice, 3 poison (at least 1
+        damage), 4 lightning, 5 blood, 6 void use the resist **plus** the status modifiers (0x1401e3e30: entries
+        stride 0x2d0, count `Monster+0x2a8`, data `+0x2b0`; `base[i]` at entry `+0x290 + 4i` plus
+        `(max(0, entry+0xc - 1) + entry+0x10) x inc[i]` at `+0x2b0 + 4i`; i = 2 fire, 3 ice, 4 lightning, 5
+        blood, 6 poison, 7 void).
+      - Monster armor comes off a hero's hit 1:1 (after the % bonuses), minus the hero's armor pierce (weapon
+        `Item+0x14c` + skill + `Hero+0x178` melee / `+0x17c` ranged), floored at 0. Effective armor:
+        `Monster::EffectiveArmor` 0x1401e3db0, `max(0, +0x12c - power of status 0x1000019 + [0x140442334])` (a
+        pure leaf; `0x140442334` = `g_party + 0xc0c`, no direct writer in the code).
+      **Built 2026-12-12 (night run), QoL part:**
+      - `enemy-health` details (setting `details`, on; `hit_chance`, on; `details_size` 5; the mod stays off by
+        default): in the status-row detour, per bar, armor through the game's `Monster::EffectiveArmor` (new
+        optional pattern `monster_armor`, called by address), evasion and melee/ranged evasion, resists
+        (physical melee/ranged; the six elements with the status modifiers mirrored from 0x1401e3e30) and the
+        selected hero's hit (new optional pattern `selected_hero`, 0x140442284, as bloodmage-cost's). The hit
+        mirrors the game: slot 4 weapon, ranged if `Item+0x120 == 5`; melee `base + Hero+0x164 - ev - melee ev`
+        with base 100 or `melee-accuracy`'s; ranged `Hero+0x168 - ev - ranged ev`; -50 blind; Lucky Farsight
+        `1-(1-p)^2`; clamped 0..100; "can't reach" for a back-row melee hero without reach; no line for a
+        weapon the hero can't use. Up to three lines under the status icons (`bar.max.y + bar.h + 1`):
+        `Raven: 33% to hit (ranged)`, `Armor 4  Evasion 10 (+5 melee, +20 ranged)`, `Resists ranged 20%, fire
+        50%, poison -25%` (non-zero only). A missing optional pattern drops only the armor or the hit line.
+      - `melee-accuracy`: `pub unsafe fn base_hit_chance(hero, weapon) -> Option<i32>`, its formula's base for a
+        plain melee attack while the mod is loaded (`ACTIVE`, set in `on_load`, cleared in a new `on_unload`);
+        `enemy-health` depends on the crate for the hit line.
+      - `hidden-stats`: Ranged Hit Chance's description says the target's ranged resistance cuts a ranged hit's
+        physical damage (most enemies have some since 1.0.7), that the game's Physical Damage row leaves it out,
+        and that `enemy-health` shows it per enemy; Ranged Damage and Ranged Damage Bonus say armor and ranged
+        resistance come off afterwards. No number hard-coded (`ranged-balance` may change the resists).
+      **Coordinator changes at merge (2026-12-12, night run):** `enemy-health`'s resist line shows the ranged
+      resistance `ranged-balance` actually applies (`ranged_balance::effective_ranged_resist(r, mr)`, `None`
+      while that mod is off: the game's value), and `melee-accuracy`'s `base_hit_chance` (the hit line's melee
+      base) follows the same `ranged_mirror` choice as the attack (ranged-balance's rule while it is on).
+      - [ ] In game: both merge changes (final in-game smoke test).
+      - [x] In game 1.0.7 (Proton, 2026-12-12 02:55-03:05, one launch, enemy-health and melee-accuracy on): on a
+        Burrower (def: armor 2, evasion 15, ranged 30, fire/ice/lightning/blood 10, poison 30), under the bar and
+        its status icon: "Armor 2  Evasion 15", "Resists ranged 30%, fire 10%, ice 10%, lightning 10%, blood
+        10%, poison 30%" (matches the def). Hit line by selected hero (right stick): Flandall "100% to hit
+        (melee)" (melee-accuracy base 122 - 15, clamped), Slimethor "93% to hit (melee)" (logged base 108 - 15),
+        Raven "can't reach (melee)" (dagger, back row; clicking her weapon gave the game's "Out of Reach"),
+        Creaux "100% to hit (ranged)" (DEX 12, Lucky Farsight). Ranged Hit Chance's description shows the
+        ranged-resistance paragraph. New optional patterns resolved (`monster_armor` 0x1e3db0, `selected_hero`
+        0x442284); no pattern miss, no panic. Not tried: an enemy with several status icons, two enemies side
+        by side, blindness.
+      **`ranged-balance`, built 2026-12-12 (night run)** (`mods/ranged-balance`, off by default), as planned in
+      research.md with one change. **Correction to research.md:** the enemy resist is set **around each ranged
+      shot** (shared point `RangedAttack`), not at Monster Init: an Init-time write sticks to every monster
+      already loaded (a settings change or turning the mod off would wait for a reload), and Init (0x1401df400,
+      only caller InitEntityClass 0x1401f8f90 case 8) would be a new runtime point for one mod. The per-shot
+      swap applies from the next shot and is the game's own when off.
+      - Hero side, a `RecalcStats` subscriber (fields rebuilt from zero each call, no stacking):
+        `hit_formula = vanilla | dex_x10 | custom` (`hit_custom`, vars DEX STR END WIS LEVEL): `Hero+0x168 += f -
+        DEX x 9`. `level_bonus` (0-5, game 1): `Hero+0x150 += (level - 1) x (n - 1)` (level `Hero+0x98`; melee
+        and unarmed keep the game's). `ranged_damage_pct` (-90..300, game 0): `Hero+0x174 += pct`.
+        `aura_of_blades_ranged` (bool): the game's Aura of Blades value recomputed and added to `Hero+0x150`
+        (from RecalcStats: over the four party heroes, `g_party+0x10`, 0x2d0 each, that pass the game's
+        in-use/alive check with `Hero+0x294 == 0x13`, the first skill state of type 0x13 gives `level < 1 ? 0 : def+0x55c +
+        def+0x560 x (level - 1)`; the max goes to `+0x14c` at 0x14017c4bd).
+      - Guards (patterns.toml, checked at their offset from RecalcStats, not hooked): `dex_block` (+0x693, `lea
+        eax,[rcx+rcx*8]; add [rbx+0x168],eax`), `level_bonus` (+0x1f4, `cmp ecx,1; jle; lea eax,[rcx-1]` added
+        to 0x148/0x14c/0x150), `aura_melee_add` (+0x59d; a miss turns off only the aura knob).
+      - Enemy side: `enemy_resist = vanilla | minus | scale | custom` (`resist_minus` 0-100, default 20, floored
+        at 0; `resist_scale` 0-200 %; `resist_custom`, vars R (ranged resist) and MR (melee resist)); result
+        0..100. Around each hero ranged shot the target's `Monster+0x158` holds the mod's value, the game's is
+        put back after (only if unchanged meanwhile); ricochets and second shots are separate calls. Thrown
+        items (0x140133760) and spells unchanged. `effective_ranged_resist(r, mr)` is public for displays.
+      - Character sheet: `stats_dex_desc` (7 languages, Czech with `×`) says "Ranged Hit Chance = Dexterity x 9 -
+        enemy evasion"; a text patch built from the setting (next game start) shows `x 10` or the custom
+        formula; checked against the install in a test.
+      - Logs: per hero when the numbers change (`ranged-balance: <hero>: ranged hit H, ranged flat damage F,
+        ranged damage P%`); per shot (`<hero> shot at <monster>: hit chance C, ranged resist G -> M: <outcome>,
+        damage D`, C before the blind -50).
+      - Defaults, decided 2026-12-12 (night run): turned on, the mod undoes both nerfs (`dex_x10`, `minus` 20);
+        every other knob at the game's rule (research suggested all vanilla; a mod that does nothing when
+        switched on seemed wrong, and this item asks for the author's values as defaults).
+      - Not built, decided 2026-12-12 (night run): equipment ranged bonuses and early ranged weapon damage
+        (data patches on `def/def_item_weapon.txt` would work, research.md "Weapons and gear"; no rule was
+        nerfed there and picking numbers is a balance call). No pre-1.0.7 resist table (the user's decision).
+      - `melee-accuracy`'s `ranged_mirror`, decided 2026-12-12 (night run): it follows `ranged-balance`. While
+        that mod is loaded, the mirror is its hit rule with DEX replaced by `S = (STR + DEX + 5) / 2` (other
+        stats the hero's own, LEVEL from `Hero+0x98`) plus the Righteous Strike bonus; with it off, the old
+        `(STR + DEX + 5) / 2 x 9 + RS x k`. `melee-accuracy` depends on the `uk-qol-mod-ranged-balance` crate
+        and calls `ranged_hit_part(dex, [str, end, wis, level])` (`None` unless that mod is loaded); its log
+        says `ranged_mirror (ranged-balance's rule)` when it follows.
+      - [x] In game 1.0.7 (Proton, 2026-12-12 ~03:35-03:50, three launches; config edits picked up live):
+        Fangroot Forest quicksave (Flandall paladin, Slimethor voidcaller, Raven and Creaux archers), vultures
+        1619/1620 enabled at (-19,-48) by save edit, test-only patch `enemy_vulture.health = 400`, `evasion =
+        0` (its `ranged_physical_resist` is 30 in 1.0.7). On load: `hit chance from DEX x 10; enemy ranged
+        resistance minus 20`. Stats: Raven `ranged hit 135` (DEX 12 x 10 + 15 gear), Creaux 155; with `vanilla`
+        + `ranged_damage_pct = 50` + `level_bonus = 0`: `Raven: ranged hit 123, ranged flat damage 1, ranged
+        damage 50%` (12 x 9 + 15; flat 4 -> 1, the level-4 bonus of 3 removed). Shots (the combat log showed
+        the same damage): minus 20 `ranged resist 30 -> 10: hit, damage 14` (Creaux 12); scale 50 `30 -> 15`,
+        damage 10 / 11; custom `R - 25` `30 -> 5`, damage 11, Creaux `critical hit, damage 23`; vanilla (+50%
+        damage) `ranged resist 30 (game's): hit, damage 11`. `ranged_mirror` at `dex_x10`: Flandall `STR 11 DEX
+        3 ... -> base 95 instead of 100` ((11 + 3 + 5) / 2 x 10; the old rule 86). No pattern miss, no panic.
+        Not seen in game: `aura_of_blades_ranged` (no hero met `Hero+0x294 == 0x13`, apparently "aura active";
+        unit-tested only); `ranged_damage_pct` shot by shot (only in the stats line).
+- [x] Melee/ranged protection is never explained (QoL). `hidden-stats` already shows armor vs melee
+      (0x134 + 0x140) and vs ranged (0x134 + 0x144); check the rows' descriptions say that protection adds to
+      armor against that attack kind, and consider a line in the item tooltip.
+      **1.0.7 check (2026-12-11):** feasible, S, mostly done: `hidden-stats` descriptions already say
+      protection adds to Armor against that attack kind; missing is what an Armor point is worth (60% of a
+      damage point). Tooltip lines could be renamed by text patch. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** add the Armor-worth line (60% of a damage point) to hidden-stats **and** rename the protection lines in item tooltips by text patch (7 languages).
+      **Built 2026-12-12 (night run), in `hidden-stats`:**
+      - Armor worth: the enemy hit 0x14012f700 takes `ceil(armor x hero_armor_damage_reduction / 100)` off the
+        hit; `global_params.hero_armor_damage_reduction = 60` in 1.0.7's `def/def.txt` (code default 60), so a
+        point of a hero's Armor is worth 0.6 damage, rounded up over the total. Monsters' armor is not scaled
+        (1:1, see "Ranged, two parts"). The Armor vs Melee / Ranged / Animals descriptions now say: "Each point
+        of armor takes 0.6 damage off a hit: the hit loses 60% of this armor, rounded up over the total (8
+        armor: 5 less damage)."
+      - Tooltip rename, setting `armor_tooltips` (default on, next launch): `item_info_part_blunt_protection` and
+        `item_info_part_ranged_protection` in `text_common_<lang>`, one patch per language
+        (`armor_tooltips_<lang>.toml`, built by `settings_patches`), each an `expect` of the game's line then a
+        `set`, separate from the rows' text patches. Each language swaps its protection word for its own word
+        for the stats page's Armor (`stats_armor`) and keeps the rest of the phrase; none fell back:
+
+        | lang | melee (game -> ours) | ranged (game -> ours) |
+        | --- | --- | --- |
+        | en | Melee protection -> Armor vs melee | Ranged protection -> Armor vs ranged |
+        | de | Nahkampf-Schadensreduktion -> Rüstung gegen Nahkampf | Fernkampf-Schadensreduktion -> Rüstung gegen Fernkampf |
+        | fr | Protection contre les dégâts de mêlée -> Armure en mêlée | Protection à distance -> Armure à distance |
+        | es | Protección cuerpo a cuerpo -> Armadura cuerpo a cuerpo | Protección a distancia -> Armadura a distancia |
+        | pl | Ochrona przed bronią białą -> Obrona przed bronią białą | Ochrona przed atakami dystansowymi -> Obrona przed atakami dystansowymi |
+        | cs | Ochrana proti útokům zblízka -> Zbroj proti útokům zblízka | Ochrana proti útokům na dálku -> Zbroj proti útokům na dálku |
+        | ru | Защита в ближнем бою -> Броня в ближнем бою | Защита от дальних атак -> Броня от дальних атак |
+
+        A test applies the patches to the installed 1.0.7 text tables (`UNDERKEEP_DIR`).
+      - [x] In game 1.0.7 (Proton, 2026-12-12 02:55-03:05, one launch): Armor vs Melee's description shows the
+        Armor-worth sentence. Data patches "applied 4 of 4" for each of the 7 `text_common_<lang>` tables.
+        English: Gravemantle Cloak "Armor vs melee +2", Buckler "Armor vs ranged +1"; language switched live in
+        Game Settings (no restart needed): German "Rüstung gegen Nahkampf +2" / "Rüstung gegen Fernkampf +1",
+        French "Armure en mêlée +2" / "Armure à distance +1", no overflow. Not looked at: es, pl, cs, ru (the
+        log and the install test cover their text).
+- [x] `no-starting-skill` (QoL): character creation forces a skill pick (an unarmed Thief must take a
+      dagger/sword skill). Allow finishing a character with the point unspent. Known workaround: change the
+      class in the editor and skip the skill (Neo007 in the thread), so the game already handles a hero with
+      no skill.
+      **1.0.7 check (2026-12-11):** feasible, S: the creation screen's Next button stays disabled until
+      `skill_points == 0`; a 4-byte patch at 0x1401b9423 enables it and the hero keeps the point. In-game
+      check needed. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep, QoL, on by default.
+      **Built 2026-12-12 (night run)** (`mods/no-starting-skill`, QoL, on by default, no settings): pattern
+      `next_enabled` (research's; match + 37 = `setz r8b` `41 0F 94 C0` at 0x1401b9423); `on_load` checks those
+      four bytes, then patches them to `mov r8b, 1; nop` (`41 B0 01 90`). Confirmed statically: the button
+      helper 0x1401be150 stores `!enabled` at button+0x18 (its third argument is "enabled"), so the patch enables
+      Next; the party overview's Next/Start (0x1401bc2f0) only checks that all four slots hold a hero, never
+      skill points.
+      - [x] In game 1.0.7 (Proton, 2026-12-12, one launch, ~13 min): Next was enabled on "Choose Starting Skill"
+        with "Skill Points: 1" and nothing picked, for all four heroes; the party started; portraits and the
+        Skills tab showed the unspent point; Unlock spent it (Flurry Thrust, "Skill Points: 0"), kept over F5/F9
+        (save: skill_points 0 for that hero, 1 for the three others). No pattern miss, no panic. Not tried: the
+        mod turned off in the overlay.
+- [x] `bone-count` (QoL, on by default): show the party's bone count in the HUD, in the empty space under a
+      Blood Mage's HP bar (where others have mana/stamina). Bones = Item type 16, count +0xd0 (bloodmage-cost
+      already scans them); fits next to the `bloodmage-cost` badge or `party-numbers`. The author also asked
+      the developers (2026-11-19) whether it's possible.
+      **1.0.7 check (2026-12-11):** feasible, S, needs a screenshot check: a Blood Mage has an empty second
+      bar under the portrait; bone scan from `bloodmage-cost`, bar position logic from `party-numbers`. Move
+      the party-inventory lookup into the runtime first. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep.
+      **Built 2026-12-12 (night run)** (`mods/bone-count`, QoL, on by default; display only, no patterns of its
+      own): for each living Blood Mage (class 6), the party's bones (`savehook::party_bones()`) centred on the
+      empty second bar (`hud::hero_bar_centre(i, 1)`): `N bones` / `1 bone`, red at 0. With max mana > 0 (gear),
+      `with_mana = beside` (default) puts it just right of the bar, `hide` skips that hero. Settings: `shown`,
+      `toggle_key`, `toggle_pad`, `with_mana`, `text_size` (6).
+      - Runtime (additive): the party-inventory lookup was already in (section 9 groundwork (3)); added the typed
+        scan in `savehook`: `ITEM_STACK_COUNT` (0xd0), `ITEM_TYPE` (0x100), `ITEM_TYPE_BONE` (16),
+        `inventory_stacks_of_type(inv, ty)`, `inventory_count_of_type(inv, ty)`, `party_bones()` (negative
+        stacks count 0). `bloodmage-cost` (`bones()`, `first_bone_stack()`) uses them, same behaviour;
+        `inventory-sort`, `weapon-swap` and `item-cooldowns` only test membership or need their own error
+        paths, so they keep theirs. `hud`: `bar_geometry()` (the `hud_hero_hpbar` sprite), `bar_centre()`,
+        `hero_bar_centre(i, n)` and `outlined_text()`, moved out of `party-numbers` (which now calls them).
+      - [x] In game 1.0.7 (Proton, 2026-12-12 02:55-03:05, one launch; Raven made a level 10 Blood Mage by save
+        edit, +10 `item_bones01`): "132 bones" centred on Raven's empty second bar, legible at 3440x1440. Blood
+        Lance cast: `2:Raven cast (bones mode, cost 6): hp 20 -> 20, bones 132 -> 131`, HUD "131 bones"; again
+        `131 -> 130`, "130 bones" (also `bloodmage-cost` on the runtime scan). `party-numbers` on the moved hud
+        helpers: numbers on all four portraits as before. Not tried: 0 bones (red), `with_mana`.
 
 ## 10. Players' feature requests
 
@@ -1657,3 +2011,401 @@ Open section 10 items are in backlog.md section 10.
       dialogue choice plus muting its taunt is a cheap data patch (S); the bird stays visible. Details:
       research.md.
       **Dropped (user, 2026-12-11):** low value; the crow can't disappear.
+
+Section 10 items built 2026-12-12 (night run) and moved from backlog.md (game 1.0.7, Proton):
+
+- [x] `new-equipment` (CatPrince: "more equipment, as much variety as possible"): new items as data patches. An
+      item def inherits from a `parent` and names its picture in `icon` (done.md, `weapon-swap` icons), so a
+      new item can be a copy of an existing one with its own name, stats, requirements and an existing icon.
+      Effects the game already has (element damage, stat bonuses, procs) are fields; a new kind of effect needs
+      code. Where they appear: shop stock, loot tables, or placed in levels. Text through `text_*_en` patches.
+      Original icons possible later (no game art in the repo). Was blocked by the save research (done.md section 10).
+      **1.0.7 check (2026-12-11):** feasible with caveats, S-M: data patches; with the runtime installed, map
+      an unknown item to its `parent` def on load to avoid losses. Uninstalled: bag items vanish, a new item
+      on a floor or in an opened chest makes the save unloadable, so keep new items out of level placement and
+      document the risk. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** keep, new items in shops and loot only, never placed in levels; document the uninstall risk. At build time check how loot spawns: if drops land on the floor as level entities (same uninstall risk as placed items), new items go to shops only.
+      **RE, 2026-12-12 (night run):** enemy kill loot is `engine_enemy`'s `on_kill: drop_loot $loot` (script
+      command ids drop_loot 0x9e, drop_loot2 0x9f, registration 0x1400eb9f1; entity script executor
+      0x1400dcbc0, case 0x9e at 0x1400e35c9). drop_loot calls `SpawnLoot` 0x140147920 (thunk to 0x140147730)
+      `(String* loot, int2 tile, int2 tile, float2* offset, int a5, String* a6)` with the entity's `+0x34` tile
+      (twice), `&(+0x48)`, `+0x40` and an empty String; it splits the loot on spaces, each token to 0x1401469d0
+      (rolls `%chance`, expands drop lists and `GRAVE_LOOT`), which spawns items through 0x140144fe0 as **floor
+      entities**. So the user's condition applies: new items go to **shops only**. `GetDef(const String&,
+      DefType)` 0x140104150 logs "Unknown object def %1." and returns null for an unknown name; the item factory
+      0x140142450 `(String* name) -> Item*` calls `GetDef(name, 3)` and creates the entity with the asked-for
+      name (0x1401d5d60). Shops: `shop_*` records in `def/def.txt`, `items = ["item_x:count", ...]` (-1 =
+      unlimited); Shop::SaveState 0x14019fb30 / RestoreState 0x14019fe00 keep `{item, balance}` per shop, and a
+      positive balance for an item not in stock (sold by the player) is added to the stock.
+      **Built 2026-12-12 (night run)** (`mods/new-equipment`, off by default, decided 2026-12-12 (night run):
+      it is content, the player opts in; no patterns of its own). 11 items, prefix `item_qol_`, each a def with
+      a game item as `parent` (picture inherited or an existing `icon`): Knight's Sword (item_sword: 5-8, str
+      6), Hunter's Spear (item_spear: 4-7, dex 5, +2 vs animals), War Pick (item_flail: 7, pierce 4, str 7),
+      Recurve Bow (item_longbow: 3-9, ranged crit 3), Brigandine (item_scale_armor: armor 3, evasion -3, ranged
+      protection 1), Studded Gloves (item_miners_gloves: armor 1, evasion -1, str 3), Scout's Helmet
+      (item_chain_helmet: armor 1, evasion -1, ranged protection 1), Tower Shield (item_iron_shield: armor 4,
+      evasion -8, ranged protection 4), Rings of the Bear (str +1, hp +3), Fox (dex +1, crit 2) and Owl (wis +1,
+      mana +3) on `template_item_ring`. One each: Ronan (armorer) the sword, spear, bow, brigandine, gloves,
+      helmet; Brenna the pick, shield, Bear ring; Barlo the Fox and Owl rings. Patches: one per item on its def
+      document (`exists <parent>.parent`, then the record field by field, `parent` first), one per shop on
+      `def/def.txt` (`exists <shop>.items`, append), one per language (`text_items_<lang>`, name + `_desc`;
+      English plus cs/de/es/fr/pl/ru).
+      - Runtime (additive, `runtime::itemmap`): core pattern `get_def` 0x140104150. Detour: when the game's
+        lookup of an object def (type 3) returns null and the name is in the fallback table, it returns the
+        fallback's def; the factory passes the asked-for name on to the entity (`Entity+0x78`), so the next
+        save still writes the new name and the item is whole again when the mod is back. The table is filled at
+        startup from every built-in mod's `Mod::item_fallbacks()` (a defaulted trait method, read whether the
+        mod is on or off, so it works on a second machine where the mod was never on: saves travel through
+        Steam Cloud), plus `uk_qol/item_fallbacks.toml` (`[items] name = "fallback"`), which
+        `itemmap::remember` adds to from a mod's `on_load` and never prunes. `new-equipment` gives its 11 items
+        both ways. If an item's def patch failed while its shop line applied, the shop line shows as the
+        fallback game item.
+      - **Uninstall risk** (in the mod description and README): with uk-qol removed, new items in a bag or
+        equipped vanish (logged "Unknown object def"); a new item lying on a visited level's floor (dropped,
+        thrown: the sword and spear can be thrown, or left in an alcove) makes that save fail to load
+        (SpawnSavedEntity's fatal error); an item sold to a merchant lives on in the shop's save state, but
+        Shop::Open 0x14019d670 creates each stock line through the factory and skips a null item, so the line
+        is silently left out (harmless).
+      - [x] In game 1.0.7 (Proton, 2026-12-12, five launches; save_2 patched: coins 500, the welcome encounter
+        opens Barlo's shop by test-only patch): patches def_item 3/3, def_item_weapon 4/4, def_item_armor 4/4,
+        def.txt 7/7, all text documents. Barlo's list shows the Rings of the Fox and Owl at 75 gold with
+        pictures; the Fox's panel "Dexterity +1, Melee critical hit chance +2%, Required dexterity 5" and its
+        description, the Owl's "Wisdom +1, Mana +3, Required wisdom 5". Bought the Fox (500 -> 425), F5, F9: in
+        the bag's Apparel section; the quicksave holds `def_name = "item_qol_ring_of_the_fox"` and the shop
+        balance line. Mod off, runtime on: `item fallbacks: unknown def item_qol_ring_of_the_fox: using
+        item_ring_of_whisper`, the Whispering Ring picture in the bag, no new rings at Barlo's. As on a second
+        machine (mod off, **no** `item_fallbacks.toml`, built-in `Mod::item_fallbacks` only), save_2 with the
+        Fox ring in the bag and a War Pick lying on the floor: loads without the fatal error (`unknown def
+        item_qol_war_pick: using item_flail`, ring as before); the ring's tooltip shows the raw key as its name
+        with the Whispering Ring's stats; F5 still writes both new names. Mod on again: no fallback lines, the
+        Ring of the Fox is whole. Not tried: the other 9 items in game (all defs applied; only Barlo's shop
+        opened); uk-qol removed entirely (from code only, including the fatal floor case).
+- [x] `stat-allocation` (character creation; the most asked-for: Burnsie, seconded by TZODnmr2K5 and CatPrince):
+      replace the stat reroll with point allocation. Burnsie: the reroll cycles through 25 points for some races
+      and 24 for others; make it 25 for all, with racial minimums and maximums, and let players spend them.
+      CatPrince adds bonuses, penalties or limits by race and class. Settings: total points (25), per-race
+      min/max (defaults from the game's roll ranges), maybe "keep the reroll button too". RE: the creation
+      screen's roll function and the race stat ranges; how 1.0.6's respec (Patch 1.0.6 "Character Respec Is
+      Here!") treats base stats; the screen needs +/- controls (overlay, or reuse the game's widgets).
+      **1.0.7 check (2026-12-11):** feasible. 24 vs 25 confirmed, pure data: `stats_range` human/elk 22-24,
+      dwarf/Stoneborn/slugman 23-25, raven 22-25; 25 for all is a one-line patch (S). Real point-buy needs an
+      overlay panel on the creation screen (L). 1.0.6 respec = Potion of Forgetfulness, skill points only.
+      Details: research.md.
+      **User's decision (2026-12-11, walk-through):** both now: 25 points for every race (data) and true point-buy with racial min/max (overlay panel on the creation screen, L).
+      **RE, 2026-12-12 (night run):** `Creator::Update(this, dt)` 0x1401b90a0 switches on `*this`: 1 party
+      overview, 2 difficulty, 3 class, 4 race, 5 face, 6 name, 7 skill; a new hero goes 3, 4, 7, 5, 6, back to 1;
+      0 = not in the creator (the update runs every frame, menu and play too; game_state 6 in the creator, 4 in
+      play). In every state but 2 (and 1 with an empty slot) it draws the current hero's quick info at
+      `party_creator_hero_quick_info_position` (20, 20); state-enter (UI set-up) 0x1401b9520. The hero being made
+      is party hero `[0x140442284]` (`movsxd rbx, [idx]` at 0x1401b93e6). Base stats `+0xb0/+0xb4/+0xb8/+0xbc`
+      (STR/DEX/END/WIS), race `+0x90`, class `+0x94`, skill points `+0x290`. Race enum (0x1400ba830): 0 human, 1
+      dwarf, 2 elk, 3 horemount (Stoneborn), 4 raven, 5 slugman; class enum (0x1400bb060): 0 warrior, 1 paladin,
+      2 thief, 3 archer, 4 voidcaller, 5 wizard, 6 bloodmage. Rolls (`Hero::RollBaseStatsFromClassAndRace2`
+      0x140174820) come from the new-hero functions 0x140172230 / 0x140172430 / 0x140172500 and the creator's set
+      race 0x14028b470 / set class 0x14028b590; each caller then runs the racial traits (0x140173db0), sets skill
+      points to 1, resets skills (0x140176ee0), runs RecalcStats(hero, 0) and fills HP/stamina/mana
+      (`+0xfc..+0x104 = +0xec..+0xf4`). The roll: STR/DEX/END/WIS uniform in the race ranges; the class's primary
+      stat = race `<stat>_mod` + class range (paladin STR 7-9, every other class 8-10); then random non-primary
+      stats nudged by 1 inside their race range until the total is in the race's `stats_range`; no fit = a fresh
+      roll, up to 100, then "Can't reroll" and the last roll stays. Every race and class can make a total of 24
+      to 28 for some primary roll (dwarf thief/archer not below 24, slugman bloodmage not above 28). Reroll:
+      `party_creator_reroll_rect` is read by no code, but the race step has a dice button on the picked race (a
+      list-item widget); picking a class or race also re-rolls.
+      **Built 2026-12-12 (night run) as two mods** (decided 2026-12-12 (night run): the data part and the panel
+      are separate mods):
+      - `stat-total` (QoL, on by default, no code): a settings patch on `def/def.txt`, `expect`s on each race's
+        `global_params.base_stats_<race>.stats_range` (1.0.7 values), then both ends set to `total` (default 25,
+        24..28, what every race and class can roll).
+      - `stat-allocation` (QoL, on by default: it only adds buttons, stats stay inside the game's limits and
+        total, the save stays vanilla): a - and + button right of STR/DEX/END/WIS in the creator's hero panel
+        and "Points left: n" under them, on the race, skill, face and name steps. Settings: `total` (default 25,
+        20..30) and `<race>_limits` for the six races (`human`, `dwarf`, `elk`, `horemount`, `raven`,
+        `slugman`; empty = the game's limits, else four ranges "3-8, 4-9, 3-8, 4-9" in STR/DEX/END/WIS order).
+        Limits per race **and class**: the race's roll ranges, the class's main stat from the class range + the
+        race modifier (horemount warrior STR 12-14, not 8-11); read at load from the install's
+        `base/def_def.txt.rfile`, fallback the 1.0.7 table in `rules.rs` (a test checks they agree). Detour of
+        Creator::Update (pattern `creator_update`; no overlap with `no-starting-skill`'s byte patch in the same
+        function): each creator frame it records the step and the hero (`creator_hero_index` 0x140442284), then
+        applies the queued clicks: writes `+0xb0..+0xbc`, calls RecalcStats(hero, 0) (pattern
+        `hero_recalc_stats`, the core bytes), copies `+0xec..+0xf4` to `+0xfc..+0x104`, as the game does after
+        a roll; nothing is written outside the creator. Mouse only (HUD widgets have no pad focus); the game's
+        pad controls are untouched. Runtime (additive): `Mod::hud_anywhere()` (default false; test
+        `hud_anywhere_runs_off_the_hud`).
+      - No reroll-button setting, decided 2026-12-12 (night run): "keep the reroll button too" needs nothing; the
+        game's dice keeps working with the panel (a re-roll is the new starting point), and hiding it would
+        need another hook for no gain.
+      - [x] In game 1.0.7 (Proton, 2026-12-12, one launch, ~13 min; four heroes made with the pad, the panel with
+        the mouse): `stat-total` 25: every roll seen added up to 25 (human warrior 8/5/7/5, dwarf warrior
+        11/4/7/3 and after the dice 12/3/7/3, elk thief 4/11/3/7, raven wizard 4/8/4/9, slugman warrior
+        9/3/7/6, Stoneborn Blood Mage 10/2/10/3; vanilla human/elk can't exceed 24); `def/def.txt: applied 1 of
+        1`. `stat-allocation`: human warrior END - (7 to 6, Health 20 to 19, "Points left: 1" green), STR + (8
+        to 9, Stamina 17 to 18, every + greyed at 0); dwarf warrior END 7 and WIS 3 at the race minimum had -
+        greyed, after the dice STR 12 (the maximum) had + greyed; raven wizard: the second WIS + did nothing at
+        0 left, Mana 30 to 33; Stoneborn Blood Mage END 11 = maximum, + greyed. The heroes kept the values on
+        the party screen, the character sheet, over F5/F9 and in `save_quick` (base stats 11/4/7/3, 9/3/7/6,
+        9/2/11/3, 4/7/4/10). The game's rows show stats with race bonuses (a mutation showed DEX 1 above the
+        base); the limits apply to the base stats. Not tried: non-default `total` or `<race>_limits`
+        (unit-tested), the mods turned off in the overlay.
+      - [ ] In game: after that launch the panel was taken off the class step (no stat rows there) and the
+        creator logging cut to step changes; that build was not relaunched. Check: no buttons on the class
+        step, buttons as before on the race step.
+- [x] `skill-cycle` (Aldin): right-click a hero's skill slot to cycle through their learned active skills, in
+      the spirit of 1.0.7's right-click weapon swap. Check against `extra-skill-slots`, whose right-click on its
+      own slots opens the skill panel: same gesture, different slot, so no clash, but the two should feel
+      consistent. Gamepad: maybe a modifier binding.
+      **1.0.7 check (2026-12-11):** feasible, M, but right-click on a hero's skill slot already opens the
+      game's skill picker: use Shift+right-click or the mouse wheel. Same game function `extra-skill-slots`
+      hooks, so one owner or a shared hook. Details: research.md.
+      **User's choice (2026-12-11): mouse wheel over a hero's skill slot cycles, as a setting; right-click keeps
+      the game's skill picker.** The wheel probably needs no hook on the slot function (mouse input over the
+      slot's HUD rect; to check), so no clash with `extra-skill-slots`; check whether its own slots should cycle the same way.
+      **Runtime (2026-12-11):** mods now get the wheel: `InputEvent::Wheel { steps, x, y }` in `on_input`, the
+      pointer in overlay points (test with `hud::rect(&hud::skill_slot_name(i))` and `hud::shown()`), true swallows it.
+      **Groundwork RE (2026-12-11):** no hook on the slot function: the selected skill is the pair at Hero+0x288,
+      written directly like the game's picker does (no setter; nothing caches it). Gate like `extra-skill-slots`'
+      keys. Details and addresses: research.md "skill-cycle".
+      **Built 2026-12-12 (night run)** (`mods/skill-cycle`, QoL, on by default; no hooks): the wheel over a
+      hero's skill slot (`face_hand_slot_2`, 4, 6, 8) switches the selected skill to the next (down) or previous
+      (up) one in the order of the game's picker: learned active class skills, then the skills of items in
+      equipment slots 0..10 (passives skipped). The wheel event over the slot is swallowed. Settings: `reverse`
+      (off: wheel down = next), `sound` (on).
+      - Gate, the game's own for opening the picker (slot function 0x14021eae0, UI event 0x1a on right-click):
+        `can_queue_hero_action(2)` (0x140141c50) **or** the HUD's input check (not `HudInputBlocked`
+        0x1400545b0, game state 0x14043eb50 != 3, menu state 0x140440780 == 0, HUD modal 0x1404435bc == 0, HUD
+        mode 0x140442598 in 1..3, 6..9 or 10), and interaction mode 0x140444ee4 == 0; plus game state 4. So in or
+        out of combat, never during a target pick or with the skill panel open.
+      - The write is the 8-byte pair at `Hero+0x288`, (state index, -1) or (-1, equipment slot), as the picker
+        0x140209070 writes it; the current pair is read as the game reads it. An unknown pair (nothing selected,
+        or a passive) starts at the first choice forward, the last backward; one skill: no change. The game's
+        `ui_slot_selected` sound (0x140136c20, `void ()`, optional pattern `slot_selected_sound`) plays on each
+        switch from the frame hook. Patterns: `can_queue_hero_action` (as extra-skill-slots), `input_blocked`
+        and `hud_modal` (as inventory-sort); heroes via `savehook::party_heroes()`, states via `hud::state()`.
+      - With `extra-skill-slots`: its round-action swap of `Hero+0x288` runs inside one detour call and its
+        target-pick swap only while interaction mode is 1, when skill-cycle is gated off. A wheel turn in the
+        0.5 s after a target pick (extra-skill-slots' settle window) changes the pair, so extra-skill-slots
+        leaves it (it restores only its own pair): the player's pick wins.
+      - Consistency, decided 2026-12-12 (night run): `extra-skill-slots` takes the wheel too (new setting
+        `wheel_cycle`, on): the wheel over an extra slot's button assigns that slot the hero's next/previous
+        skill from `assignable_skills` (the game picker's list), same direction. The wheel reaches `on_input`
+        over egui buttons. Each mod works with the other off.
+      - [x] In game 1.0.7 (Proton, 2026-12-12, one launch, ~10 min; Fangroot Forest quicksave): Flandall: Stun
+        Undead -> Lay on Hands -> Righteous Strike -> the Runeguard Tunic's item skill (pair (-1, 3)) -> wraps;
+        wheel up goes back; 4 choices = the game's picker (right-click afterwards: same four, current one
+        highlighted). Slimethor: 3 choices (Void Mend, belt slot 8, Ring of Lightning Bolt slot 10; auras
+        skipped). Raven, Creaux (one active skill): "nothing to switch to (1 choices)". Right-click still opens
+        the picker in and out of combat; the wheel with the picker open does nothing. Combat (Burrower): wheel
+        to the ring's Lightning, a click cast it ("Slimethor hits Burrower for 11 [lightning] damage", 20-round
+        cooldown); a turn sent while the round was resolving did nothing, after it worked. Void Mend's target
+        pick open: the wheel did nothing. `wheel_cycle`: Flandall's extra slot 1 Lay on Hands -> Righteous
+        strike -> the Runeguard item skill (log `slot 1 = ... (wheel)`, label SB); his own slot unchanged.
+        `slot_selected_sound` resolved (0x136c20). Not checked by ear: the sound.
+- [x] `inventory-sort` pinned items (Skinner): sort "manually or automatically", with bones first so their
+      count shows at a glance, and the Mortar & Pestle near the front. Extension of the existing mod: a setting
+      listing item types or names to put first (default: none, or bones + Mortar & Pestle). Ties in with section 9
+      `bone-count` (bones in the HUD), which answers the same wish.
+      **1.0.7 check (2026-12-11):** feasible: the game always groups by category, so pins work within a
+      section (bones first in "other", S). First in the whole inventory means detouring the sort comparator
+      near `shop-sort`'s detour (M, needs in-game check). Mortar & Pestle's section unconfirmed. Details:
+      research.md.
+      **User's decision (2026-12-11, walk-through):** both: pins within a section and pins ahead of every category (sort comparator detour).
+      **Groundwork RE (2026-12-11):** the comparator 0x14019a230 clashes with nothing (`shop-sort` detours the grid
+      update, `learned-recipes` slot drawing): a plain detour, passing through entries outside the party
+      inventory. Details: research.md "inventory-sort pinned items".
+      **Built 2026-12-12 (night run)** (extension of `inventory-sort`): settings `pinned` (string, default
+      `"bone, mortar"`, decided 2026-12-12 (night run); comma-separated item type names of the game's
+      `ItemTypeFromString` 0x1400bb260 (weapon 1, shield 2, ring 3, amulet 4, armor 5, belt 6, helmet 7, gloves
+      8, boots 9, cloak 10, potion 11, food 12, coins 13, book 14, mortar 15, bone 16, consumable 17, key 18,
+      recipe 19; a plural `s` accepted) or the start of a def name (`item_bones`); empty = no pins) and
+      `pin_place` (`top` default, or `section`). **Correction to research.md:** Mortar and Pestle's section is
+      verified now: type `mortar` 15, category 7 ("everything else"), the same section as bones (16).
+      - `section`: the mod's sort orders (category, pin rank, item type, price, name, count, seq): pins lead
+        their section when the player sorts. No hook.
+      - `top`: plain detour of the grid comparator 0x14019a230 (`bool (Entry*, Entry*)`, pattern `grid_compare`):
+        for the party inventory only, pin rank first, then the game's (category, seq). The sort is MSVC
+        `std::sort` (0x140286a40), whose insertion sort compares a stack copy against array elements, so a call
+        counts as party inventory when **either** argument lies in the party inventory's entry array; shops,
+        chests and other grids pass through. Every layout rebuild sorts, so pins stay on top without a Sort.
+        The mod's own sort uses (pin rank, category, ...) in this mode, so the game's detoured sort keeps
+        exactly the mod's order (test `game_sort_agrees_after_renumbering`). Pins empty, or `section`: the
+        detour calls the original at once.
+      - Both layouts 0x14019acc0 / 0x14019af90 draw a section header whenever the category differs from the
+        last header's, so with pins on top the pinned items get a header of their category at the top and that
+        header shows again further down.
+      - A change of `pinned` / `pin_place`, loading and unloading flag the inventory listeners
+        (`InventoryView+0x100`) so the panels re-sort at once. The 1.0.7 sort-on-every-sheet-tab fix is
+        untouched.
+      - [x] In game 1.0.7 (Proton, 2026-12-12, one launch; `save_quick`, 95 entries incl. item_bones01..06 and
+        item_mortar): default: right after loading, an "Other" section on top with the six bone stacks and the
+        Mortar and Pestle, then Weapons; a second "Other" header after Food. Z: "sorted 95 entries" (0-5 bones,
+        6 mortar, 7.. weapons by price); Z again and the Sort button: "already sorted". `pin_place = "section"`
+        (live reload): re-sorted at once, Weapons on top; Z: Other starts with the bones and the mortar; Sort
+        button "already sorted". `pinned = ""`: Other by item type as before (scrolls 14, mortar 15, bones 16);
+        with `top`: game order, "already sorted". Not tried: a shop or chest grid with pins on top
+        (unit-tested with a fake second inventory), the gamepad sort binding.
+- [x] `race-traits` (Pysassin): race choice feels meaningless (Slug's fire weakness never mattered, Raven traits
+      never felt like anything). A balance mod (off by default) that scales racial traits up; settings per race.
+      RE: where race traits live (race defs, data patch first). Ties in with CatPrince's request for bigger
+      race and class differences.
+      **1.0.7 check (2026-12-11):** feasible: traits are status effects; Deep Sight resists, Fast Learner XP,
+      Beastwarden and Eye Stalks crit immunity are data (S); Stonebound, Eye Stalks' double fire damage and
+      Twisted Blood are code (M each). Details: research.md.
+      **User's decision (2026-12-11, walk-through):** all traits now, the data ones and the three code ones (Stonebound, Eye Stalks' double fire damage, Twisted Blood).
+      **RE, 2026-12-12 (night run):** StatusEffectType ids (to-string 0x1400bd740): trait_armor_vs_animals 0x46
+      (Beastwarden), trait_more_exp 0x47 (Fast Learner), trait_deep_sight 0x48, trait_infravision 0x49,
+      trait_eye_stalks 0x4a, trait_stonebound 0x4b, trait_twisted_blood 0x4c; mutations 0x64..0x7b (positive),
+      0x96..0xa4, 0xaa, 0xab (negative). Hero effects: count `Hero+0x2b0`, array `+0x2b8`, 0x2d0 each, type at
+      +0; race `Hero+0x90` (human 0, dwarf 1, elk 2, Stoneborn 3, raven 4, slugman 5), class `+0x94`, level
+      `+0x98`, HP `+0xfc`, armor `+0x134`. `Hero::InitRaceTraits` 0x140173db0 `(Hero*)` removes a fixed list of
+      types (table at 0x14033f260: 0x46..0x4c, 0x64..0x7b, 0x96..0xa4, 0xaa, 0xab), then adds by race: human
+      Fast Learner, dwarf Deep Sight + Infravision, elk Beastwarden, Stoneborn Stonebound, raven Twisted Blood,
+      slugman Eye Stalks; for a raven it then calls the stable mutation roller 0x1401740d0 `(Hero*, bool)` (a
+      random positive mutation the hero doesn't have yet) and the unstable one 0x140174420. Callers: hero
+      constructors 0x140172230 / 0x140172430 / 0x140172500 and the creator's race and class pickers 0x14028b470
+      / 0x14028b590; not called on load (traits come back from the save's `status_effects`). Stonebound, in
+      RecalcStats 0x14017bf20 (0x14017c1cf): `armor += (level - 1) / 4 + 1` for level >= 1 (+1 at 1, 5, 9, 13).
+      Eye Stalks, in `Hero::TakeDamage` 0x14017d060 `(Hero*, int amount, int element, int a4) -> int`: for
+      element 1 (fire; resist `Hero+0x188`) the post-resist amount is doubled with 0x4a, and again with 0x97
+      (Molting Season); shields (0x4000020/21, party shields) absorb before resist and multiplier.
+      **Built 2026-12-12 (night run)** (`mods/race-traits`, balance, off by default): patterns
+      `init_race_traits` 0x140173db0, `stable_mutation` 0x1401740d0 (the call in InitRaceTraits' raven tail),
+      `hero_take_damage` 0x14017d060; shared point `RecalcStats`. Settings (game -> default):
+      `fast_learner_xp` 10 -> 20, `deep_sight_resist` 3 -> 8, `beastwarden_armor` 1 -> 3, `stonebound_armor`
+      per step 1 -> 2, `eye_stalks_hit_chance` none -> 5 (melee and ranged), `eye_stalks_fire_damage` 200 ->
+      300 (%), `twisted_blood_stable` 1 -> 2.
+      - Data: one patch per trait on `def/def.txt` `status_effects.trait_*.bonus`, each with an `expect` on the
+        game's value. Eye Stalks' own bonus is `immunity_to_critical = 1` (all or nothing), so decided
+        2026-12-12 (night run): its scaling is an added hit chance (in the trait's bonus block, the "Nothing
+        escapes your sight" line) plus the bigger fire weakness Pysassin asked for.
+      - Code: Stonebound adds `(per_step - 1) x steps` armor after RecalcStats (steps = the game's `(level - 1) /
+        4 + 1`), logged once per hero/level/armor change. Eye Stalks scales the incoming fire amount by `percent
+        / 200` before the game's x2 (with a shield up the absorbed part is scaled too; Molting Season's x2 stacks
+        as in the game). Twisted Blood calls the stable roller `stable - 1` more times after InitRaceTraits for
+        a raven; InitRaceTraits first removes every trait and mutation, so re-picking the race doesn't pile
+        mutations up. New heroes only.
+      - Texts: Stonebound "+1" -> "+N" in all 7 languages (a patch each); English only: Eye Stalks "Take double
+        Fire damage" -> "triple"/"N%", Twisted Blood "Start with one stable" -> "two" (other languages keep the
+        game's wording for those two).
+      - [x] In game 1.0.7 (Proton, 2026-12-12, five launches; save_2 patched: Creaux Stoneborn with
+        `trait_stonebound`, two vultures with a test-only fire attack): Stonebound `level 4: armor 1 -> 2 (+1)`;
+        Eye Stalks: the fire vulture hit Slimethor (slugman) `takes fire 9 -> 14` / `10 -> 15 before the game's
+        x2 (300% in all)`, combat log 22 fire damage; Deep Sight: Flandall (dwarf, WIS 5) fire/ice/lightning/
+        poison resistance 18, blood 14, a random dwarf wizard (WIS 6) 20 and 14, both "2 x wisdom + 8" for the
+        four elements if the base is 2 x wisdom (base formula not traced; inferred); Twisted Blood: Random Party
+        `Raven hero ...: rolled 1 extra stable mutation(s); stable mutations 1 -> 2`. Not tried: Fast Learner's
+        experience and Beastwarden's armor read off a sheet, the Eye Stalks hit chance, the patched trait texts
+        on screen (patches applied, "3 of 3" etc.), the Char-tab trait tooltips.
+- [x] `ranger-hunting` (Xenos): Rangers can get food from hunting when broke, for class identity. Possible
+      shape: Ranger kills of beasts drop meat (loot-table data patch or a kill hook), or a Ranger skill that
+      makes food. A pet (Xenos's alternative) is content.
+      **1.0.7 check (2026-12-11):** feasible: meat in the loot of the 33 animal enemies is a data patch for
+      every party (S); Ranger-only drops need a loot hook (M). Details: research.md.
+      **User's decision (2026-12-11, walk-through):** both, as a setting: Ranger-only meat drops (loot hook) by default, or meat for any party (data).
+      **RE, 2026-12-12 (night run):** loot spawns through `SpawnLoot` 0x140147920 (see `new-equipment`).
+      `Monster+8` is its Entity (`Entity+0x34` tile, as Riposte's counter 0x14017def0 reads it); `Monster+0x163
+      /+0x164/+0x165` bytes are undead / demon / animal (monster info effects 0x1401e6e50). **Correction to
+      research.md:** the game has 34 `animal = 1` defs (research counted 33), some of them test/demo/placeholder
+      defs. 31 placed animals have their own level `loot` (all 12 mine worms, which already drop worm meat; some
+      burrowers, vultures, giant rats, apple critters, a cave rat with a key, the Basilisk boss with a ring); a
+      def patch doesn't reach those.
+      **Built 2026-12-12 (night run)** (`mods/ranger-hunting`, balance, off by default): pattern `spawn_loot`
+      0x140147920; shared points `AttackResult`, `MonsterKilled`. Settings: `mode` = `ranger` (default) |
+      `any_party`; `chance` 1..100, default 30.
+      - `ranger`: the AttackResult callback records (target, attacker name's byte pointer) for the last 16 landed
+        hits (outcome `+4 == 0`); on MonsterKilled, if the last landed hit on that monster came from a living
+        party hero of class 3 whose name String shares that pointer, the monster's animal byte (`+0x165`) is set
+        and its entity's def name (`Entity+0x78`) is in the beast list, the mod calls SpawnLoot as `drop_loot`
+        does (`item_food_ham%<chance>`, the entity's tile twice, `&Entity+0x48`, `Entity+0x40`, empty String).
+        Melee, ranged and skill damage pass AttackResult with the hero's name; a thrown item passes its own, so
+        thrown kills don't count. Damage over time passes no AttackResult, so a beast bled or poisoned to death
+        counts for whoever last landed a hit.
+      - `any_party`: one patch per beast on `def/def_enemy.txt`: `expect` + `set` where the def has its own loot
+        (snake, wolf, Caerlin wolf), else `exists <def>.animal` + `add <def>.loot`. Ranger mode adds no data
+        patch, so no double drops. Placed beasts with their own level `loot` keep it.
+      - Beast list (19): giant/Barlo/angry/cave rats, rat queen, snake, wolf, Caerlin wolf, mine worm, burrower,
+        Caerlin and vampire burrowers, giant frogs (2), vulture, basilisk, basilisk boss, wyvern, hypogryph. Left
+        out although flagged `animal`: bee, apple critter, vampire beetle, the spiders, mushroom, swamp tentacle,
+        and demo/test/placeholder defs.
+      - [x] In game 1.0.7 (Proton, 2026-12-12; save_2, vultures at 5 health by test-only patch): `ranger`, chance
+        100: Raven (archer) shot a vulture: `2:Raven (Ranger) killed enemy_vulture at tile (-19, -48): rolling
+        item_food_ham`, the next quicksave has a dynamic `item_food_ham` entity at (-19,-48); Flandall (paladin)
+        killed the other: no line, no drop. `any_party` (next launch): def_enemy.txt "applied 20 of 20" (19
+        beasts + the test patch); Flandall killed a vulture: no mod line, the quicksave holds a dynamic
+        `item_food_ham`.
+- [x] `custom-portraits` (CatPrince; Romegotti asks for a race "not disgusting to look at"): more character
+      portraits, or a portrait editor. Moddable part: load extra portrait images from a folder next to the mod
+      and offer them at creation (and maybe on an existing hero). RE: how portraits are stored per hero (index
+      into a list, or a texture name) and whether the save can hold a non-vanilla one; mods never alter saves,
+      so a custom portrait must fall back cleanly when the mod is off. No game art in the repo.
+      **1.0.7 check (2026-12-11):** any face for any race is a trivial data patch on `hero_faces` (95 faces
+      with race filters, S). New images need runtime texture loading, which the runtime lacks (L). An unknown
+      face draws blank. Details: research.md.
+      **User's decision (2026-12-11, walk-through):** both now: any face for any race (data) and new portrait images from a folder (runtime texture loading, L).
+      **RE, 2026-12-12 (night run):** `HeroFaceDef` (0x40 bytes), table pointer `0x140444608`, count
+      `0x140444600`, filled by `LoadHeroFaceDefs` 0x140171160 from `def_def.txt` `hero_faces`: +0x00 String
+      sprite name; +0x18 sprite resource id (`Resource_Get(9, name, 1)`); +0x1c blink id (`<name>_blink`); +0x24
+      female; +0x25 special; +0x26 demo; +0x28 race mask; +0x2c primary race (first token of `race`); +0x30 dlc
+      (1 supporter pack). `GetFace(String)` 0x140170530: linear search after alias mapping 0x1401700b0; unknown
+      -> "Can't find hero face %1." and an empty def. Hero: +0x30 String `face_name`, +0x48 HeroFaceDef copy
+      (sprite id +0x60, blink +0x64); +0x48 is re-resolved from +0x30 on load (0x140178e80), in the mushroom-face
+      restore (0x1401733b0) and in the creator (0x1401c2b20 face pick, 0x140187730 random face, 0x140172500).
+      The hero writer 0x14017a950 `(hero, writer)` is the only save write of `face_name`; 0x140149320 is the
+      save-slot preview reader. Face list for a race 0x140171890 `(list*, race)`: faces with that primary race,
+      then those whose mask has it; skips `special` and unowned DLC faces; sorted; callers the creator's grid
+      0x1401c12d0 and the random face 0x140187730. Engine: `Resource_Get(type, String*, bool)` 0x1400a8ef0 ->
+      proxy id (an unknown name gets an empty proxy); proxy table RVA 0x37b540 (0x28 each: +0x00 object, +0x08
+      name, +0x20 type; 6 texture, 9 sprite, table 0x140307d28). Sprite (loader 0x140083db0): +0x00 texture
+      proxy id, +0x04 w, +0x08 h, +0x0c/+0x10 pivot, +0x14.. colour, +0x28..+0x48 corners, +0x48..+0x68 UVs,
+      +0x68 indices, pool links +0x78. `RenderDevice_CreateTexture` 0x14007f470 `(_, _, setup*)`: object +0x00..
+      +0x0c sizes, +0x10 GL name, +0x14 target, +0x18/+0x1c formats; `setup` = {TextureImage*, u8 srgb, ...,
+      +0x18 filter (1 nearest), +0x1c wrap (0 repeat, 1 clamp)}; TextureImage (0x918 bytes): +0x04 format (4 =
+      RGBA8), +0x08 mips, +0x10 w, +0x14 h, +0x18 size, +0x20 pixels; PNGs load straight (not premultiplied).
+      Faces are 60x70 sprites in `atlas1.atlas_0` (nearest, srgb, repeat).
+      **(a) any face for any race: dropped, decided 2026-12-12 (night run): vanilla 1.0.7 already does it.**
+      **Correction to research.md** ("a data patch on `hero_faces`"): the creator's face screen has race
+      categories with arrows under the grid ("Humans", "Dwarfs", ...); its grid builder 0x1401c12d0 `(grid,
+      category)` takes categories 0..5 = races (the list for *that* race, not the hero's), 6 = every face
+      (0x140171ad0, DLC-gated), 7 = supporter-pack faces, and the pick handler 0x1401c2b20 copies the face with
+      no race check. Proven in game (2026-12-12, no face mod on): a human Warrior took a dwarf face from
+      "Dwarfs"; a Dwarf Wizard took `face_601` (`race = "slugman"` only) from Slugmen, the autosave holds
+      `face_name = "face_601"`, `race = "dwarf"`, the HUD shows the slug face. A data-patch mod (`any-race-faces`)
+      was built and worked (every category listed all 95 faces) but only blurred the categories, so it was
+      removed (branch commits b59fb97..ba84f01).
+      **(b) built 2026-12-12 (night run)** (`mods/custom-portraits`, on by default: looks only, nothing without
+      pictures; no settings). Save-safe by one invariant: a picture's name never reaches a save file.
+      - Folder `uk_qol/portraits/*.png`, read at start (`settings_patches`): each valid picture becomes a
+        `hero_faces` entry `qol_portrait_<stem>` (every race; first race human, so it sits among the human
+        faces under Humans and at the end elsewhere). `<stem>_blink.png` is its blink (else no blink); a stem
+        ending in `_f` marks it female. Names: letters, digits, `_`, `-` (lower-cased); at most 200 pictures; up
+        to 2048 px a side; drawn in the 60x70 box (nearest), so 60x70 or an exact multiple looks best.
+      - `LoadHeroFaceDefs` makes empty sprite proxies for these names. On the first frames (`on_frame`, render
+        thread, GL context current, outside the overlay's GL save) `runtime::texture` makes each picture a game
+        texture with the game's `RenderDevice_CreateTexture` (forged `TextureImage`, RGBA8, one level, nearest,
+        clamp) in a new texture proxy, copies a loaded game face sprite (size, pivot, colour, quad), points it at
+        the texture with UVs over all of it, and fills the face's sprite and blink proxies.
+      - Hero writer detour 0x14017a950: if hero+0x30 is a picture's name, the String is swapped for a literal of
+        a game face for the call and put back after: the sidecar's `fallback` if still a game face, else the
+        first plain face (not special, no DLC) of the hero's race. Sidecar
+        `[mods.custom-portraits.heroes."<id>:<name>"]`: `portrait = "<stem>"`, `fallback = "<face>"`;
+        `on_load_save` gives the hero the picture's face again (name + HeroFaceDef copy, references added like
+        the game's String copy); a missing picture is logged and the entry kept. New game: nothing touched.
+        `on_unload` gives heroes with a picture their game face. The save-slot preview shows the game face.
+      - Random faces (race change, "Random Party") never pick a picture: optional detours of the random face
+        0x140187730 (flag) and the face list 0x140171890 (while flagged, pictures dropped if a game face is
+        left); without these patterns the rest works.
+      - Menu: the folder and the skipped files (read-only). A per-hero picker for existing heroes was written
+        but not shipped, decided 2026-12-12 (night run): it couldn't be tried in game (the F10 menu wouldn't
+        scroll to the mod with uinput wheel, drag or Tab); its code is in commit d292b77.
+      - Runtime (additive): `runtime::texture` (`load_png`, `Image`, `spread_uvs`, `static_string`, `Resources {
+        resource_get, proxies, create_texture }` with `id`, `object`, `set_object`, `upload`,
+        `register_texture`, `sprite_from`, `register_sprite`); `sprite::decode_png` is `pub(crate)`.
+      - [x] In game 1.0.7 (Proton, 3440x1440, 2026-12-12, five launches; test pictures made for the test, not
+        committed: a 60x70 smiley with a blink picture, a 120x140 `big_f.png`): both pictures became faces
+        ~1.4 s after start; in the creator at the end of every category's grid (among the human faces in
+        Humans), the 120x140 one scaled into the box; picked, the smiley shows in the hero box, party grid, HUD
+        portrait and character sheet, the blink for a frame now and then. The autosave and an F5 quicksave hold
+        `face_name = "face_300"`; `qol_portrait` occurs 0 times in `save_auto`, `save_quick`,
+        `player_profile`; sidecar `fallback = "face_300", portrait = "qol_smiley"`; F9 brings the smiley back.
+        Picture removed: the game face `face_300` on the load preview and HUD (no blank), the sidecar entry
+        kept. Mod off in config.toml: loads with `face_300`. 10 x "Random Party" = 40 heroes, none with a
+        picture (pixel check). No pattern miss, no panic. Not tried: turning the mod off mid-session from the
+        menu (`on_unload`), a GL context change (textures would need re-uploading; never seen in the logs).
