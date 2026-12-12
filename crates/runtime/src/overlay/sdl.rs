@@ -281,7 +281,11 @@ impl Event {
                     Input::Wheel {
                         x: self.wheel.x * s,
                         y: self.wheel.y * s,
-                        steps: if flipped { steps.saturating_neg() } else { steps },
+                        steps: if flipped {
+                            steps.saturating_neg()
+                        } else {
+                            steps
+                        },
                         mouse_x: self.wheel.mouse_x,
                         mouse_y: self.wheel.mouse_y,
                     }

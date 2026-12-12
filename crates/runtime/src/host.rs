@@ -71,7 +71,12 @@ pub trait Mod: Send {
     /// Called after the mod's hooks are removed.
     fn on_unload(&mut self) {}
     fn on_frame(&mut self, _cx: &mut FrameCtx) {}
-    /// Return true to swallow the event (the game doesn't see it).
+    /// Key and gamepad presses and releases and mouse wheel turns, while the
+    /// mod menu is closed and the game has no text field focused. Return
+    /// true to swallow a press or wheel turn (the game doesn't see it); a
+    /// release is swallowed exactly when its press was. For the wheel,
+    /// [`InputEvent::pointer`] is in overlay points, like
+    /// [`crate::hud::rect`].
     fn on_input(&mut self, _ev: &InputEvent) -> bool {
         false
     }

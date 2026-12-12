@@ -220,6 +220,25 @@ A mod must:
 - undo all its hooks and patches in `on_unload` (the host removes the hooks
   registered on `LoadCtx::hooks` itself).
 
+### Input
+
+`on_input(&mut self, ev: &InputEvent) -> bool` gets key and gamepad
+presses and releases (`KeyDown`, `KeyUp`, `PadDown`, `PadUp`) and mouse
+wheel turns (`Wheel`) while the overlay menu is closed and the game has no
+text field focused, on the thread that polls SDL events. Return true to
+swallow a press or a wheel turn (the game doesn't see it; the mods after
+this one don't either); a release is swallowed exactly when its press was.
+Check hotkeys with `hotkey::pressed(id, key, ev)`. Like the HUD, queue game
+work for `on_frame`.
+
+`InputEvent::Wheel { steps, x, y }`: `steps` is whole wheel steps (SDL's
+`integer_y`), positive away from the player (scroll up); it is 0 for part
+of a step from a smooth wheel or touchpad, so a mod that takes the wheel
+over an area swallows those too. `x`, `y` is the pointer in overlay points,
+rounded, the space of `hud::rect`: test it with
+`ev.pointer().is_some_and(|p| rect.contains(p))`. A wheel turn no mod
+swallows reaches the game; while the menu is open, the menu gets it.
+
 ### Save state
 
 The runtime hooks the game's save, load, delete and new-game functions; a mod
@@ -294,7 +313,9 @@ Positions come from `uk_qol_runtime::hud`, in overlay points:
 Input: a mouse press on a widget that senses clicks (a button, anything
 `allocate_rect`ed with `Sense::click()`) goes to the HUD and is swallowed
 together with its release; every other click, and all mouse motion, still
-reaches the game. Right clicks work (`secondary_clicked`). HUD widgets have
+reaches the game. Right clicks work (`secondary_clicked`). HUD widgets don't
+get the mouse wheel; a mod that wants it over its widgets reads
+`InputEvent::Wheel` in `on_input` (see [Input](#input)). HUD widgets have
 no gamepad focus: give each action a hotkey too. As in the menu, queue game
 work for `on_frame` rather than doing it in `hud`.
 
