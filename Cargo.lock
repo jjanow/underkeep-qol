@@ -3601,6 +3601,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "uk-qol-mod-ranger-hunting"
+version = "1.0.20"
+dependencies = [
+ "toml",
+ "uk-qol-dft",
+ "uk-qol-runtime",
+]
+
+[[package]]
 name = "uk-qol-mod-ranger-unarmed"
 version = "1.0.20"
 dependencies = [
@@ -3693,6 +3702,7 @@ dependencies = [
  "uk-qol-mod-provoking-shout",
  "uk-qol-mod-quickshot",
  "uk-qol-mod-race-traits",
+ "uk-qol-mod-ranger-hunting",
  "uk-qol-mod-ranger-unarmed",
  "uk-qol-mod-riposte",
  "uk-qol-mod-scarlet-shackles",

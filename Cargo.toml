@@ -34,6 +34,7 @@ members = [
     "mods/flame-of-conviction",
     "mods/blood-lance",
     "mods/race-traits",
+    "mods/ranger-hunting",
 ]
 
 [workspace.package]
@@ -74,6 +75,7 @@ uk-qol-mod-riposte = { path = "mods/riposte" }
 uk-qol-mod-flame-of-conviction = { path = "mods/flame-of-conviction" }
 uk-qol-mod-blood-lance = { path = "mods/blood-lance" }
 uk-qol-mod-race-traits = { path = "mods/race-traits" }
+uk-qol-mod-ranger-hunting = { path = "mods/ranger-hunting" }
 
 # Same as Underkeeper except `panic`: the runtime catches panics around every
 # hook (a failing mod is disabled, the game keeps running), which needs

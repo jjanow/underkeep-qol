@@ -170,6 +170,7 @@ static BUILTIN: &[uk_qol_runtime::host::ModCtor] = &[
     uk_qol_mod_flame_of_conviction::new,
     uk_qol_mod_blood_lance::new,
     uk_qol_mod_race_traits::new,
+    uk_qol_mod_ranger_hunting::new,
 ];
 
 #[unsafe(no_mangle)]
