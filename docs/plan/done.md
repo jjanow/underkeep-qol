@@ -117,7 +117,7 @@ mostly in-game checks): `grep -n '\[ \]' docs/plan/done.md`.
     prefix's `Documents/Underkeep/`. The log is rewritten each launch.
 - [x] Fallback if winmm fails anywhere: `version.dll` (also imported by
       SDL3). Record the result here.
-  - Not needed: winmm works on Proton and Windows (2026-11-14).
+  - Not needed: winmm works on Proton (2026-11-14).
   - Dropped (2026-11-20): `version.dll` is what the Underkeep Mod Framework
     installs, so it is no longer free to use as a fallback. The two loaders
     can be installed side by side (README, "With other mod loaders").

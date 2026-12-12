@@ -55,10 +55,9 @@ None.
 
 ## Last session
 
-2026-12-12 (later): PLAN items 4 and 5. One Proton launch on main 50cbcbf, saves edited before launch. Walls stop
-Blood Lance's pierce (the vulture behind a tree wall within reach was untouched, the one in front of it hit).
-A class skill (Void Mend) cast from an extra slot of a hero in party slot 2, with the game's target prompt.
-Merging split stacks closed as not reachable in 1.0.7 (the game always merges). No Windows testing (the
-user has no Windows machine; Proton is the test platform; the four section 6 items open only for Windows moved to
-done.md). The user's decision: no releases until all work is done.
+2026-12-12 (docs only): Windows testing dropped from the plan. The user has had no Windows machine for over a
+year; Wine/Proton stands in for Windows (the user's decision). `windows-checks.md` deleted, every `[ ] Windows.`
+line removed; `melee-accuracy` formulas, `party-numbers`, `enemy-health` and `item-cooldowns` (open only for
+Windows) moved to done.md section 6. The 2026-11-14 "user's Windows tests" in done.md were false: a correction
+heads done.md section 1, and the README now says Proton-tested only.
 Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
