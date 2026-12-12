@@ -165,3 +165,45 @@ README paragraph:
   the floor of a level you visited makes that save fail to load, so pick it up or sell it first. With uk-qol
   installed and the mod turned off, new items load as a similar game item and come back when you turn it on.
 ```
+
+## In-game evidence (Proton, game 1.0.7, 2026-12-12, three launches, lock held 02:34-02:46)
+
+Setup: release DLL from this branch; save_2 ("002 - Fangroot Forest") patched before launch (coins 500, party at
+(-22,-48) facing east, Creaux made Stoneborn with `trait_stonebound`, two level vultures 1619/1620 enabled at
+(-19,-48), the welcome encounter reset); test-only player patches: the welcome encounter opens Barlo's shop
+(`open_shop shop_village_barlo`, `auto_start`), vultures at 5 health / 0 evasion with a fire spell attack (6-10).
+All saves, config, DLL restored afterwards; test patches and `item_fallbacks.toml` removed. No pattern miss, no
+panic in any of the three logs.
+
+- Launch 1 (race-traits on, ranger-hunting `ranger` chance 100, new-equipment on, learned-recipes off):
+  - Patches: def.txt 7/7, def_item 3/3, def_item_weapon 4/4, def_item_armor 4/4, all text documents applied.
+  - **new-equipment**: Barlo's list shows Ring of the Fox and Ring of the Owl at 75 gold with their pictures; the
+    Fox's panel reads "Dexterity +1, Melee critical hit chance +2%, Required dexterity 5" and the English
+    description; the Owl's "Wisdom +1, Mana +3, Required wisdom 5". Bought the Fox (500 -> 425 coins), F5, F9:
+    the ring is in the bag's Apparel section; the quicksave holds `def_name = "item_qol_ring_of_the_fox"` and the
+    shop balance line `item = "item_qol_ring_of_the_fox"`.
+  - **learned-recipes English fallback** (done.md open check): turned learned-recipes on in the F10 menu
+    mid-session ("switched on in the menu: active"; its text patches were not applied at start), hovered Barlo's
+    Potion of Healing recipe: the panel shows "Not learned yet" (the built-in English). Checked.
+  - **race-traits Stonebound**: log `Stonebound hero ... level 4: armor 1 -> 2 (+1)` on load (per_step 2).
+  - **ranger-hunting, ranger mode**: Raven (archer) shot a vulture: log `2:Raven (Ranger) killed enemy_vulture at
+    tile (-19, -48): rolling item_food_ham`; the next quicksave has a dynamic entity `item_food_ham` at
+    (-19,-48). Flandall (paladin) then killed the other vulture: no line, no drop (correct).
+  - **race-traits Eye Stalks**: the fire vulture hit Slimethor (slugman): `takes fire 9 -> 14` and `10 -> 15
+    before the game's x2 (300% in all)`; the combat log showed 22 fire damage (after resist).
+  - **race-traits Deep Sight**: Flandall (dwarf) sheet: fire/ice/lightning/poison resistance 18 against blood 14.
+- Launch 2 (new-equipment **off**, runtime installed): loaded the quicksave with the bought ring: log `item
+  fallbacks: unknown def item_qol_ring_of_the_fox: using item_ring_of_whisper`; the bag's Apparel slot shows the
+  Whispering Ring picture; Barlo's list has no new rings. (Not saved.) The ranger-hunting mode setting was read
+  before my config edit landed, so any_party moved to launch 3.
+- Launch 3 (ranger-hunting `any_party`): def_enemy.txt "applied 20 of 20" (19 beasts + the test patch); loaded
+  002, Flandall (paladin) killed a vulture: no mod line (data mode), the quicksave holds a dynamic `item_food_ham`
+  entity. Then Quit without Saving -> New Game -> Create Party -> Random Party: `race-traits: Raven hero ...: 1
+  extra stable mutation(s) rolled` (twisted_blood_stable 2). The random dwarf wizard shows 20 elemental
+  resistance against 14 blood.
+
+Not tested in game: Fast Learner's 20% experience and Beastwarden's 3 armor vs animals (data patches applied,
+numbers not read off a sheet); the Eye Stalks hit chance bonus; the Twisted Blood mutation count on the sheet
+(only the log); the Stonebound and Twisted Blood text patches in languages other than English; new items other
+than the two rings (all 11 defs applied, only Barlo's shop opened); uninstalled-runtime behaviour (documented
+from code).
