@@ -17,16 +17,13 @@
 //! changes nothing in the game. Its drawing is display only, so it also
 //! shows while the player picks a target (healing an ally, say).
 
-use std::sync::OnceLock;
-
-use uk_qol_runtime::egui::{self, Align2, Color32, FontId, Pos2, Vec2};
+use uk_qol_runtime::egui::{self, Align2, Color32, FontId, Pos2};
 use uk_qol_runtime::game;
 use uk_qol_runtime::host::{LoadCtx, Mod};
 use uk_qol_runtime::hotkey;
 use uk_qol_runtime::hud;
 use uk_qol_runtime::input::InputEvent;
 use uk_qol_runtime::savehook;
-use uk_qol_runtime::sprite;
 use uk_qol_runtime::toast;
 
 const ID: &str = "party-numbers";
@@ -43,12 +40,6 @@ const HERO_MANA: usize = 0x104;
 const HERO_ZEAL: usize = 0x108;
 
 const CLASS_PALADIN: i32 = 1;
-
-/// The game's HP bar sprite, for the bars' size and pivot.
-const BAR_SPRITE: &str = "hud_hero_hpbar";
-/// Bar size (GUI units) if the sprite can't be read: what the 1.0.5 HUD
-/// draws.
-const BAR_FALLBACK: Vec2 = Vec2::new(60.0, 5.0);
 
 const HP_COLOR: Color32 = Color32::from_rgb(255, 214, 214);
 const STAMINA_COLOR: Color32 = Color32::from_rgb(255, 244, 196);
@@ -109,38 +100,9 @@ fn pair(hero: usize, cur: usize, max: usize) -> Option<(i32, i32)> {
     (m > 0).then_some((c, m))
 }
 
-/// The bars' size and pivot in GUI units, from the game's sprite.
-fn bar_geometry() -> (Vec2, Vec2) {
-    static GEO: OnceLock<(Vec2, Vec2)> = OnceLock::new();
-    *GEO.get_or_init(|| match sprite::get(BAR_SPRITE) {
-        Some(s) => (s.size(), Vec2::new(s.pivot[0], s.pivot[1])),
-        None => (BAR_FALLBACK, Vec2::ZERO),
-    })
-}
-
-/// Centre of a portrait's bar `n` (0 health, 1 the second bar) in GUI
-/// space, for the portrait's top-left corner `face`.
-pub fn bar_centre(face: Pos2, offset: Vec2, size: Vec2, pivot: Vec2, n: usize) -> Pos2 {
-    face + offset - pivot + size / 2.0 + Vec2::new(0.0, hud::SECOND_BAR_DY * n as f32)
-}
-
 /// `text` centred at `at` with a one-point dark outline.
 fn outlined(p: &egui::Painter, at: Pos2, text: &str, font: FontId, color: Color32) {
-    let o = (font.size / 9.0).clamp(1.0, 2.5);
-    let shade = Color32::from_black_alpha(230);
-    for d in [
-        Vec2::new(-o, 0.0),
-        Vec2::new(o, 0.0),
-        Vec2::new(0.0, -o),
-        Vec2::new(0.0, o),
-        Vec2::new(-o, -o),
-        Vec2::new(o, o),
-        Vec2::new(-o, o),
-        Vec2::new(o, -o),
-    ] {
-        p.text(at + d, Align2::CENTER_CENTER, text, font.clone(), shade);
-    }
-    p.text(at, Align2::CENTER_CENTER, text, font, color);
+    hud::outlined_text(p, at, Align2::CENTER_CENTER, text, font, color);
 }
 
 pub struct PartyNumbers {
@@ -227,17 +189,10 @@ impl Mod for PartyNumbers {
 
     fn hud(&mut self, ui: &mut egui::Ui) {
         let Some(t) = hud::transform() else { return };
-        let Some(offset) = hud::bar_offset() else {
-            return;
-        };
-        let (size, pivot) = bar_geometry();
         let ppu = t.points_per_unit();
         let font = FontId::proportional((self.size * ppu).max(6.0));
         let p = ui.painter();
         for h in savehook::party_heroes() {
-            let Some(face) = hud::gui_rect(&hud::face_rect_name(h.index)) else {
-                continue;
-            };
             // A dead hero gets the game's tombstone bar: no numbers.
             let Some((hp, max_hp)) = pair(h.ptr, HERO_HP, HERO_MAX_HP) else {
                 continue;
@@ -245,10 +200,12 @@ impl Mod for PartyNumbers {
             if hp <= 0 {
                 continue;
             }
-            let at = |n| t.to_points(bar_centre(face.min, offset, size, pivot, n));
+            let Some(hp_at) = hud::hero_bar_centre(h.index, 0) else {
+                continue;
+            };
             outlined(
                 p,
-                at(0),
+                t.to_points(hp_at),
                 &self.format.text(hp, max_hp),
                 font.clone(),
                 HP_COLOR,
@@ -257,8 +214,16 @@ impl Mod for PartyNumbers {
                 continue;
             }
             let (cur, max, color) = second_bar(h.class);
-            if let Some((c, m)) = pair(h.ptr, cur, max) {
-                outlined(p, at(1), &self.format.text(c, m), font.clone(), color);
+            if let (Some((c, m)), Some(at)) =
+                (pair(h.ptr, cur, max), hud::hero_bar_centre(h.index, 1))
+            {
+                outlined(
+                    p,
+                    t.to_points(at),
+                    &self.format.text(c, m),
+                    font.clone(),
+                    color,
+                );
             }
         }
     }
@@ -272,7 +237,9 @@ pub fn new() -> Box<dyn Mod> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use uk_qol_runtime::egui::Vec2;
     use uk_qol_runtime::host::{Manifest, PatternFile};
+    use uk_qol_runtime::sprite;
 
     #[test]
     fn manifest_and_patterns_parse() {
@@ -325,9 +292,9 @@ mod tests {
         let face = Pos2::new(494.0, 5.0);
         let off = Vec2::new(2.0, 70.0);
         let size = Vec2::new(60.0, 3.0);
-        let a = bar_centre(face, off, size, Vec2::ZERO, 0);
+        let a = hud::bar_centre(face, off, size, Vec2::ZERO, 0);
         assert_eq!(a, Pos2::new(526.0, 76.5));
-        let b = bar_centre(face, off, size, Vec2::ZERO, 1);
+        let b = hud::bar_centre(face, off, size, Vec2::ZERO, 1);
         assert_eq!(b - a, Vec2::new(0.0, 6.0));
     }
 
@@ -337,8 +304,8 @@ mod tests {
         let Ok(dir) = std::env::var("UNDERKEEP_DIR") else {
             return;
         };
-        let s = sprite::load(&std::path::Path::new(&dir).join("base"), BAR_SPRITE).unwrap();
-        eprintln!("{BAR_SPRITE}: {:?} pivot {:?}", s.size(), s.pivot);
+        let s = sprite::load(&std::path::Path::new(&dir).join("base"), "hud_hero_hpbar").unwrap();
+        eprintln!("hud_hero_hpbar: {:?} pivot {:?}", s.size(), s.pivot);
         assert!(s.size().x > 20.0 && s.size().y < 10.0);
     }
 }

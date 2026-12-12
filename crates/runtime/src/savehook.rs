@@ -184,6 +184,55 @@ pub unsafe fn inventory_items(inventory: usize) -> Vec<usize> {
     }
 }
 
+/// Offset of an item's stack size (`i32`) in the game's `Item`.
+pub const ITEM_STACK_COUNT: usize = 0xd0;
+/// Offset of an item's type (`i32`, the game's `ItemType`) in `Item`.
+pub const ITEM_TYPE: usize = 0x100;
+/// [`ITEM_TYPE`] of bones (what a Blood Mage's spells cost).
+pub const ITEM_TYPE_BONE: i32 = 16;
+
+/// The stacks of item type `ty` in the inventory at `inventory`, in order,
+/// as (item, stack size). Empty if the inventory can't be read.
+///
+/// # Safety
+/// As for [`inventory_items`].
+pub unsafe fn inventory_stacks_of_type(inventory: usize, ty: i32) -> Vec<(usize, i32)> {
+    // SAFETY: forwarded; every read is checked.
+    unsafe {
+        inventory_items(inventory)
+            .into_iter()
+            .filter(|&it| game::read::<i32>(it + ITEM_TYPE) == Some(ty))
+            .filter_map(|it| Some((it, game::read::<i32>(it + ITEM_STACK_COUNT)?)))
+            .collect()
+    }
+}
+
+/// How many items of type `ty` the inventory at `inventory` holds: the sum
+/// of their stack sizes (a stack below 0 counts as 0).
+///
+/// # Safety
+/// As for [`inventory_items`].
+pub unsafe fn inventory_count_of_type(inventory: usize, ty: i32) -> i32 {
+    // SAFETY: forwarded.
+    unsafe {
+        inventory_stacks_of_type(inventory, ty)
+            .into_iter()
+            .map(|(_, n)| n.max(0))
+            .fold(0i32, i32::saturating_add)
+    }
+}
+
+/// How many bones the party has (all [`ITEM_TYPE_BONE`] stacks of the party
+/// inventory); 0 when the inventory isn't available. Call from the game's
+/// thread.
+pub fn party_bones() -> i32 {
+    match party_inventory() {
+        // SAFETY: the resolved party inventory global; reads are checked.
+        Some(inv) => unsafe { inventory_count_of_type(inv, ITEM_TYPE_BONE) },
+        None => 0,
+    }
+}
+
 /// The party's heroes that are in use, in party order. Empty before the save
 /// hooks are installed, when the party pattern missed, or before a game is
 /// started or loaded. Call from the game's thread (`on_save`,
@@ -500,6 +549,48 @@ pub fn account() -> Option<String> {
 mod tests {
     use super::*;
     use crate::game::tests::fake_string;
+
+    /// A fake item: type at +0x100, stack size at +0xd0.
+    fn fake_item(ty: i32, count: i32) -> Vec<u8> {
+        let mut it = vec![0u8; ITEM_TYPE + 4];
+        it[ITEM_TYPE..ITEM_TYPE + 4].copy_from_slice(&ty.to_le_bytes());
+        it[ITEM_STACK_COUNT..ITEM_STACK_COUNT + 4].copy_from_slice(&count.to_le_bytes());
+        it
+    }
+
+    #[test]
+    fn counts_items_of_a_type() {
+        let potion = fake_item(3, 5);
+        let a = fake_item(ITEM_TYPE_BONE, 2);
+        let b = fake_item(ITEM_TYPE_BONE, 7);
+        let broken = fake_item(ITEM_TYPE_BONE, -4);
+        let items = [&potion, &a, &b, &broken];
+        let mut entries = vec![0u8; (items.len() + 1) * INVENTORY_ENTRY_SIZE];
+        for (i, it) in items.iter().enumerate() {
+            let o = i * INVENTORY_ENTRY_SIZE;
+            entries[o..o + 8].copy_from_slice(&(it.as_ptr() as usize).to_le_bytes());
+        }
+        // An empty entry (null item) in the middle of the count is skipped.
+        let mut inv = [0u8; 0x18];
+        inv[INVENTORY_COUNT..INVENTORY_COUNT + 4].copy_from_slice(&5i32.to_le_bytes());
+        inv[INVENTORY_ENTRIES..INVENTORY_ENTRIES + 8]
+            .copy_from_slice(&(entries.as_ptr() as usize).to_le_bytes());
+        let at = inv.as_ptr() as usize;
+        // SAFETY: fake buffers big enough for every read.
+        unsafe {
+            assert_eq!(inventory_count_of_type(at, ITEM_TYPE_BONE), 9);
+            assert_eq!(inventory_count_of_type(at, 3), 5);
+            assert_eq!(inventory_count_of_type(at, 99), 0);
+            assert_eq!(
+                inventory_stacks_of_type(at, ITEM_TYPE_BONE),
+                vec![
+                    (a.as_ptr() as usize, 2),
+                    (b.as_ptr() as usize, 7),
+                    (broken.as_ptr() as usize, -4)
+                ]
+            );
+        }
+    }
 
     fn put(buf: &mut [u8], at: usize, bytes: &[u8]) {
         buf[at..at + bytes.len()].copy_from_slice(bytes);

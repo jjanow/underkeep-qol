@@ -66,13 +66,10 @@ const BADGE: f32 = 11.0;
 const HERO_HP: usize = 0xfc; // i32
 const CLASS_BLOODMAGE: i32 = 6;
 
-// Party inventory: count (i32) at the resolved address, entries pointer 8
-// bytes after it; entries are 0x18 bytes, the item pointer first.
-const INV_ENTRIES: usize = 0x08;
-const INV_ENTRY_SIZE: usize = 0x18;
-const ITEM_COUNT: usize = 0xd0; // i32 stack size
-const ITEM_TYPE: usize = 0x100; // i32
-const ITEM_TYPE_BONE: i32 = 16;
+// Items: the runtime's layout (`savehook`): stack size +0xd0, type +0x100,
+// bones are type 16. The party inventory is scanned with
+// `savehook::inventory_stacks_of_type`.
+use savehook::ITEM_TYPE_BONE;
 
 // Hero skills (1.0.7): the hero's skill list (count i32 at +0x278, entries
 // at +0x280, 0x18 bytes, the skill def first) and the equipment slots
@@ -300,25 +297,21 @@ unsafe fn blood_mode(h: usize) -> Option<PayMode> {
     }
 }
 
-/// Total bones in the party inventory.
+/// The party inventory's address, from the count's address in [`INV_COUNT`]
+/// (0 if not resolved).
+fn inventory() -> usize {
+    INV_COUNT
+        .load(Ordering::Relaxed)
+        .saturating_sub(savehook::INVENTORY_COUNT)
+}
+
+/// Total bones in the party inventory (the runtime's scan).
 fn bones() -> i32 {
-    let at = INV_COUNT.load(Ordering::Relaxed);
-    if at == 0 {
-        return 0;
-    }
-    // SAFETY: the party inventory is a static of the exe; the entries
-    // pointer is valid for `count` entries, each item pointer is live.
-    unsafe {
-        let n: i32 = rd(at, 0);
-        let entries: usize = rd(at, INV_ENTRIES);
-        if entries == 0 {
-            return 0;
-        }
-        (0..n.max(0) as usize)
-            .map(|i| rd::<usize>(entries, i * INV_ENTRY_SIZE))
-            .filter(|&it| it != 0 && rd::<i32>(it, ITEM_TYPE) == ITEM_TYPE_BONE)
-            .map(|it| rd::<i32>(it, ITEM_COUNT).max(0))
-            .sum()
+    match inventory() {
+        0 => 0,
+        // SAFETY: the party inventory global (or a test's fake); reads are
+        // checked.
+        inv => unsafe { savehook::inventory_count_of_type(inv, ITEM_TYPE_BONE) },
     }
 }
 
@@ -373,22 +366,12 @@ unsafe fn skill_def(h: usize, skill: u64) -> Option<usize> {
 
 /// The first bone stack with bones in the party inventory and its count.
 fn first_bone_stack() -> Option<(usize, i32)> {
-    let at = INV_COUNT.load(Ordering::Relaxed);
-    if at == 0 {
-        return None;
-    }
-    // SAFETY: as in `bones`.
-    unsafe {
-        let n: i32 = rd(at, 0);
-        let entries: usize = rd(at, INV_ENTRIES);
-        if entries == 0 {
-            return None;
-        }
-        (0..n.max(0) as usize)
-            .map(|i| rd::<usize>(entries, i * INV_ENTRY_SIZE))
-            .filter(|&it| it != 0 && rd::<i32>(it, ITEM_TYPE) == ITEM_TYPE_BONE)
-            .map(|it| (it, rd::<i32>(it, ITEM_COUNT)))
-            .find(|&(_, c)| c > 0)
+    match inventory() {
+        0 => None,
+        // SAFETY: as in `bones`.
+        inv => unsafe { savehook::inventory_stacks_of_type(inv, ITEM_TYPE_BONE) }
+            .into_iter()
+            .find(|&(_, c)| c > 0),
     }
 }
 
@@ -704,6 +687,7 @@ pub fn new() -> Box<dyn Mod> {
 mod tests {
     use super::*;
     use uk_qol_runtime::host::{Manifest, PatternFile};
+    use uk_qol_runtime::savehook::{ITEM_STACK_COUNT as ITEM_COUNT, ITEM_TYPE};
 
     #[test]
     fn manifest_and_patterns_parse() {
@@ -812,15 +796,14 @@ mod tests {
         let potion = fake_item(3, 5);
         let a = fake_item(ITEM_TYPE_BONE, 1);
         let b = fake_item(ITEM_TYPE_BONE, 4);
-        let mut entries = [0u8; 3 * INV_ENTRY_SIZE];
+        let mut entries = [0u8; 3 * savehook::INVENTORY_ENTRY_SIZE];
         for (i, it) in [&potion, &a, &b].into_iter().enumerate() {
-            let o = i * INV_ENTRY_SIZE;
+            let o = i * savehook::INVENTORY_ENTRY_SIZE;
             entries[o..o + 8].copy_from_slice(&(it.as_ptr() as usize).to_le_bytes());
         }
         let mut inv = [0u8; 0x10];
         inv[0..4].copy_from_slice(&3i32.to_le_bytes());
-        inv[INV_ENTRIES..INV_ENTRIES + 8]
-            .copy_from_slice(&(entries.as_ptr() as usize).to_le_bytes());
+        inv[8..16].copy_from_slice(&(entries.as_ptr() as usize).to_le_bytes());
         INV_COUNT.store(inv.as_ptr() as usize, Ordering::Relaxed);
         REMOVE.store(fake_remove as RemoveFn as usize, Ordering::Relaxed);
         assert_eq!(bones(), 5);
