@@ -541,13 +541,21 @@ In order of difficulty; each ships when done, with settings and tests.
     `recipe` on moved 8 bytes up: price `Item+0x430`, stackable `+0x43a`
     (Inventory::Add 0x140199d80 reads the new offset; otherwise the same
     code). Installed-game test re-pointed to 1.0.7.
-    - [ ] In game 1.0.7: sort a mixed inventory (key Z and the button) on
+    - [x] In game 1.0.7: sort a mixed inventory (key Z and the button) on
       the plain HUD, the character sheet and the pad inventory cursor;
-      split potion stacks merge, prices order within a category; no sort
-      while dragging an item (gui_ctx+0x58 and the hud_mode values are
-      not re-checked statically).
-      2026-12-11 (Proton): Z and the button on the plain HUD pass. Still open: the
-      character sheet, the pad cursor, stack merging (the game merges on load), dragging.
+      prices order within a category; no sort while dragging an item.
+      2026-12-11 (Proton): Z and the button on the plain HUD pass.
+      2026-12-12 (Proton, main c5bb38e, edited save_2): the character sheet's Equip tab sorts (`sorted 99
+      entries`, toast "Inventory sorted"); the pad inventory cursor (BACK opens it, HUD mode 3) takes Z
+      (`already sorted (99 entries)`); an item held on the cursor blocks it (`key ignored: mouse press or drag
+      in progress (2)`). **Found and fixed:** in 1.0.7 each sheet tab is its own HUD mode (6 Equip, 7 Char,
+      8 Skills, 9 Quests; the party inventory is on screen beside all four), and only 6 sorted (`key ignored:
+      HUD mode 7`, no Sort button). `SORT_MODES` is now 1, 3, 6-9 (test `sort_modes_cover_every_sheet_tab`);
+      relaunched with the fix: the Char tab sorts (`sorted 101 entries`, button shown), Skills and Quests
+      take Z (`already sorted`).
+    - [ ] Merging split stacks in game: no way to split a stack was found in 1.0.7 (shift-click picks up
+      and moves the whole stack, buying adds to the existing stack, load merges), so the merge path stays
+      untested in game (unit test `finds_duplicate_stacks` only).
 - [x] `weapon-swap`: ranged slot on the character sheet (ranged weapons
       only), drag in/out like other slots, swap via the game's equip function;
       Shift+1..4 and a selected-hero key; `swap_costs_turn` (default true);
@@ -841,13 +849,24 @@ In order of difficulty; each ships when done, with settings and tests.
     control was added); PushAction, the queue gate (0x140141c50, still
     called with 2), Text_Get and the RoundAction fields are unchanged. The
     installed-game test now checks the 1.0.7 tooltip addresses.
-    - [ ] In game 1.0.7: assign a class skill and an item skill to extra
+    - [x] In game 1.0.7: assign a class skill and an item skill to extra
       slots of a hero not in the first party slot; cast both by key and by
       click (the game's checks run: "Cooldown not finished yet!"), the red
       cooldown state, right-click opens the game's skill panel and the pick
       lands in the slot, the hover tooltip shows beside the dungeon view.
       Swap weapon sets with an item skill assigned: the slot turns missing,
       then works again after swapping back.
+      2026-12-12 (Proton, main c5bb38e, save_2, Slimethor in party slot 2, keys F6/F7 set in config):
+      click on slot 2 cast Void Mend (Belt of Second Wind; "Slimethor healed for 8"), the slot turned red
+      and its tooltip (left of the dungeon view) adds "On cooldown."; a second click and F7 give the game's
+      "Cooldown not finished yet!"; F6 and a click on slot 1 (Void Veil, level 0) give "The skill must be
+      unlocked first!" (log `slot N runs for Slimethor: <skill>` each time). Right-click on slot 3 opened
+      the game's skill panel (Skills and Items rows), the Ice Shard pick landed (`slot 3 =
+      item_skill_ice_shard (from the skill panel)`). With the Staff of Ice Crystals in set II, swapping to
+      set I (right-click on the HUD weapon slot) makes the slot "Ice Shard (not available)", swapping back
+      restores it and a click cast it (cooldown 5). An unequipped belt shows "Void Mend (not available)"
+      the same way. Not tried: a successful class-skill cast from an extra slot of this hero (both class
+      skills on hand were locked or out of range).
 - [x] `borderless-compat`: borderless fullscreen always takes the game's
       Compatibility ("emulated borderless") path; one on/off setting, on
       by default, nothing saved.
@@ -1026,8 +1045,13 @@ In order of difficulty; each ships when done, with settings and tests.
     0x14018aa60 uses +0xb90) and the recipe id to params +0x2f8. Grid
     slot drawing 0x14019b170: registers only; `g_ui` (+0x630), sprite table
     and count resolve unchanged.
-    - [ ] In game 1.0.7: a learned and an unlearned recipe in the inventory
+    - [x] In game 1.0.7: a learned and an unlearned recipe in the inventory
       and in Barlo's shop (check marks and both tooltip lines).
+      2026-12-12 (Proton, main c5bb38e, shop test recipe on save_2 with `unlocked_recipes` healing and
+      mana): Barlo's list shows check marks on Potion of Healing and Potion of Mana, none on Potion of
+      Stamina; the item panel says "Learned" (green, with mark) and "Not learned yet". In the inventory the
+      Healing recipe has the mark and "Learned" under its ingredients, Minor Mana "Not learned yet". Log:
+      `check mark is sprite 1846 of 5517`.
 - [x] `shop-sort` (a player's request, 2026-11-18: "swords together, armor
       types together"): the merchant's list in shops stays sorted. User's
       choices: its own mod (not an inventory-sort setting), always on (no
@@ -1058,9 +1082,15 @@ In order of difficulty; each ships when done, with settings and tests.
     0x140443800, +0x160 / +0x188 as before (each referenced once, as in
     1.0.6). Buy price moved to `Item+0x434` (params +0x314). Grid update
     0x14019ab10 and the category function 0x1400ee4a0 are the same code.
-    - [ ] In game 1.0.7: open a shop with mixed weapons and armor; the
+    - [x] In game 1.0.7: open a shop with mixed weapons and armor; the
       merchant list is grouped by kind, cheapest first; buy one item and
       sell one back.
+      2026-12-12 (Proton, main c5bb38e, shop test recipe, 15 weapons/armor/recipes added in mixed order):
+      Short Sword 18, Longsword 60, Dagger 8, Battle Axe 30, Great Axe 60, Mace 21, Flail 24, Maul 60, Staff
+      of Ice Crystals 60; Buckler, Leather Helmet, Leather Boots 6, Froststep Boots 20, Scale Boots 20 (equal
+      price by name); rings 20/20/40/40, amulet, belt; potions and recipes cheapest first. Bought the Great
+      Axe from the middle of the axes: that item, 60 coins (3000 -> 2940); sold it back for 25 (-> 2965), it
+      returned between Battle Axe and Mace.
   - [x] Proton, 2026-11-18, game 1.0.5: Barlo's shop (shop test recipe)
     with 16 extra weapons and armor pieces added in mixed order. Sorted on
     first open (before any trade): swords, dagger, axes 30 → 60, maces

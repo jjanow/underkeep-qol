@@ -152,10 +152,15 @@ In order of difficulty; each ships when done, with settings and tests.
     same code: effects at `Hero+0x2b0` / `+0x2b8`, 0x2d0 each; item
     features `Item+0x444`, two-handed `+0x438`. Text_Exists 0x1400eda70:
     only its jump table moved.
-    - [ ] In game 1.0.7: stats page of a Ranger (ranged hit, Damage to
+    - [x] In game 1.0.7: stats page of a Ranger (ranged hit, Damage to
       Undead with Ranger's Guard or a Gravebane/Corpsebane ring), a
       Wizard with an Archmage item (Spell Mana Cost), descriptions in the
       side panel, `show_zero` on; the game's own rows unchanged.
+      2026-12-12 (Proton, main c5bb38e, save_2, `show_zero = true`): Raven (Ranger, DEX 12) with a Ring of
+      Corpsebane: Ranged Hit Chance 123%, Damage to Undead +3, the zero rows shown (Armor Ignored, Damage to
+      Animals, Void Resistance 0 ...); the game's own rows (Physical Damage, both crit chances,
+      resistances) as before. Spell Mana Cost -2 with the Archmage Hat, on Slimethor (Voidcaller; no Wizard
+      in the test party); clicking the row puts its description in the side panel. Not tried: a Wizard.
 - [ ] `item-cooldowns` (2026-11-21, a player's request: see a belt's
       ability cooldown without equipping it): a line at the bottom of an
       item's tooltip with the turns of cooldown left, or Ready. On by
@@ -186,9 +191,17 @@ In order of difficulty; each ships when done, with settings and tests.
     native weapon swap's other set); the per-hero tick (0x14018187c..) now
     counts all 13 down (11 in 1.0.6), and Ready counts all 13. Hero stride comes
     from the core `HERO_SIZE` (0x2d0 in 1.0.7, core lane's fix).
-    - [ ] In game 1.0.7: an item with an ability on cooldown in the
+    - [x] In game 1.0.7: an item with an ability on cooldown in the
       inventory (turns left, one less after a turn), equipped, and in the
       other weapon set (Ready / turns); a shop item has no Ready.
+      2026-12-12 (Proton, main c5bb38e, save_2): Belt of Second Wind (cooldown 100) cast from an extra
+      slot, then equipped "Cooldown left 99" after a wait, unequipped (right-click) into the bag still 99,
+      98 after one more wait (pad LT; a mouse click on the hourglass with the sheet open didn't pass a
+      turn). Staff of Ice Crystals put into weapon set II: "Cooldown left: Ready" (green); cast (5), then
+      swapped to set I, two waits, swapped back: 3, so the other set counts down. The game can't show an
+      item of the inactive set (no tooltip on the set marker), so it is only seen after swapping back. Shop
+      item: Barlo's Ring of Lightning Bolt (added by a test patch) has no Cooldown left / Ready line; long
+      items (the staff) are cut off at the bottom of the shop's item panel by the game.
   - [ ] Windows.
 
 ## 9. Balance mods (ConsideredHamster's Steam post, 2026-12-11)
