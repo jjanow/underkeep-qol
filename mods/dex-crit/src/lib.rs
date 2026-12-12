@@ -11,9 +11,10 @@
 //! melee one, past the clamp.
 //!
 //! The mod's callback runs after the game's RecalcStats and replaces the
-//! DEX part: `+0x180 += f_melee(DEX) - DEX / 10`, `+0x184 += f_ranged(DEX)
-//! - DEX / 7`, then clamps again ([`reclamp`]): ranged to 0..100, melee to
-//! 0..max(100, game's value), so the status's +4 over 100 stays. Two cases
+//! DEX part, `+0x180 += f_melee(DEX) - DEX / 10` and
+//! `+0x184 += f_ranged(DEX) - DEX / 7`, then clamps again ([`reclamp`]):
+//! ranged to 0..100, melee to 0..max(100, game's value), so the status's +4
+//! over 100 stays. Two cases
 //! can't be undone after the game's clamp: a value the game already cut at
 //! 100 or 0 (with a lower formula, or negative DEX), and a melee value near
 //! 100 with the status on, which comes out up to 4 lower than the game's
