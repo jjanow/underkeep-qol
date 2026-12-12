@@ -1,0 +1,19 @@
+[package]
+name = "uk-qol-mod-custom-portraits"
+description = "Underkeep QoL mod: your own portrait pictures for heroes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "uk_qol_mod_custom_portraits"
+
+[dependencies]
+uk-qol-runtime.workspace = true
+egui = { version = "0.37", default-features = false }
+toml = "1.2.1"
+
+[dev-dependencies]
+uk-qol-dft.workspace = true
+png = "0.18.1"

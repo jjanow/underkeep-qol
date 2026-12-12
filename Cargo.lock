@@ -3462,6 +3462,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "uk-qol-mod-custom-portraits"
+version = "1.0.20"
+dependencies = [
+ "egui",
+ "png",
+ "toml",
+ "uk-qol-dft",
+ "uk-qol-runtime",
+]
+
+[[package]]
 name = "uk-qol-mod-dex-crit"
 version = "1.0.20"
 dependencies = [
@@ -3737,6 +3748,7 @@ dependencies = [
  "uk-qol-mod-bloodmage-cost",
  "uk-qol-mod-bone-count",
  "uk-qol-mod-borderless-compat",
+ "uk-qol-mod-custom-portraits",
  "uk-qol-mod-dex-crit",
  "uk-qol-mod-divine-guard",
  "uk-qol-mod-enemy-health",

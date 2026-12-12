@@ -49,6 +49,7 @@ uk-qol-mod-bone-count.workspace = true
 uk-qol-mod-race-traits.workspace = true
 uk-qol-mod-ranger-hunting.workspace = true
 uk-qol-mod-new-equipment.workspace = true
+uk-qol-mod-custom-portraits.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
