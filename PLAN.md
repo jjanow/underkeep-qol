@@ -24,26 +24,28 @@ under the item they concern ("decided 2026-11-14", "the user's decision"); there
 
 Sections 0–5, 7 and 8 are done; all 14 mods of section 6 are released. Latest release **v1.0.20** (2026-12-11) for
 game 1.0.7 ("Weapon Swap"). The five open section 6 items are released: four are Proton-tested, `melee-accuracy`
-formulas still needs its Proton check, and all five need Windows. Section 9 groundwork is done and tested in game
-(Proton, unreleased, on main): select-by-name and `expect` in data patches, the runtime's party-inventory lookup,
-shared points RecalcStats, MonsterKilled, PaySkillCost and the melee attack (`bloodmage-cost`, `melee-accuracy`
-moved onto them), mouse-wheel events for mods, and a debug probe (`[runtime] probe_shared`).
+formulas still needs its Proton check, and all five need Windows. **Section 9: 14 balance mods built and
+Proton-tested on main, unreleased** (done.md section 9): nine data mods (`provoking-shout`, `divine-guard`,
+`invisibility-cooldown`, `quickshot`, `ranger-unarmed`, `stillstrike`, `alchemy-recipes`, `spell-impact`,
+`scarlet-shackles`) and five hook mods (`feel-the-flow`, `dex-crit`, `riposte`, `flame-of-conviction`, `blood-lance`;
+Bloodfall bones in `bloodmage-cost`), all off by default. Six section 9 items stay open (backlog.md).
 
 ## Next, in order
 
-1. Section 9 balance mods (backlog.md section 9; user 2026-12-11: one mod per change, off by default, build now).
-   Data-patch mods first (`provoking-shout`, `divine-guard`, `invisibility-cooldown`, `quickshot`,
-   `ranger-unarmed`, `stillstrike`, `alchemy-recipes`, `spell-impact`, `scarlet-shackles`; skills by name +
-   `expect`), then the hook ones (`feel-the-flow`, `dex-crit`, `riposte`, `flame-of-conviction`, `blood-lance`).
-   Scope of each was decided 2026-12-11 (line under each item).
-2. Section 10 players' feature requests (backlog.md section 10): scope decided per item 2026-12-11; `new-races`,
+1. Open in-game checks of the new section 9 mods (`grep -n '\[ \] In game 1.0.7' docs/plan/done.md`): Riposte counter
+   on a dodge, Blood Lance area and pierce on a group, Provoking Shout immunity in combat (non-slugman Warrior),
+   Flame at 5 Zeal, feel-the-flow `mana_on_hit` / `spell_cost`, 2-round paralyzes. Then a release (user decides).
+2. Rest of section 9 (backlog.md): ranged QoL display, `ranged-balance`, `forgetfulness-potion`, protection text,
+   `no-starting-skill`, `bone-count`. Possible follow-up: CanCastSkill as a shared point (feel-the-flow spell_cost
+   still needs the full mana to start a cast).
+3. Section 10 players' feature requests (backlog.md section 10): scope decided per item 2026-12-11; `new-races`,
    `new-classes` and `tavern-crow` dropped (done.md section 10). Large ones: `stat-allocation` point-buy overlay,
    `custom-portraits` texture loading. Map editor: sister repo `jjanow/underkeep-map-editor`.
-3. Game 1.0.7 in-game checks not done yet (Proton): `learned-recipes`, `shop-sort` (both need the shop recipe), an
+4. Game 1.0.7 in-game checks not done yet (Proton): `learned-recipes`, `shop-sort` (both need the shop recipe), an
    item on cooldown, rest of `inventory-sort` and `melee-accuracy`, a MonsterKilled from a spell kill
    (`grep -n '\[ \] In game 1.0.7' docs/plan/*.md`).
-4. `melee-accuracy` formulas: Proton check of `ranged_mirror` and a broken custom formula; Windows.
-5. Windows: `party-numbers`, `enemy-health`, `hidden-stats` (plus Spell Mana Cost with Archmage items in game),
+5. `melee-accuracy` formulas: Proton check of `ranged_mirror` and a broken custom formula; Windows.
+6. Windows: `party-numbers`, `enemy-health`, `hidden-stats` (plus Spell Mana Cost with Archmage items in game),
    `item-cooldowns`.
 
 Open sub-checks inside done items (item-highlight in-game objects, melee-accuracy, learned-recipes, shop-sort; mostly
@@ -59,7 +61,9 @@ None.
 
 ## Last session
 
-2026-12-11 (latest): all section 9 groundwork finished and tested in game in parallel lanes: PaySkillCost and melee
-attack shared points (eight arguments), the debug probe, mouse-wheel events; RE showed the skill slot and the sort
-comparator need no shared point. Two Proton passes all green. The section sign is gone from every doc and comment
-(global rule now). Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
+2026-12-11 (latest): built all 14 section 9 balance mods. Groundwork first on main: patches built from settings
+(`Mod::settings_patches`, `runtime::patchtext`), a `replace` patch op (no game strings copied), the formula module in
+the runtime (`floor`, per-level lists). Nine data mods on main, five hook mods in four parallel lanes (new shared points
+RangedAttack and AttackResult). One Proton pass: everything loads, every patch applies, no bugs; four checks not
+reached (PLAN "Next" 1). Corrections in research.md: 0x1401328d0 is the melee driver; casting Riposte does pierce.
+Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).

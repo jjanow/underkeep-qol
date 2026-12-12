@@ -32,7 +32,9 @@ yet, and the manager keeping other launch options when it sets ours (new in
 1.0.14) is unit-tested only. On game 1.0.7 (version 1.0.20) a Blood Mage
 cast, an item on cooldown, `learned-recipes` and `shop-sort` haven't been
 tried in game yet; the other mods have, with Proton. `weapon-swap` is
-retired since game 1.0.7 added weapon sets (see its section). Steam Deck and macOS bottles are
+retired since game 1.0.7 added weapon sets (see its section). The balance mods from
+players' suggestions (`provoking-shout` to `blood-lance`, see their section) are on the main branch, not in a
+release yet; they were tried with Proton on game 1.0.7. Steam Deck and macOS bottles are
 expected to work but haven't been tested; reports are welcome in the
 [issues](https://github.com/jjanow/underkeep-qol/issues).
 

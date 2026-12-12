@@ -112,6 +112,9 @@ list: count `Hero+0x2b0`, array `Hero+0x2b8`, 0x2d0 per entry (+0 id, +8 power).
   if the field still holds its own value; so with the riposte detour outside it, both deltas add and unwind
   cleanly as long as the riposte detour also restores only when the field still holds its value. Counter on
   dodge also triggers from attacks the vanilla code would never let through (only melee type 0, so fine).
+- **Correction (2026-12-11, riposte lane):** casting Riposte does attack (weapon_attack, SkillDef+0x28 == 1; the cast
+  calls the hero attack 0x1401328d0 with the skill state) and that swing pierces armor; only the counter (NULL skill)
+  ignores `ignore_armor`. The pierce is not dead data; the mod keeps it.
 - Verdict: **feasible**; (b) is cleaner than expected (call the game's own proc function).
 - Open checks (in game): does casting Riposte itself attack (and does that attack pierce)? Counter on a dodge
   plays its animation/text correctly; the stance is consumed on the dodge proc; the tooltip's pierce line.
@@ -213,6 +216,9 @@ list: count `Hero+0x2b0`, array `Hero+0x2b8`, 0x2d0 per entry (+0 id, +8 power).
     clamps Hero+0x104 (mana) to Hero+0xf4 (max); fires the face effect through the event name. The prologue
     alone matches twice (its twin at 0x14017e8d0 is the stamina version); unique pattern: `83 b9 fc 00 00 00 00
     0f 8e ?? ?? ?? ?? 8b 81 94 00 00 00 83 c0 fc 83 f8 01` at entry +0x2c.
+  - **Correction (2026-12-11, feel-the-flow lane):** 0x1401328d0 is the melee driver (Flurry Thrust), not a thrown
+    attack; the thrown attack is 0x140133760 `(out, item, target)` with no hero argument. One ranged shot is
+    0x140134690. Built as shared points `RangedAttack` and `AttackResult` (0x1401293a0), done.md section 9.
   - **Weapon hit**: no single event. Hits are inside melee 0x140130e10 (already detoured by `melee-accuracy`;
     the runtime refuses a second hook on the same address, `HookError::Busy`), ranged 0x140134690 and thrown
     0x1401328d0; three post-hooks, one of them a clash. (Busy verified: `HookError::Busy` in

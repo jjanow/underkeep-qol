@@ -2,6 +2,10 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-11 (groundwork finished): all section 9 groundwork finished and tested in game in parallel lanes:
+  PaySkillCost and melee attack shared points (eight arguments), the debug probe, mouse-wheel events; RE showed the
+  skill slot and the sort comparator need no shared point. Two Proton passes all green. The section sign is gone from
+  every doc and comment (global rule now).
 - 2026-12-11 (walk-through): walk-through of every open section 9 and 10 decision with the user; each answer is
   recorded under its item in backlog.md ("User's decision (2026-12-11, walk-through)"). Dropped: `new-races`,
   `new-classes`, `tavern-crow`. Notable scope: `blood-lance` gets area damage, a Bloodfall bone cost and a true line

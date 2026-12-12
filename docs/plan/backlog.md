@@ -212,63 +212,14 @@ OnMonsterKilled, PaySkillCost (`bloodmage-cost`) and the melee attack (`melee-ac
 (`cx.hooks.shared`, up to eight integer arguments), all tested in game; mods get mouse-wheel events. The skill
 slot and the sort comparator need no point (research.md).
 
-Items, in the post's order:
+Built 2026-12-11 and moved to done.md section 9 (with findings and in-game evidence): `provoking-shout`, `riposte`,
+`divine-guard`, `flame-of-conviction`, `invisibility-cooldown`, `feel-the-flow`, `alchemy-recipes`, `dex-crit`,
+`spell-impact`, `quickshot`, `ranger-unarmed`, `stillstrike`, `scarlet-shackles`, `blood-lance` (plus a Bloodfall bone
+cost in `bloodmage-cost`). Open below: ranged (QoL and `ranged-balance`), `forgetfulness-potion`, the protection text,
+`no-starting-skill`, `bone-count`.
 
-- [ ] `provoking-shout` (Warrior): Provoking Shout redirects damage but isn't worth five skill points. Add
-      immunity to critical hits while it lasts (complements Champion's Grip's stun immunity). RE: the Shout's
-      effect and duration, and where a crit is rolled against a hero.
-      **1.0.7 check (2026-12-11):** feasible, S, data patch: add `bonus: immunity_to_critical = 1` to the
-      `provoking_shout` status (the flag Cloak of Ironveil sets, Hero+0x205; Champion's Grip feeds stun
-      immunity the same way). The Shout redirects the whole attack (40-100% chance), not a damage split.
-      Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep.
-- [ ] `riposte` (Warrior): Riposte overlaps Slice and Dice (both deal damage and ignore armor). (a) Replace its
-      armor piercing with extra melee accuracy (setting, amount TBD after RE); (b) let it also trigger on dodged
-      attacks, so Riposte builds don't have to lower Evasion (setting, author: "if possible"). RE: Riposte's proc
-      site (hit vs. dodge branch in the enemy attack, 0x14012e170 on 1.0.6) and its pierce flag.
-      **1.0.7 check (2026-12-11):** feasible, M, two detours. Riposte never fires on a dodge (counter
-      0x14017def0 runs only after a hit), and its `ignore_armor` is dead data: the counter calls the melee
-      attack with no skill, so (a) is really "add accuracy" (raise Hero+0x164 around the counter, compatible
-      with `melee-accuracy`); (b) detour the enemy hit 0x14012f700 and call the game's own counter on a dodge.
-      Open: does casting Riposte itself attack? Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep both, each a setting: (a) extra accuracy on the counter, (b) the counter also fires on a dodge.
-- [ ] `divine-guard` (Paladin): practically a waste of points; Sacred Bulwark gives almost the same for the same
-      cost. Duration grows with skill level; recasting refreshes, doesn't stack. Settings: duration per level.
-      **1.0.7 check (2026-12-11):** feasible, S, data patch: it is a passive giving +level armor for 1 turn on
-      every Zeal spend, refreshed not stacked; only the duration doesn't grow. Add `duration_step` (and
-      `duration`) to `skill_divine_guard`'s status effect. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep.
-- [ ] `flame-of-conviction` (Paladin): damage per Zeal scales with skill level, from 3 (vanilla) up to 7-8 at the
-      top level (author's numbers; ~40 damage before resistances at full Zeal). Stun chance (55%) unchanged.
-      Settings: damage per Zeal at each level.
-      **1.0.7 check (2026-12-11):** feasible, M, one detour on 0x140186220: for a Paladin the damage formula
-      uses Zeal spent where others use skill level, so it's 3 x Zeal at every level (level only raises stun
-      15-55%). Detour swaps in a per-level per-Zeal value (default [3, 4, 5, 6, 8]); data-only fallback = one
-      flat value. Tooltip shows vanilla unless text is patched. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** the detour, per-level damage per Zeal (default [3, 4, 5, 6, 8]); patch the tooltip text too.
-- [ ] `invisibility-cooldown` (Wizard): Invisibility has no cooldown and can be cast as the last action of every
-      turn (author: 305 mana, 7 mana a cast with Archmage clothes = 43 casts). Give it a cooldown, setting with
-      3 turns as default (author: 3 or 5). RE: the skill def's cooldown field (Arcane Lock has one).
-      **1.0.7 check (2026-12-11):** feasible, S, data patch `cooldown = 3` on `skill_invisibility` (every
-      skill's cooldown is the same def field). The abuse still works in 1.0.7: enemies skip invisible heroes;
-      the Wizard's last cast hides the whole party each round. Cost 20->12 by level, 7 with Archmage items
-      (matches the author). Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep.
-- [ ] `feel-the-flow` (Wizard): only bonus max mana (60, now 55); not scalable, worthless late. Options from the
-      author: (1) mana regen like the Grave Link mutation, not abusable like Aura of the Void: mana on kill, or
-      on weapon hits; (2) lower spell costs. It should scale with skill level. **Decide after RE** (user,
-      2026-12-11): which hooks exist (kill event, weapon-hit event, PaySkillCost 0x140184940 on 1.0.6).
-      **1.0.7 check (2026-12-11):** feasible, S-M. 1.0.7: +11 max mana per level only. **Recommended: mana on
-      kill** scaling with level (e.g. [2, 3, 4, 5, 6]), keeping the max-mana bonus: one detour on
-      OnMonsterKilled 0x140138320 (every kill source; Gravemind Link already restores +5 mana there through
-      RestoreMana 0x14017ea50; no mod hooks it). Mana on weapon hit needs three hooks, one clashing with
-      `melee-accuracy`; lower spell cost clashes with `bloodmage-cost` and overlaps the Archmage items.
-      Decision for the user at build time. Details: research.md.
-      **User's choice (2026-12-11): all three, as a setting the player picks** (`mode = mana_on_kill |
-      mana_on_hit | spell_cost`, default mana on kill, the recommended one). Kill: shared point `MonsterKilled`
-      (exists). Weapon hit: shared point `MeleeAttack` (exists, `melee-accuracy` is on it), plus ranged and
-      thrown attacks (no point yet). Spell cost: shared point `PaySkillCost` (exists, `bloodmage-cost` is on
-      it). Each mode's amounts per level as settings.
+Open items, in the post's order:
+
 - [ ] Ranged, two parts. The last two updates cut ranged accuracy (1.0.6: DEX x 9) and raised every enemy's
       ranged resistance; the author would rather the equipment bonuses or Ranger skills were cut, and says the
       character screen "lies" about ranged damage.
@@ -290,7 +241,7 @@ Items, in the post's order:
         1.0.7 per-enemy `ranged_physical_resist` (data only: 43 enemies 0->20, some to 30/40, a few less; so
         "pre-1.0.7" is not "minus 20"), and Aura of Blades no longer adds to ranged. Hidden per-level bonus
         (+1 flat per level above 1, all attack kinds) and gear unchanged. Hit formula, per-level bonus and
-        ranged damage % via a RecalcStats detour (formula code moves out of `melee-accuracy`); enemy
+        ranged damage % via a RecalcStats detour (the formula language is in the runtime since 2026-12-11, `runtime::formula`); enemy
         ranged resist: **user's choice (2026-12-11): formula modes only, no table of old values**: `vanilla |
         minus N` (default 20: exact for the 43 enemies that went 0->20, close for most others; floored at 0) `|
         scale % | custom formula` on the current resist. These need a detour (Monster Init) or a computed
@@ -312,35 +263,12 @@ Items, in the post's order:
       first Soulforge level entered and a dungeon like The Furnace, so the potion can't be skipped by taking
       the other garden.
       **User's decision (2026-12-11, walk-through):** accept the two extra potions on saves that already opened the Tower chest; say so in the mod's description (no skip code).
-- [ ] `alchemy-recipes`: recipes that turn two lesser potions into one stronger potion restore less than the two
-      inputs. Change them to augment one lesser potion: e.g. Empty Flask + Potion of Minor Healing + Crimsonspire
-      Berries -> Potion of Healing (same for mana and stamina). Mushroom Stew: make Hearty Mushroom Stew an
-      upgrade of the small stew (e.g. add a mushroom + another berry) instead of the same food per mushroom.
-      Numbers from the earlier post (1.0.5): Minor Mana 12-17 (avg 14.5), Mana 17-25 (avg 21), so two Minor
-      Mana (29) crafted into one Mana (21) lose 8 and a flask; stews: 2 mushrooms -> 1 food, 4 -> 2 food.
-      Alternative from that post: the big stew gives more food but is found later.
-      Data patch of the recipe defs; check `learned-recipes` (learned state, `_dvojka` twins) and UKMF
-      coexistence.
-      **1.0.7 check (2026-12-11):** feasible, S, data patch. The three `_dvojka` recipes still lose value (two
-      Minor Mana 29 -> Mana 21; Stamina loses 6; Healing breaks even minus the flask). Recipes are keyed by id
-      in the game, the save and `learned-recipes`, so changing ingredients keeps learned state; matching is
-      exact-set, no clashes. In game: a finished stew is accepted in the mortar. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep, potions and stews.
 
 ### From the earlier post, "Some thoughts on the game balance" (2026-11-15, game 1.0.5)
 
 Each was checked against 1.0.7 on 2026-12-11 (verdicts below, details in research.md). Same rules as above (own mod
 each, balance mods off by default; QoL ones on by default, as usual).
 
-- [ ] Larger potions and the two stews: merged into `alchemy-recipes` above.
-- [ ] `dex-crit`: crit chance from DEX is tiny (10 DEX = 1% melee crit, 14 DEX = 2% ranged). Raise it to
-      DEX / 2 or DEX / 3 (setting; author's numbers), or a custom formula. Only against crit-susceptible
-      enemies, as now. Check whether `hidden-stats` shows the DEX crit part; add a row if not.
-      **1.0.7 check (2026-12-11):** feasible, S (with the shared RecalcStats hook) + text patch. 1.0.7: DEX /
-      10 melee, DEX / 7 ranged, clamped 0-100. The game's stats page already shows both crit chances and
-      states the formula in 7 languages, so patch that text and re-clamp; `hidden-stats` needs no row.
-      Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep.
 - [ ] Melee/ranged protection is never explained (QoL). `hidden-stats` already shows armor vs melee
       (0x134 + 0x140) and vs ranged (0x134 + 0x144); check the rows' descriptions say that protection adds to
       armor against that attack kind, and consider a line in the item tooltip.
@@ -348,12 +276,6 @@ each, balance mods off by default; QoL ones on by default, as usual).
       protection adds to Armor against that attack kind; missing is what an Armor point is worth (60% of a
       damage point). Tooltip lines could be renamed by text patch. Details: research.md.
       **User's decision (2026-12-11, walk-through):** add the Armor-worth line (60% of a damage point) to hidden-stats **and** rename the protection lines in item tooltips by text patch (7 languages).
-- [ ] `spell-impact` (cosmetic): Fireball and other area spells end with a few sparks; give them an explosion
-      effect on impact. RE: the projectile/effect sprites and whether the game has an explosion effect to reuse.
-      **1.0.7 check (2026-12-11):** needs in-game check, S-M, data: the "few sparks" is Fireball's projectile
-      death effect, a particle def; reusable explosions exist (`fx_smoke_bomb_explosion`,
-      `fx_swamp_boss_smoke_explosion`). The look can only be judged in game. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep, normal priority (with the other section 9 data mods).
 - [ ] `no-starting-skill` (QoL): character creation forces a skill pick (an unarmed Thief must take a
       dagger/sword skill). Allow finishing a character with the point unspent. Known workaround: change the
       class in the editor and skip the skill (Neo007 in the thread), so the game already handles a hero with
@@ -362,41 +284,6 @@ each, balance mods off by default; QoL ones on by default, as usual).
       `skill_points == 0`; a 4-byte patch at 0x1401b9423 enables it and the hero keeps the point. In-game
       check needed. Details: research.md.
       **User's decision (2026-12-11, walk-through):** keep, QoL, on by default.
-- [ ] `quickshot` (Ranger): at max level only 40% chance to shoot twice; feels like 60% wasted stamina. Make
-      the second shot guaranteed like Warrior's Flurry Thrust, or a higher chance (setting).
-      **1.0.7 check (2026-12-11):** feasible, S, data: second-shot chance is a field (20% + 5%/level, 40% at
-      max); 100 makes it certain. Flurry Thrust's second strike is certain but 35-55% damage; Quickshot's is
-      full damage, no crit. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** second-shot chance as a setting, default 100 (certain).
-- [ ] `ranger-unarmed` (Ranger): Rangers have 3 skills usable unarmed vs. the Thief's 5, and the Ranger's
-      Cloak of Swiftness raises only ranged crit, not melee. Make it raise melee crit too (setting).
-      **1.0.7 check (2026-12-11):** feasible, S, data: Cloak of Swiftness raises only ranged crit; add a
-      `critical_chance` entry to its per-level bonuses (melee crit, which unarmed hits use). Details:
-      research.md.
-      **User's decision (2026-12-11, walk-through):** keep.
-- [ ] `stillstrike` (Ranger): unlocked at level 4, 45% chance to paralyze for one turn, 3-turn cooldown, no
-      other effect, useless in melee; Wizard's Arcane Lock is 100% paralyze plus stun, earlier. Raise the
-      chance and/or duration (settings); maybe an extra effect.
-      **1.0.7 check (2026-12-11):** feasible for the numbers, S, data: chance 25% + 5%/level, duration 1 (no
-      step), cooldown 3. An extra effect (e.g. stun) needs more RE. In game: a 2-round paralyze really lasts
-      two enemy turns. Details: research.md.
-      **User's decision (2026-12-11, walk-through):** chance and duration as settings only; no extra effect.
-- [ ] `scarlet-shackles` (Blood Mage): its paralyze is melee-only and wears off before the party can move away.
-      The author later called it a minor side bonus (it also stops Burrowers burrowing; the 100% bleed is the
-      point), so low priority: a longer paralyze (setting) at most.
-      **1.0.7 check (2026-12-11):** feasible, S: the paralyze is a line in the skill's script whose command
-      takes an optional duration; one-line script patch (default 2) plus the hardcoded "1" in the skill text
-      (7 languages). Details: research.md.
-      **User's decision (2026-12-11, walk-through):** keep, normal priority.
-- [ ] `blood-lance` (Blood Mage): Bloodfall beats Blood Lance: blood damage items add a flat bonus that
-      Bloodfall applies three times per hit, and with bones it costs nothing. Options: a higher bone cost for
-      Bloodfall, or Blood Lance pierces enemies on several tiles in a line (author's ideas). Note: Bloodfall is
-      close range only, Blood Lance is ranged (trismegistus).
-      **1.0.7 check (2026-12-11):** feasible except a true pierce. A cast always takes exactly one bone (no
-      bone-cost field); Bloodfall hits three times per cast, hence item bonuses count thrice. Options:
-      Bloodfall HP cost (data, S); Bloodfall bone cost as a `bloodmage-cost` setting (its two detours, M);
-      Blood Lance area damage (data, S); a real line pierce is new code (L). Details: research.md.
-      **User's decision (2026-12-11, walk-through):** build three options, each its own setting, off by default: Blood Lance area damage (data), a Bloodfall bone cost in `bloodmage-cost` (the PaySkillCost shared point, built), and a true line pierce for Blood Lance (new code, L). No Bloodfall HP cost.
 - [ ] `bone-count` (QoL, on by default): show the party's bone count in the HUD, in the empty space under a
       Blood Mage's HP bar (where others have mana/stamina). Bones = Item type 16, count +0xd0 (bloodmage-cost
       already scans them); fits next to the `bloodmage-cost` badge or `party-numbers`. The author also asked
