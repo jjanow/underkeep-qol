@@ -59,7 +59,8 @@ do: drawing, input, new UI, changing how the game computes something.
 4. The code: a type implementing the runtime's `Mod` trait (`on_load`,
    `on_unload`, `on_frame`, `on_input`, `on_settings`, `on_save`,
    `on_load_save`, optionally `menu`), whose `manifest()` and `patterns()` return the two files
-   with `include_str!` (and `patches()` its data patches, if any), and a
+   with `include_str!` (and `patches()` its data patches, if any, or
+   `settings_patches()` for patches built from its settings), and a
    `pub fn new() -> Box<dyn Mod>`.
 5. Add the crate to the workspace members and `[workspace.dependencies]` in
    the root `Cargo.toml`, to `crates/proxy/Cargo.toml`, and its `new` to
@@ -218,6 +219,11 @@ rip = { disp = 3, len = 7 }
   mod doesn't need its own pattern: `savehook::party()`,
   `savehook::party_heroes()` and `savehook::party_inventory()` (the party's
   item list; `savehook::inventory_items` reads it).
+- A setting the player writes a formula into uses `uk_qol_runtime::formula`
+  (numbers, `+ - * /`, parentheses, `min`, `max`, `floor`, and the
+  variables the mod names; `melee-accuracy` and `dex-crit` use it). A value
+  per skill level is a string setting of comma-separated numbers,
+  `"3, 4, 5, 6, 8"` for levels 1 to 5, read with `formula::levels`.
 - Every callback runs inside `guard::call`; a panic turns the mod off for the
   session. Detours wrap their body in `guard::call_or(id, body, || original(...))`.
 - Statuses: active, off, off (safe mode), patterns not found, waiting (a
@@ -374,6 +380,11 @@ remove = "old_record.unused"      # in a list, later items move up
 [[op]]
 expect = "skills[name=skill_quickshot].chance"   # a check: change nothing,
 value = 20                                       # stop the patch if different
+
+[[op]]
+replace = "skills[name=skill_x].script"  # in a string, replace the one
+find = "\"paralyze\"\r\n"                 # occurrence of `find` by `value`
+value = "\"paralyze\" 0 2\r\n"
 ```
 
 - **Paths** are names joined by `.`, with list positions in brackets:
@@ -392,6 +403,11 @@ value = 20                                       # stop the patch if different
   Put the checks first, for data a selector can't pin down (a level's
   entity ids, a list position). It guards only the file it's in: ops that
   must apply together go in one patch file.
+- **`replace`** changes part of a string: `find` must occur exactly once
+  in it (bytes, case-sensitive), or the patch fails. Use it for a script
+  line or a number inside a game text, so the patch carries only the
+  fragment it changes, never a copy of the game's whole string (that would
+  be game material in the repo), and a changed string turns the patch off.
 - **Values:** integer → int (must fit 32 bits), float → float (stored as
   f32), `true`/`false` → int 1/0, string → string (added to the document's
   string table if new), array → list, table → table of named entries. TOML
@@ -407,6 +423,17 @@ value = 20                                       # stop the patch if different
 - Setting a value to what it already is changes nothing, byte for byte.
 - **Order:** the active mods' patches in load order, then the player's
   files sorted by name; for the same value, the last one wins.
+- **Patches from settings.** A mod whose patch depends on its settings
+  (a cooldown, a chance) builds it in `Mod::settings_patches(settings)`,
+  returning `(file name, TOML text)` pairs; they apply after its fixed
+  `Mod::patches`. Build the text with `uk_qol_runtime::patchtext::PatchText`
+  (`expect`, `exists`, `set`, `add`, `replace`), never by pasting values
+  into TOML. Like every patch they are read once at start, so say in each
+  such setting's description that it takes effect the next time the game
+  starts. In tests, `patchtext::on_install(&patches)` applies them to the
+  install in `UNDERKEEP_DIR` (nothing without it) and `assert_value` checks
+  a result; the data mods of section 9 (`quickshot`, `alchemy-recipes`, …)
+  are examples.
 - **When:** the set of patches is fixed at start (the game parses its
   definitions once, during init), so turning a mod on or off changes its
   patches from the next launch.
