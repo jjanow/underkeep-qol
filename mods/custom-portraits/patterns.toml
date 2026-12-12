@@ -47,3 +47,25 @@ rip = { disp = 3, len = 7 }
 # hero fields.
 [hero_write]
 pattern = "48 89 54 24 10 48 89 4C 24 08 55 41 54 41 55 41 56 48 8D AC 24 38 FD FF FF 48 81 EC C8 03 00 00"
+
+# The face list for a race, 0x140171890: (FaceList* out, int race) -> out.
+# Copies the hero_faces table in two passes (faces whose first race is
+# `race`, then faces whose race mask has it), skipping `special` and DLC
+# faces the player doesn't own, then sorts. out: +0x00 count, +0x08 the
+# 0x40-byte entries. Callers: the creator's face grid 0x1401c12d0 and the
+# random face below. Found from the xrefs to the face table; its stack
+# probe of 0x1060 bytes. Optional (with random_face): without them a random
+# face may be one of the player's pictures.
+[face_list]
+pattern = "48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56 41 57 B8 60 10 00 00 E8 ?? ?? ?? ?? 48 2B E0 48 8B 05 ?? ?? ?? ??"
+optional = true
+
+# The random face of a hero, 0x140187730: (Hero* hero). Picks a random
+# entry of the face list for the hero's race (all faces if it's empty) and
+# sets hero+0x30 (face_name) and hero+0x48 (its HeroFaceDef). Called by the
+# creator (0x140172430, a race change), "Random Party" and other hero
+# set-ups (0x14012d1f0, 0x140138790). Found from the string "Face for race
+# %1 not found, falling back to all.".
+[random_face]
+pattern = "48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 88 48 81 EC 78 01 00 00 4C 8B F1"
+optional = true

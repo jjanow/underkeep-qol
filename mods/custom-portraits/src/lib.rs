@@ -18,11 +18,14 @@
 //!   first plain face of the race); the picture's name goes in the mod's
 //!   sidecar and is put back on load. Without the mod, or without the
 //!   picture, the hero shows the game's face, never a blank one.
+//! - **Random faces** (a race change, "Random Party") never pick a picture
+//!   ([`random`]).
 //! - **Existing heroes:** the menu lists the party; each hero can take any
 //!   picture or go back to the game's face.
 
 pub mod face;
 pub mod files;
+pub mod random;
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -274,6 +277,12 @@ impl Mod for CustomPortraits {
             },
         };
         let write = at("hero_write")?;
+        let rnd = (
+            cx.patterns.get("face_list").map(|&r| cx.base + r as usize),
+            cx.patterns
+                .get("random_face")
+                .map(|&r| cx.base + r as usize),
+        );
         *lock(&GAME) = Some(game);
         // SAFETY: the target is the function start (verified pattern); the
         // detour has its signature and ABI. The trampoline is stored before
@@ -285,6 +294,27 @@ impl Mod for CustomPortraits {
                     .map_err(|e| e.to_string())?,
                 Ordering::Relaxed,
             );
+        }
+        match rnd {
+            // SAFETY: function starts (verified patterns) with these
+            // signatures; trampolines stored before the hooks go live.
+            (Some(list), Some(pick)) => unsafe {
+                random::ORIG_FACE_LIST.store(
+                    cx.hooks
+                        .detour(list, random::face_list as random::FaceListFn as usize)
+                        .map_err(|e| e.to_string())?,
+                    Ordering::Relaxed,
+                );
+                random::ORIG_RANDOM_FACE.store(
+                    cx.hooks
+                        .detour(pick, random::random_face as random::RandomFaceFn as usize)
+                        .map_err(|e| e.to_string())?,
+                    Ordering::Relaxed,
+                );
+            },
+            _ => uk_qol_runtime::log(&format!(
+                "{ID}: random-face patterns not found; a random face may be a picture"
+            )),
         }
         Ok(())
     }
@@ -495,7 +525,7 @@ mod tests {
         assert!(manifest.enabled, "looks only, nothing without pictures: on");
         assert!(manifest.defaults().is_empty());
         let pats = PatternFile::parse(m.patterns()).unwrap();
-        assert_eq!(pats.patterns.len(), 6);
+        assert_eq!(pats.patterns.len(), 8);
     }
 
     #[test]

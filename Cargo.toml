@@ -33,7 +33,6 @@ members = [
     "mods/riposte",
     "mods/flame-of-conviction",
     "mods/blood-lance",
-    "mods/any-race-faces",
     "mods/custom-portraits",
 ]
 
@@ -74,7 +73,6 @@ uk-qol-mod-dex-crit = { path = "mods/dex-crit" }
 uk-qol-mod-riposte = { path = "mods/riposte" }
 uk-qol-mod-flame-of-conviction = { path = "mods/flame-of-conviction" }
 uk-qol-mod-blood-lance = { path = "mods/blood-lance" }
-uk-qol-mod-any-race-faces = { path = "mods/any-race-faces" }
 uk-qol-mod-custom-portraits = { path = "mods/custom-portraits" }
 
 # Same as Underkeeper except `panic`: the runtime catches panics around every
