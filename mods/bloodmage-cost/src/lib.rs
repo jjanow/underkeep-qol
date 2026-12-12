@@ -24,6 +24,16 @@
 //! one's `next`), so they see the count at 0 for a Blood Mage paying with
 //! health.
 //!
+//! Optional balance rule `bloodfall_bones` (1 = the game's rule, the
+//! default): Bloodfall (`skill_bloodfall`) takes N bones per cast. With
+//! fewer than N bones a Blood Mage in `bones` mode pays for Bloodfall with
+//! health, keeping the bones, as the game does for any spell with no bones
+//! (the same hiding as `health` mode, in both hooks; `CanCastSkill` then
+//! applies the game's own "not enough health" check). With N or more, the
+//! game's `PaySkillCost` takes its one bone and the mod takes the other
+//! N - 1 with the game's stack remover, only when the game did take one
+//! (so free casts and health payments are left alone).
+//!
 //! The mode is per hero, keyed `<hero_id>:<name>`, switched with a hotkey
 //! for the selected hero or by clicking the badge the mod draws on each
 //! Blood Mage's skill slot (a toast says the new mode), and kept in the
@@ -46,6 +56,8 @@ use uk_qol_runtime::toast;
 const ID: &str = "bloodmage-cost";
 const TOGGLE_KEY: &str = "toggle_key";
 const HUD_BADGE: &str = "hud_badge";
+const BLOODFALL_BONES: &str = "bloodfall_bones";
+const BLOODFALL: &[u8] = b"skill_bloodfall";
 /// The badge: a square of this many GUI units in the skill slot's top-right
 /// corner (the slot is 29 units).
 const BADGE: f32 = 11.0;
@@ -61,6 +73,21 @@ const INV_ENTRY_SIZE: usize = 0x18;
 const ITEM_COUNT: usize = 0xd0; // i32 stack size
 const ITEM_TYPE: usize = 0x100; // i32
 const ITEM_TYPE_BONE: i32 = 16;
+
+// Hero skills (1.0.7): the hero's skill list (count i32 at +0x278, entries
+// at +0x280, 0x18 bytes, the skill def first) and the equipment slots
+// (+0x210, 11 item pointers; an item's own skill instance is at +0xd8, its
+// "has a skill" flag at +0x5a0). A skill def's name: char* at +8, i32
+// length at +0x10.
+const HERO_SKILL_COUNT: usize = 0x278;
+const HERO_SKILLS: usize = 0x280;
+const SKILL_ENTRY_SIZE: usize = 0x18;
+const HERO_EQUIP: usize = 0x210;
+const EQUIP_SLOTS: i32 = 11;
+const ITEM_SKILL: usize = 0xd8;
+const ITEM_HAS_SKILL: usize = 0x5a0;
+const DEF_NAME: usize = 0x08;
+const DEF_NAME_LEN: usize = 0x10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PayMode {
@@ -195,6 +222,36 @@ fn badge_rect(slot: egui::Rect) -> egui::Rect {
     )
 }
 
+/// The `bloodfall_bones` setting, 1 (the game's rule) when missing.
+fn bloodfall_bones(settings: &toml::Table) -> i32 {
+    settings
+        .get(BLOODFALL_BONES)
+        .and_then(toml::Value::as_integer)
+        .map_or(1, |n| n.clamp(1, 5) as i32)
+}
+
+/// What a `bones`-mode Blood Mage's Bloodfall cast does under the
+/// `bloodfall_bones` rule, given the bones in the inventory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BloodfallPay {
+    /// The game's own payment (rule off: one bone, or health with none).
+    Game,
+    /// Too few bones: health, keeping the bones (they're hidden for the call).
+    Health,
+    /// The game takes one bone, the mod this many more.
+    Extra(i32),
+}
+
+fn bloodfall_pay(need: i32, bones: i32) -> BloodfallPay {
+    if need <= 1 {
+        BloodfallPay::Game
+    } else if bones < need {
+        BloodfallPay::Health
+    } else {
+        BloodfallPay::Extra(need - 1)
+    }
+}
+
 fn default_mode(settings: &toml::Table) -> PayMode {
     settings
         .get("default_mode")
@@ -211,6 +268,9 @@ static INV_COUNT: AtomicUsize = AtomicUsize::new(0);
 static SELECTED: AtomicUsize = AtomicUsize::new(0);
 static ORIG_CAN: AtomicUsize = AtomicUsize::new(0);
 static ORIG_LOSE: AtomicUsize = AtomicUsize::new(0);
+static REMOVE: AtomicUsize = AtomicUsize::new(0);
+/// The `bloodfall_bones` setting.
+static NEED: AtomicI32 = AtomicI32::new(1);
 
 /// # Safety
 /// `p + off` must be readable.
@@ -240,16 +300,7 @@ unsafe fn blood_mode(h: usize) -> Option<PayMode> {
     }
 }
 
-/// Whether hero `h` pays with health instead of bones.
-///
-/// # Safety
-/// `h` must point to a live Hero.
-unsafe fn pays_with_health(h: usize) -> bool {
-    // SAFETY: forwarded.
-    unsafe { blood_mode(h) == Some(PayMode::Health) }
-}
-
-/// Total bones in the party inventory (for the log).
+/// Total bones in the party inventory.
 fn bones() -> i32 {
     let at = INV_COUNT.load(Ordering::Relaxed);
     if at == 0 {
@@ -269,6 +320,100 @@ fn bones() -> i32 {
             .map(|it| rd::<i32>(it, ITEM_COUNT).max(0))
             .sum()
     }
+}
+
+/// Whether skill def `def` is Bloodfall (by its name).
+///
+/// # Safety
+/// `def` must be 0 or point to a live skill def.
+unsafe fn is_bloodfall(def: usize) -> bool {
+    if def == 0 {
+        return false;
+    }
+    // SAFETY: forwarded; the name is `len` bytes at `name`.
+    unsafe {
+        let name: usize = rd(def, DEF_NAME);
+        let len: i32 = rd(def, DEF_NAME_LEN);
+        name != 0
+            && len as usize == BLOODFALL.len()
+            && std::slice::from_raw_parts(name as *const u8, BLOODFALL.len()) == BLOODFALL
+    }
+}
+
+/// The skill def `CanCastSkill`'s skill ref names, resolved as the game
+/// does: the low dword indexes the hero's skill list; otherwise the high
+/// dword is an equipment slot whose item has a skill.
+///
+/// # Safety
+/// `h` must point to a live Hero.
+unsafe fn skill_def(h: usize, skill: u64) -> Option<usize> {
+    // SAFETY: forwarded; indexes are checked against the game's counts.
+    unsafe {
+        let i = skill as u32 as i32;
+        let def = if i >= 0 && i < rd::<i32>(h, HERO_SKILL_COUNT) {
+            let list: usize = rd(h, HERO_SKILLS);
+            if list == 0 {
+                return None;
+            }
+            rd::<usize>(list, i as usize * SKILL_ENTRY_SIZE)
+        } else {
+            let slot = (skill >> 32) as u32 as i32;
+            if !(0..EQUIP_SLOTS).contains(&slot) {
+                return None;
+            }
+            let item: usize = rd(h, HERO_EQUIP + slot as usize * 8);
+            if item == 0 || rd::<i32>(item, ITEM_HAS_SKILL) == 0 {
+                return None;
+            }
+            rd::<usize>(item, ITEM_SKILL)
+        };
+        (def != 0).then_some(def)
+    }
+}
+
+/// The first bone stack with bones in the party inventory and its count.
+fn first_bone_stack() -> Option<(usize, i32)> {
+    let at = INV_COUNT.load(Ordering::Relaxed);
+    if at == 0 {
+        return None;
+    }
+    // SAFETY: as in `bones`.
+    unsafe {
+        let n: i32 = rd(at, 0);
+        let entries: usize = rd(at, INV_ENTRIES);
+        if entries == 0 {
+            return None;
+        }
+        (0..n.max(0) as usize)
+            .map(|i| rd::<usize>(entries, i * INV_ENTRY_SIZE))
+            .filter(|&it| it != 0 && rd::<i32>(it, ITEM_TYPE) == ITEM_TYPE_BONE)
+            .map(|it| (it, rd::<i32>(it, ITEM_COUNT)))
+            .find(|&(_, c)| c > 0)
+    }
+}
+
+/// Takes `n` bones from the party inventory with the game's stack
+/// remover, stack by stack (the inventory is scanned again after each call,
+/// since emptying a stack compacts the entry array). Returns how many were
+/// taken.
+fn take_bones(n: i32) -> i32 {
+    let f = REMOVE.load(Ordering::Relaxed);
+    if f == 0 {
+        return 0;
+    }
+    // SAFETY: the resolved `Item::RemoveFromStack`, same ABI.
+    let remove: RemoveFn = unsafe { std::mem::transmute(f) };
+    let mut taken = 0;
+    while taken < n {
+        let Some((item, count)) = first_bone_stack() else {
+            break;
+        };
+        let k = count.min(n - taken);
+        // SAFETY: a live inventory item; `k` is at most its count.
+        unsafe { remove(item, 0, k) };
+        taken += k;
+    }
+    taken
 }
 
 /// The selected hero, if it's one of the party's.
@@ -329,6 +474,7 @@ fn restore_bones() {
 
 type CanFn = unsafe extern "system" fn(usize, u64) -> i32;
 type LoseFn = unsafe extern "system" fn(usize, i32) -> usize;
+type RemoveFn = unsafe extern "system" fn(usize, u8, i32) -> u64;
 
 /// `Hero::PaySkillCost(Hero*, SkillInstance*, int cost)`, a callback on
 /// the shared point: `next` runs the mods loaded after this one, then the
@@ -342,13 +488,37 @@ fn pay_skill_cost(args: Args, next: Next) -> u64 {
     let Some(mode) = mode else {
         return next(args);
     };
+    // The `bloodfall_bones` rule, for a Blood Mage paying with bones.
+    let need = NEED.load(Ordering::Relaxed);
+    let pay = if mode == PayMode::Bones && need > 1 {
+        // SAFETY: the game passes a live SkillInstance; its def comes first.
+        let bf = guard::call(ID, || unsafe {
+            let inst = args[1];
+            inst != 0 && is_bloodfall(rd::<usize>(inst, 0))
+        });
+        if bf == Some(true) {
+            bloodfall_pay(need, bones())
+        } else {
+            BloodfallPay::Game
+        }
+    } else {
+        BloodfallPay::Game
+    };
     // SAFETY: as above.
     let hp_before: i32 = unsafe { rd(h, HERO_HP) };
     let bones_before = bones();
-    let hidden = mode == PayMode::Health && hide_bones();
+    let hide = mode == PayMode::Health || pay == BloodfallPay::Health;
+    let hidden = hide && hide_bones();
     let r = next(args);
     if hidden {
         restore_bones();
+    }
+    if let BloodfallPay::Extra(n) = pay {
+        // Only when the game took its one bone (not a free cast).
+        if bones_before - bones() == 1 {
+            let taken = take_bones(n);
+            uk_qol_runtime::log(&format!("{ID}: Bloodfall took {taken} more bone(s)"));
+        }
     }
     // SAFETY: as above.
     let hp_after: i32 = unsafe { rd(h, HERO_HP) };
@@ -370,7 +540,19 @@ unsafe extern "system" fn can_cast_skill(h: usize, skill: u64) -> i32 {
     // SAFETY: set before the hook was enabled.
     let orig: CanFn = unsafe { std::mem::transmute(ORIG_CAN.load(Ordering::Relaxed)) };
     // SAFETY: the game passes a live Hero.
-    let health = guard::call(ID, || unsafe { pays_with_health(h) }).unwrap_or(false);
+    let health = guard::call(ID, || unsafe {
+        match blood_mode(h) {
+            Some(PayMode::Health) => true,
+            Some(PayMode::Bones) => {
+                let need = NEED.load(Ordering::Relaxed);
+                need > 1
+                    && skill_def(h, skill).is_some_and(|d| is_bloodfall(d))
+                    && bloodfall_pay(need, bones()) == BloodfallPay::Health
+            }
+            None => false,
+        }
+    })
+    .unwrap_or(false);
     if !health {
         // SAFETY: the original with the game's arguments.
         return unsafe { orig(h, skill) };
@@ -431,6 +613,8 @@ impl Mod for BloodmageCost {
             Ordering::Relaxed,
         );
         SELECTED.store(at("selected_hero")?, Ordering::Relaxed);
+        REMOVE.store(at("remove_from_stack")?, Ordering::Relaxed);
+        NEED.store(bloodfall_bones(cx.settings), Ordering::Relaxed);
         modes().default = Some(default_mode(cx.settings));
         self.badge = hud_badge(cx.settings);
         let e = |e: uk_qol_runtime::hook::HookError| e.to_string();
@@ -458,6 +642,7 @@ impl Mod for BloodmageCost {
     }
 
     fn on_settings(&mut self, settings: &toml::Table) {
+        NEED.store(bloodfall_bones(settings), Ordering::Relaxed);
         modes().default = Some(default_mode(settings));
         self.badge = hud_badge(settings);
     }
@@ -525,11 +710,128 @@ mod tests {
         let m = new();
         let manifest = Manifest::parse(m.manifest()).unwrap();
         assert_eq!(manifest.id, m.id());
-        assert_eq!(manifest.settings.len(), 3);
+        assert_eq!(manifest.settings.len(), 4);
         assert_eq!(default_mode(&manifest.defaults()), PayMode::Bones);
         assert!(hud_badge(&manifest.defaults()));
+        // The balance rule defaults to the game's (one bone per spell).
+        assert_eq!(bloodfall_bones(&manifest.defaults()), 1);
         let pats = PatternFile::parse(m.patterns()).unwrap();
-        assert_eq!(pats.patterns.len(), 3);
+        assert_eq!(pats.patterns.len(), 4);
+    }
+
+    /// Tests that use the inventory statics run one at a time.
+    static INV_LOCK: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn bloodfall_rule() {
+        let mut t = toml::Table::new();
+        assert_eq!(bloodfall_bones(&t), 1);
+        t.insert(BLOODFALL_BONES.into(), toml::Value::Integer(3));
+        assert_eq!(bloodfall_bones(&t), 3);
+        t.insert(BLOODFALL_BONES.into(), toml::Value::Integer(99));
+        assert_eq!(bloodfall_bones(&t), 5);
+        // Rule off: the game pays, whatever the bones.
+        for b in [0, 1, 7] {
+            assert_eq!(bloodfall_pay(1, b), BloodfallPay::Game);
+        }
+        // N = 3: health below 3 bones (bones kept), else 1 + 2 bones.
+        assert_eq!(bloodfall_pay(3, 0), BloodfallPay::Health);
+        assert_eq!(bloodfall_pay(3, 2), BloodfallPay::Health);
+        assert_eq!(bloodfall_pay(3, 3), BloodfallPay::Extra(2));
+        assert_eq!(bloodfall_pay(3, 10), BloodfallPay::Extra(2));
+    }
+
+    /// A fake skill def with `name` at +8 / +0x10.
+    fn fake_def(name: &'static [u8]) -> Vec<u8> {
+        let mut def = vec![0u8; 0x20];
+        def[DEF_NAME..DEF_NAME + 8].copy_from_slice(&(name.as_ptr() as usize).to_le_bytes());
+        def[DEF_NAME_LEN..DEF_NAME_LEN + 4].copy_from_slice(&(name.len() as i32).to_le_bytes());
+        def
+    }
+
+    #[test]
+    fn finds_bloodfall_by_skill_ref() {
+        let bf = fake_def(b"skill_bloodfall");
+        let lance = fake_def(b"skill_blood_lance");
+        let longer = fake_def(b"skill_bloodfall_x");
+        // SAFETY: fake defs, or 0.
+        unsafe {
+            assert!(is_bloodfall(bf.as_ptr() as usize));
+            assert!(!is_bloodfall(lance.as_ptr() as usize));
+            assert!(!is_bloodfall(longer.as_ptr() as usize));
+            assert!(!is_bloodfall(0));
+        }
+        // A hero with two skills (lance, bloodfall) and an item with a
+        // skill (bloodfall) in equipment slot 3.
+        let mut list = [0u8; 2 * SKILL_ENTRY_SIZE];
+        list[0..8].copy_from_slice(&(lance.as_ptr() as usize).to_le_bytes());
+        list[SKILL_ENTRY_SIZE..SKILL_ENTRY_SIZE + 8]
+            .copy_from_slice(&(bf.as_ptr() as usize).to_le_bytes());
+        let mut item = vec![0u8; ITEM_HAS_SKILL + 4];
+        item[ITEM_SKILL..ITEM_SKILL + 8].copy_from_slice(&(bf.as_ptr() as usize).to_le_bytes());
+        item[ITEM_HAS_SKILL..ITEM_HAS_SKILL + 4].copy_from_slice(&1i32.to_le_bytes());
+        let mut hero = vec![0u8; 0x300];
+        hero[HERO_SKILL_COUNT..HERO_SKILL_COUNT + 4].copy_from_slice(&2i32.to_le_bytes());
+        hero[HERO_SKILLS..HERO_SKILLS + 8].copy_from_slice(&(list.as_ptr() as usize).to_le_bytes());
+        let slot3 = HERO_EQUIP + 3 * 8;
+        hero[slot3..slot3 + 8].copy_from_slice(&(item.as_ptr() as usize).to_le_bytes());
+        let h = hero.as_ptr() as usize;
+        // SAFETY: fake buffers big enough for every read.
+        unsafe {
+            assert_eq!(skill_def(h, 0), Some(lance.as_ptr() as usize));
+            assert_eq!(skill_def(h, 1), Some(bf.as_ptr() as usize));
+            let by_slot = |s: u32| (u64::from(s) << 32) | 0xffff_ffff;
+            assert_eq!(skill_def(h, by_slot(3)), Some(bf.as_ptr() as usize));
+            assert_eq!(skill_def(h, by_slot(2)), None, "empty slot");
+            assert_eq!(skill_def(h, by_slot(11)), None, "no such slot");
+            assert_eq!(skill_def(h, u64::MAX), None, "no skill");
+        }
+    }
+
+    /// A fake inventory item: type at +0x100, count at +0xd0.
+    fn fake_item(ty: i32, count: i32) -> Vec<u8> {
+        let mut it = vec![0u8; ITEM_TYPE + 4];
+        it[ITEM_TYPE..ITEM_TYPE + 4].copy_from_slice(&ty.to_le_bytes());
+        it[ITEM_COUNT..ITEM_COUNT + 4].copy_from_slice(&count.to_le_bytes());
+        it
+    }
+
+    /// Stands in for the game's stack remover: subtracts from the count.
+    unsafe extern "system" fn fake_remove(item: usize, _all: u8, n: i32) -> u64 {
+        // SAFETY: a fake item.
+        unsafe {
+            let p = (item + ITEM_COUNT) as *mut i32;
+            p.write_unaligned(p.read_unaligned() - n);
+        }
+        1
+    }
+
+    #[test]
+    fn takes_extra_bones_stack_by_stack() {
+        let _l = INV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let potion = fake_item(3, 5);
+        let a = fake_item(ITEM_TYPE_BONE, 1);
+        let b = fake_item(ITEM_TYPE_BONE, 4);
+        let mut entries = [0u8; 3 * INV_ENTRY_SIZE];
+        for (i, it) in [&potion, &a, &b].into_iter().enumerate() {
+            let o = i * INV_ENTRY_SIZE;
+            entries[o..o + 8].copy_from_slice(&(it.as_ptr() as usize).to_le_bytes());
+        }
+        let mut inv = [0u8; 0x10];
+        inv[0..4].copy_from_slice(&3i32.to_le_bytes());
+        inv[INV_ENTRIES..INV_ENTRIES + 8]
+            .copy_from_slice(&(entries.as_ptr() as usize).to_le_bytes());
+        INV_COUNT.store(inv.as_ptr() as usize, Ordering::Relaxed);
+        REMOVE.store(fake_remove as RemoveFn as usize, Ordering::Relaxed);
+        assert_eq!(bones(), 5);
+        assert_eq!(first_bone_stack(), Some((a.as_ptr() as usize, 1)));
+        assert_eq!(take_bones(2), 2);
+        assert_eq!(bones(), 3);
+        assert_eq!(take_bones(9), 3, "stops when out of bones");
+        assert_eq!(bones(), 0);
+        assert_eq!(take_bones(1), 0);
+        INV_COUNT.store(0, Ordering::Relaxed);
+        REMOVE.store(0, Ordering::Relaxed);
     }
 
     #[test]
@@ -572,6 +874,7 @@ mod tests {
 
     #[test]
     fn hide_and_restore_are_exact() {
+        let _l = INV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut count: i32 = 7;
         INV_COUNT.store(&raw mut count as usize, Ordering::Relaxed);
         assert!(hide_bones());

@@ -28,3 +28,14 @@ call = true
 [selected_hero]
 pattern = "8B 15 ?? ?? ?? ?? 85 C9 44 0F 48 FA 49 63 C7 4C 69 F0 D0 02 00 00 48 8D 1D"
 rip = { disp = 2, len = 6 }
+
+# Item::RemoveFromStack(Item*, bool remove_all, int n) -> u64, 0x140143420:
+# subtracts n from the stack count (+0xd0) and, at 0 or below, takes the item
+# out of the party inventory (the entry array is compacted). PaySkillCost
+# calls it as (bone, 0, 1) to take its one bone; the `bloodfall_bones`
+# setting takes the extra bones with it. The match is PaySkillCost's bone
+# loop through that call (the `lose_hp` match, extended).
+[remove_from_stack]
+pattern = "48 8B 15 ?? ?? ?? ?? 85 D2 7E ?? 48 8B 0D ?? ?? ?? ?? 48 8B C3 66 90 48 85 C0 78 ?? 3B DA 7D ?? 48 8B 31 48 85 F6 74 ?? 83 BE 00 01 00 00 10 75 ?? 83 BE D0 00 00 00 00 7F ?? FF C3 48 FF C0 48 83 C1 18 3B DA 7C ?? 8B D5 48 8B CF E8 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B CE E8 ?? ?? ?? ?? 33 D2 48 8B CE 44 8D 42 01 E8"
+offset = 103
+call = true
