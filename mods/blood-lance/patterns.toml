@@ -26,9 +26,16 @@ pattern = "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 4C 8B D9 8B DA 8B 0D ?? 
 # range, element bonuses), deals it to the monster (or, with a null monster,
 # to the object) and rolls its status effect. The cast calls it once per
 # target; the mod calls it for each pierced monster. The 4th argument is
-# never read. Found from the PCG step (`48 BB 2D 7F 95 4C`).
+# never read. `flame-of-conviction` detours its start, so the match is the
+# cast's single-target call (0x140185705), not the prologue: `mov edx,
+# r13d; call FindTarget; test rax, rax; jz; mov [rsp+0x30], r12d (Zeal);
+# mov [rsp+0x28], rsi (def); mov [rsp+0x20], r14 (instance); xor r8d, r8d;
+# mov rdx, rax; mov rcx, rdi; call SkillDamageTarget`. Calls by address go
+# through any mod's detour there.
 [skill_damage_target]
-pattern = "48 89 5C 24 20 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 ?? ?? ?? ?? 4D 8B E0 4C 89 44 24 ?? 4C 8B FA 48 8B F9 4C 8B AD ?? ?? ?? ?? 4C 8B B5 ?? ?? ?? ?? 48 BB 2D 7F"
+pattern = "41 8B D5 E8 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? 44 89 64 24 30 48 89 74 24 28 4C 89 74 24 20 45 33 C0 48 8B D0 48 8B CF E8"
+offset = 41
+call = true
 
 # Map::Cell(u64 xy) -> Cell*, 0x1401a6a60: the level's map cell at (x low
 # dword, y high dword) from its hash map (0x1404416c8 buckets), null where

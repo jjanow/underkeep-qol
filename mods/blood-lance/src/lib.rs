@@ -38,15 +38,10 @@ const SKILL: &str = "skill_blood_lance";
 
 // Hero (1.0.7).
 const HERO_ZEAL: usize = 0x108; // i32, the cast's last SkillDamageTarget argument
-const HERO_EQUIP: usize = 0x210; // 11 Item*
-const EQUIP_SLOTS: i32 = 11;
 const HERO_SKILL_COUNT: usize = 0x278; // i32
 const HERO_SKILLS: usize = 0x280; // entries of 0x18 bytes, SkillDef* first
 const SKILL_ENTRY_SIZE: usize = 0x18;
 const HERO_CAST_SKILL: usize = 0x288; // u64 skill ref of the skill being cast
-// Item with a skill: its instance at +0xd8, "has a skill" at +0x5a0.
-const ITEM_SKILL: usize = 0xd8;
-const ITEM_HAS_SKILL: usize = 0x5a0;
 
 // SkillDef.
 const DEF_NAME: usize = 0x08; // char*
@@ -132,32 +127,27 @@ unsafe fn is_blood_lance(def: usize) -> bool {
 }
 
 /// The skill instance and def of the skill hero `h` is casting (its ref
-/// at +0x288), resolved as the cast does.
+/// at +0x288), when it is one of the hero's own skills (the ref's low
+/// dword indexes the skill list), as the cast resolves it. A skill cast from
+/// an equipped item (high dword: an equipment slot) gives None: the cast
+/// passes a def embedded in the item there, and Blood Lance is a class
+/// skill.
 ///
 /// # Safety
 /// `h` must point to a live Hero.
 unsafe fn cast_skill(h: usize) -> Option<(usize, usize)> {
-    // SAFETY: forwarded; indexes are checked against the game's counts.
+    // SAFETY: forwarded; the index is checked against the game's count.
     unsafe {
         let r: u64 = rd(h, HERO_CAST_SKILL);
         let i = r as u32 as i32;
-        let inst = if i >= 0 && i < rd::<i32>(h, HERO_SKILL_COUNT) {
-            let list: usize = rd(h, HERO_SKILLS);
-            if list == 0 {
-                return None;
-            }
-            list + i as usize * SKILL_ENTRY_SIZE
-        } else {
-            let slot = (r >> 32) as u32 as i32;
-            if !(0..EQUIP_SLOTS).contains(&slot) {
-                return None;
-            }
-            let item: usize = rd(h, HERO_EQUIP + slot as usize * 8);
-            if item == 0 || rd::<i32>(item, ITEM_HAS_SKILL) == 0 {
-                return None;
-            }
-            item + ITEM_SKILL
-        };
+        if i < 0 || i >= rd::<i32>(h, HERO_SKILL_COUNT) {
+            return None;
+        }
+        let list: usize = rd(h, HERO_SKILLS);
+        if list == 0 {
+            return None;
+        }
+        let inst = list + i as usize * SKILL_ENTRY_SIZE;
         let def: usize = rd(inst, 0);
         (def != 0).then_some((inst, def))
     }
@@ -597,8 +587,12 @@ mod tests {
             assert!(!is_blood_lance(def2.as_ptr() as usize));
             assert!(!is_blood_lance(0));
         }
-        // No skill: index out of range and slot -1.
+        // No skill (index out of range), or an item's skill (a slot).
         hero[HERO_CAST_SKILL..HERO_CAST_SKILL + 8].copy_from_slice(&u64::MAX.to_le_bytes());
+        // SAFETY: as above.
+        assert_eq!(unsafe { cast_skill(hero.as_ptr() as usize) }, None);
+        hero[HERO_CAST_SKILL..HERO_CAST_SKILL + 8]
+            .copy_from_slice(&((3u64 << 32) | 0xffff_ffff).to_le_bytes());
         // SAFETY: as above.
         assert_eq!(unsafe { cast_skill(hero.as_ptr() as usize) }, None);
     }
