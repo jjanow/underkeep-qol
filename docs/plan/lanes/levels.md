@@ -1,8 +1,8 @@
 # Lane `levels` (night run 2026-12-12)
 
 Items: `forgetfulness-potion` (backlog.md section 9), `post-game` pre-ending save (section 10, built as the mod
-`pre-ending-save`), `item-highlight` spot checks. Game 1.0.7 (exe sha256 97d0124c...), Proton, one lock turn
-(01:35-01:58, three launches). Addresses are 1.0.7.
+`pre-ending-save`), `item-highlight` spot checks. Game 1.0.7 (exe sha256 97d0124c...), Proton, two lock turns
+(01:35-01:58 and 03:11-03:27, five launches). Addresses are 1.0.7.
 
 ## forgetfulness-potion (done, tested in game)
 
@@ -45,7 +45,10 @@ In-game evidence (2026-12-12, Proton, saves patched before launch, all restored 
   item_respec_potion, position -14 -62) is not present in the save file because the save is older than the level.
   The entity will be spawned."; the potion was there, picked up, F5, F9: "(level last static id 209, save 209)",
   "Static entity 209 ... is not present in the save file. The entity will be deleted.", potion still in the bag, none
-  on the floor. Only the Furnace was tested this way; the Outer Halls patch is the same shape.
+  on the floor.
+- Visited Outer Halls (second turn, same recipe): F5 in the Outer Halls stored last id 358 with entity 358; the
+  quicksave was edited back to 357 without it; on load game_log "Merging level with saved state (level last static
+  id 358, save 357)" and "Static entity 358 (def item_respec_potion, position -23 -72) ... will be spawned".
 - Launch 3, a one-off DLL with the Furnace `expect` set to 207 (not committed): log "forgetfulness-potion: a game update
   changed the levels this mod patches, so it changes nothing until it is updated: level/West_Dungeon_3.level doesn't
   match the mod (op 1 (expect last_static_entity_id): the entry is 208)", status "failed", "22 patches for 8
@@ -105,6 +108,18 @@ the party's portraits). Loading it: "load hook: save_before_ending loaded", the 
 and back on, and the ending did not fire again (the plate's trigger state was saved). The save was deleted again
 through the game's own Delete (the runtime removed the sidecar). No pattern miss, no panic.
 
+Second turn, inside an encounter as the real endings are (none of the four ending encounters,
+`encounter_wizard_defeat`, `encounter_torren_killed_regular`, `encounter_torren_pushed_portal`,
+`encounter_frog_king`, has `auto_start`): a test-only patch on `def/def_encounter.txt` made
+`encounter_welcome_underkeep` auto-start and, after its two texts, `continue` into a state with `game_end
+tower_explode` (the shape of the real ending states), with the quicksave's entity 2594 reset to `begin`. Loading the
+quicksave opened the dialog; two Continues; "pre-ending-save: ending tower_explode: saved ..."; ending and credits.
+The copy holds the encounter at `script_state = "zz_test_end"`, `triggered = 1`. Loaded with the test patch still on,
+the auto-start re-ran the dialog from its first text (an artefact of the test's `auto_start`, which also re-ran it
+on 002); running that ending again replaced the copy (the list still had one "Before the ending", now 2h 44m). Next
+launch, test patch removed: the copy loaded with no dialog and no picture, the party turned and walked, nothing
+fired. Deleted through the game's Delete again.
+
 Can the party leave after loading? Read in the level data, not tried: every Tower ending comes after the wizard
 meeting, whose encounter states set the global `open_underkeep_main_door`. Tower Level 1's stone door 236 at (3, -2)
 (between the stairs down to Underkeep Surroundings and the rest of the Tower) has `on_spawn: [is_global_true
@@ -129,20 +144,24 @@ the next ending you reach replaces this one save, and you can delete it in the s
 the name it shows in the list.
 ```
 
-## item-highlight spot checks (partly done)
+## item-highlight spot checks (done for what the save edits could reach)
 
-From the open `[ ]` lines in done.md (item-highlight):
-- Closed chest: the Tower Level 4 `chest_mausoleum1` was tinted while closed and lost the tint once opened; its loot on
-  the floor glowed. Checked.
-- **H** key: pressed in game, `shown` in config.toml went false, pressed again, true. Checked.
-- Used berry bush (`forest_bush2_berry` 2745 at (-22, -51), sprite_state 1, priority 0 in the save): no glow, and an
-  H on/off comparison of the view showed no difference besides the rain. Checked (the "stops after use" half).
-- Floor items (both potions, bones) glowed. Already covered before.
-- Not checked: lever, wall button, keyhole (the Furnace and Outer Halls ones were behind closed doors from the test
-  spots), the forest event boulder, a tree hole, an unused berry bush, village barrels, a dug grave, a floor brazier,
-  a non-switchable brazier, the fallback look when the mod is turned on mid-session. Useful spots for a later pass:
-  Outer Halls floor braziers `brazier1_*` (-17, -59), (-21, -59), (-21, -63), keyholes `wall_lock_silver` (-29, -67),
-  (-28, -50), buttons (-12, -61); Furnace lever (-3, -62), buttons (-13, -70), (-12, -60).
+From the open `[ ]` lines in done.md (item-highlight), Proton 2026-12-12, each compared with an H off/on screenshot
+of the same view (`lights = true` for the test):
+- Closed chest: Tower Level 4 `chest_mausoleum1` tinted while closed, plain once opened; its loot glowed.
+- **H** key: `shown` in config.toml flipped false and back to true.
+- Keyhole: Outer Halls `wall_lock_silver` 198 at (-29, -67), seen from (-28, -67) facing west: tinted light blue
+  (switches), plain with H off.
+- Floor brazier: Outer Halls unlit `brazier1*` at (-21, -63) / (-17, -63), seen from (-19, -60): pale yellow tint
+  (lights), dark with H off. The pedestal alcove with an item there glowed too (container, item).
+- Shallow grave: Fangroot `shallow_grave_no_cross` 1722 at (0, -32): tinted purple (usable object) when undug; with
+  its saved `sprite_state = 1` (the dug look) no glow, identical with H off.
+- Berry bushes: a used one (2745, `sprite_state 1`) no glow; near the unused 916 at (-8, -45) a small sprite glowed
+  purple and stopped glowing after a click on it (no message in the log, so whether berries were picked is not
+  proven).
+- Not checked: lever and wall button (keyhole is the same Button class), the forest event boulder, a tree hole, village
+  barrels, a non-switchable brazier (`brazier2_non_switchable` 700 at (22, -37) in Underkeep Surroundings, stand at
+  (23, -37) facing west), the fallback look when the mod is turned on mid-session.
 
 ## For the coordinator
 
