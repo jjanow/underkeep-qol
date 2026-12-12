@@ -763,7 +763,7 @@ mod tests {
         }
         // A hero with two skills (lance, bloodfall) and an item with a
         // skill (bloodfall) in equipment slot 3.
-        let mut list = vec![0u8; 2 * SKILL_ENTRY_SIZE];
+        let mut list = [0u8; 2 * SKILL_ENTRY_SIZE];
         list[0..8].copy_from_slice(&(lance.as_ptr() as usize).to_le_bytes());
         list[SKILL_ENTRY_SIZE..SKILL_ENTRY_SIZE + 8]
             .copy_from_slice(&(bf.as_ptr() as usize).to_le_bytes());
@@ -812,12 +812,12 @@ mod tests {
         let potion = fake_item(3, 5);
         let a = fake_item(ITEM_TYPE_BONE, 1);
         let b = fake_item(ITEM_TYPE_BONE, 4);
-        let mut entries = vec![0u8; 3 * INV_ENTRY_SIZE];
+        let mut entries = [0u8; 3 * INV_ENTRY_SIZE];
         for (i, it) in [&potion, &a, &b].into_iter().enumerate() {
             let o = i * INV_ENTRY_SIZE;
             entries[o..o + 8].copy_from_slice(&(it.as_ptr() as usize).to_le_bytes());
         }
-        let mut inv = vec![0u8; 0x10];
+        let mut inv = [0u8; 0x10];
         inv[0..4].copy_from_slice(&3i32.to_le_bytes());
         inv[INV_ENTRIES..INV_ENTRIES + 8]
             .copy_from_slice(&(entries.as_ptr() as usize).to_le_bytes());
