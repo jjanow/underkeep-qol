@@ -565,7 +565,7 @@ not for weapon skills.
 - The chance isn't shown on the character sheet (the game doesn't show a
   melee hit chance there either); the runtime log has one line per attack
   with the stats and the base chance used.
-- How: the mod detours the game's hero melee attack and changes the hero's
+- How: the mod hooks the game's hero melee attack and changes the hero's
   melee hit bonus by (formula − 100) for that one call, putting it back
   afterwards. Nothing in the game's files or saves changes.
 

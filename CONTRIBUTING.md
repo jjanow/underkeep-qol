@@ -195,11 +195,16 @@ rip = { disp = 3, len = 7 }
   away with the mod's hooks. A callback `fn(args, next) -> u64` calls
   `next(args)` once to run the rest (the other mods, then the game) and can
   change the arguments before or the stats and return value after; not
-  calling it skips the game's function. Points so far: `RecalcStats`
-  (`Hero::RecalcStats(hero, bool)`) and `MonsterKilled`
-  (`OnMonsterKilled(monster)`). A function a mod already detours on its own
-  becomes a point by moving that mod onto it (PaySkillCost in
-  `bloodmage-cost`, the skill slot in `extra-skill-slots`).
+  calling it skips the game's function. `args` holds eight integer or
+  pointer arguments (four registers, four stack slots; those past the
+  function's own are garbage, leave them alone); functions with float
+  arguments can't be points. Points so far: `RecalcStats`
+  (`Hero::RecalcStats(hero, bool)`), `MonsterKilled`
+  (`OnMonsterKilled(monster)`), `PaySkillCost`
+  (`Hero::PaySkillCost(hero, skill, cost)`, used by `bloodmage-cost`) and
+  `MeleeAttack` (the hero's melee attack, seven arguments, used by
+  `melee-accuracy`). A function a mod already detours on its own becomes a
+  point by moving that mod onto it.
 - To check the shared points in game before a mod uses them (debug and
   testing only, never for players), set `probe_shared = true` under
   `[runtime]` in `uk_qol/config.toml`. The runtime then subscribes its own

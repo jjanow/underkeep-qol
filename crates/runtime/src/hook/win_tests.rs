@@ -293,8 +293,9 @@ extern "C" fn shared_fn(_x: u64) -> u64 {
     )
 }
 
-fn shared_outer(a: crate::shared::Args, next: crate::shared::Next) -> u64 {
-    next([a[0] * 2, a[1], a[2], a[3]]) + 1
+fn shared_outer(mut a: crate::shared::Args, next: crate::shared::Next) -> u64 {
+    a[0] *= 2;
+    next(a) + 1
 }
 
 fn shared_inner(a: crate::shared::Args, next: crate::shared::Next) -> u64 {
@@ -341,5 +342,219 @@ fn shared_point_chains_two_sets() {
     assert!(subscribers(Point::MonsterKilled).is_empty());
     // The detour stays in and only calls the original.
     assert_eq!(call(target, 1), 0x33334);
+    drop(a);
+}
+
+/// `sum(i * arg_i)` over eight integer arguments, the last four read from
+/// the stack (`[rsp+0x28]`..`[rsp+0x40]`): any argument lost, moved or
+/// changed shows in the result. No RIP-relative or branch instruction in
+/// the first bytes.
+#[unsafe(naked)]
+extern "C" fn eight_fn(
+    _a: u64,
+    _b: u64,
+    _c: u64,
+    _d: u64,
+    _e: u64,
+    _f: u64,
+    _g: u64,
+    _h: u64,
+) -> u64 {
+    naked_asm!(
+        "mov rax, rcx",
+        "lea rax, [rax + rdx * 2]",
+        "imul r8, r8, 3",
+        "add rax, r8",
+        "lea rax, [rax + r9 * 4]",
+        "mov r10, qword ptr [rsp + 0x28]",
+        "imul r10, r10, 5",
+        "add rax, r10",
+        "mov r10, qword ptr [rsp + 0x30]",
+        "imul r10, r10, 6",
+        "add rax, r10",
+        "mov r10, qword ptr [rsp + 0x38]",
+        "imul r10, r10, 7",
+        "add rax, r10",
+        "mov r10, qword ptr [rsp + 0x40]",
+        "shl r10, 3",
+        "add rax, r10",
+        "ret",
+    )
+}
+
+type Fn8 = extern "C" fn(u64, u64, u64, u64, u64, u64, u64, u64) -> u64;
+
+fn call8(f: usize, a: [u64; 8]) -> u64 {
+    let f: Fn8 = unsafe { std::mem::transmute(std::hint::black_box(f)) };
+    f(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7])
+}
+
+fn eight_want(a: [u64; 8]) -> u64 {
+    a.iter().zip(1..).map(|(x, i)| x * i).sum()
+}
+
+/// Seen by [`eight_seen`]: the arguments it got.
+static EIGHT_SEEN: std::sync::Mutex<Option<crate::shared::Args>> = std::sync::Mutex::new(None);
+
+fn eight_seen(a: crate::shared::Args, next: crate::shared::Next) -> u64 {
+    *EIGHT_SEEN.lock().unwrap() = Some(a);
+    next(a)
+}
+
+/// Changes the 7th argument, a stack one.
+fn eight_stack_arg(mut a: crate::shared::Args, next: crate::shared::Next) -> u64 {
+    a[6] += 100;
+    next(a)
+}
+
+#[test]
+fn shared_point_passes_eight_args() {
+    use crate::shared::{Point, TEST_ADDRESS};
+    let target = addr8();
+    let args = [
+        3,
+        1 << 8,
+        5 << 16,
+        7 << 24,
+        11 << 32,
+        13 << 40,
+        17 << 44,
+        19 << 48,
+    ];
+    let want = eight_want(args);
+    assert_eq!(call8(target, args), want);
+    TEST_ADDRESS[Point::MeleeAttack as usize].store(target, Ordering::SeqCst);
+
+    let mut a = HookSet::new("shared-eight-a");
+    a.shared(Point::MeleeAttack, eight_seen).unwrap();
+    a.enable().unwrap();
+    // The chain sees all eight, and the game's function gets them.
+    assert_eq!(call8(target, args), want);
+    assert_eq!(
+        EIGHT_SEEN.lock().unwrap().take(),
+        Some(args.map(|x| x as usize))
+    );
+
+    // A callback outside it changes a stack argument; the inner callback
+    // and the function see the new value.
+    let mut b = HookSet::new("shared-eight-b");
+    b.shared(Point::MeleeAttack, eight_stack_arg).unwrap();
+    drop(a);
+    let mut a = HookSet::new("shared-eight-a");
+    a.shared(Point::MeleeAttack, eight_seen).unwrap();
+    b.enable().unwrap();
+    a.enable().unwrap();
+    assert_eq!(
+        crate::shared::subscribers(Point::MeleeAttack),
+        ["shared-eight-b", "shared-eight-a"]
+    );
+    assert_eq!(call8(target, args), want + 7 * 100);
+    let mut changed = args;
+    changed[6] += 100;
+    assert_eq!(
+        EIGHT_SEEN.lock().unwrap().take(),
+        Some(changed.map(|x| x as usize))
+    );
+    drop(a);
+    drop(b);
+    assert_eq!(call8(target, args), want);
+}
+
+fn addr8() -> usize {
+    eight_fn as Fn8 as usize
+}
+
+/// `mov rax, rcx; add rax, 0x11111; add rax, 0x22222; ret`: a one-argument
+/// point.
+#[unsafe(naked)]
+extern "C" fn one_arg_fn(_x: u64) -> u64 {
+    naked_asm!(
+        "mov rax, rcx",
+        "add rax, 0x11111",
+        "add rax, 0x22222",
+        "ret",
+    )
+}
+
+/// Calls `target(x)` with sentinels in its own frame right above the
+/// callee's home area (where the callee's 5th to 12th stack arguments would
+/// be), then copies those eight qwords to `out[0..8]` and the result to
+/// `out[8]`.
+#[unsafe(naked)]
+extern "C" fn sentinel_caller(_target: usize, _x: u64, _out: *mut u64) {
+    naked_asm!(
+        "push rbx",
+        "sub rsp, 0x60",
+        "mov rbx, r8",
+        "mov qword ptr [rsp + 0x20], 0x5a5a0001",
+        "mov qword ptr [rsp + 0x28], 0x5a5a0002",
+        "mov qword ptr [rsp + 0x30], 0x5a5a0003",
+        "mov qword ptr [rsp + 0x38], 0x5a5a0004",
+        "mov qword ptr [rsp + 0x40], 0x5a5a0005",
+        "mov qword ptr [rsp + 0x48], 0x5a5a0006",
+        "mov qword ptr [rsp + 0x50], 0x5a5a0007",
+        "mov qword ptr [rsp + 0x58], 0x5a5a0008",
+        "mov rax, rcx",
+        "mov rcx, rdx",
+        "call rax",
+        "mov qword ptr [rbx + 0x40], rax",
+        "mov rax, qword ptr [rsp + 0x20]",
+        "mov qword ptr [rbx], rax",
+        "mov rax, qword ptr [rsp + 0x28]",
+        "mov qword ptr [rbx + 0x08], rax",
+        "mov rax, qword ptr [rsp + 0x30]",
+        "mov qword ptr [rbx + 0x10], rax",
+        "mov rax, qword ptr [rsp + 0x38]",
+        "mov qword ptr [rbx + 0x18], rax",
+        "mov rax, qword ptr [rsp + 0x40]",
+        "mov qword ptr [rbx + 0x20], rax",
+        "mov rax, qword ptr [rsp + 0x48]",
+        "mov qword ptr [rbx + 0x28], rax",
+        "mov rax, qword ptr [rsp + 0x50]",
+        "mov qword ptr [rbx + 0x30], rax",
+        "mov rax, qword ptr [rsp + 0x58]",
+        "mov qword ptr [rbx + 0x38], rax",
+        "add rsp, 0x60",
+        "pop rbx",
+        "ret",
+    )
+}
+
+/// What a callback on the one-argument point sees past the first argument.
+static ONE_SEEN: std::sync::Mutex<Option<crate::shared::Args>> = std::sync::Mutex::new(None);
+
+fn one_arg_cb(a: crate::shared::Args, next: crate::shared::Next) -> u64 {
+    *ONE_SEEN.lock().unwrap() = Some(a);
+    next(a) + 1
+}
+
+#[test]
+fn shared_point_leaves_short_callers_frame_alone() {
+    use crate::shared::{Point, TEST_ADDRESS};
+    let target = one_arg_fn as Fn1 as usize;
+    let caller: extern "C" fn(usize, u64, *mut u64) = std::hint::black_box(sentinel_caller);
+    let sentinels: Vec<u64> = (1..=8).map(|i| 0x5a5a_0000 + i).collect();
+    let mut out = [0u64; 9];
+    caller(target, 1, out.as_mut_ptr());
+    assert_eq!(out[..8], sentinels[..]);
+    assert_eq!(out[8], 0x33334);
+
+    TEST_ADDRESS[Point::PaySkillCost as usize].store(target, Ordering::SeqCst);
+    let mut a = HookSet::new("shared-one-a");
+    a.shared(Point::PaySkillCost, one_arg_cb).unwrap();
+    a.enable().unwrap();
+    let mut out = [0u64; 9];
+    caller(target, 1, out.as_mut_ptr());
+    // Through the point: the result, and the caller's frame untouched.
+    assert_eq!(out[8], 0x33335);
+    assert_eq!(out[..8], sentinels[..]);
+    // The stack "arguments" the detour read are the caller's first four
+    // slots (garbage for a one-argument function, here the sentinels).
+    let seen = ONE_SEEN.lock().unwrap().take().unwrap();
+    assert_eq!(seen[0], 1);
+    assert_eq!(
+        seen[4..].iter().map(|&x| x as u64).collect::<Vec<_>>(),
+        sentinels[..4]
+    );
     drop(a);
 }

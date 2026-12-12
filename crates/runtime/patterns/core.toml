@@ -67,6 +67,35 @@ pattern = "4C 8B DC 55 53 49 8D AB 98 FD FF FF 48 81 EC 58"
 [on_monster_killed]
 pattern = "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 70 48 63 05 ?? ?? ?? ?? 4C 63 81 D4 01 00 00"
 
+# Hero::PaySkillCost(Hero*, SkillInstance*, int cost), 0x140185c80 in
+# 1.0.7. Only caller: Hero::CastSkill. Starts with `test r8d, r8d; jle`
+# (a cost <= 0 branches away at once). For class 6 (Blood Mage) it sums
+# the "red_mask" cost reductions of the equipped items, then, unless the
+# skill is skill_crimson_renewal, takes one bone from the first
+# party-inventory item of item type 16 (bone) with a stack count > 0; with
+# none it calls Hero::LoseHP. Found from the class switch (Zeal, stamina,
+# mana, bones) and the "skill_crimson_renewal" string. (Was
+# bloodmage-cost's own pattern.)
+[pay_skill_cost]
+pattern = "45 85 C0 0F 8E ?? ?? ?? ?? 48 89 6C 24 18 48 89 7C 24 20 41 56 48 83 EC 40 48 8B F9 41 8B E8 48 8B 0A 4C 8B F2 80 B9 ?? ?? ?? ?? 00"
+
+# A hero's melee attack, 0x140130e10 in 1.0.7: (Result* out, Hero* hero,
+# Monster* target, Item* weapon, 3 more on the stack, the second of them
+# the weapon skill or null) -> out. Called by the hero attack routine
+# (plain attacks and weapon skills; it passes the weapon or, for a second
+# hit, another item). Rolls the hit (at +0x135: 100 + Hero+0x164 minus
+# Monster+0x134 melee evasion and +0x130 evasion), then the damage through
+# 0x140186ab0, which scales on effective STR (Hero+0x10c) unless the weapon
+# has uses_dexterity (Item+0x124), then on DEX (Hero+0x110). Found from the
+# evasion fields it subtracts; the only other functions that do are the
+# ranged attack (0x140134690, uses Hero+0x168 = DEX x 9 + bonuses, minus
+# Monster+0x138 ranged evasion and +0x130), thrown items (0x1401328d0, 100
+# minus the melee evasions, ignores hero stats) and
+# Hero::SkillAddStatusEffectToEnemy (a status chance, not a hit roll).
+# (Was melee-accuracy's own pattern.)
+[melee_attack]
+pattern = "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 D0 F6 FF FF 48 81 EC 30 0A 00 00 0F 29 B4 24 20 0A 00 00"
+
 # ---- HUD (runtime::hud) ----
 
 # GuiLayout: the HUD's named rects from def_def's `gui` table, loaded once at

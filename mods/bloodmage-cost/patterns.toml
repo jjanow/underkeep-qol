@@ -1,15 +1,8 @@
 # Patterns for bloodmage-cost. Format: CONTRIBUTING.md, "Adding a mod".
 # Addresses in comments are 1.0.7 (Steam) VAs.
 
-# Hero::PaySkillCost(Hero*, SkillInstance*, int cost), 0x140185c80. Only
-# caller: Hero::CastSkill. For class 6 (Blood Mage) it sums the "red_mask"
-# cost reductions of the equipped items, then, unless the skill is
-# skill_crimson_renewal, takes one bone from the first party-inventory item
-# of item type 16 (bone) with a stack count > 0; with none it calls
-# Hero::LoseHP. Found from the class switch (Zeal, stamina, mana, bones) and
-# the "skill_crimson_renewal" string.
-[pay_skill_cost]
-pattern = "45 85 C0 0F 8E ?? ?? ?? ?? 48 89 6C 24 18 48 89 7C 24 20 41 56 48 83 EC 40 48 8B F9 41 8B E8 48 8B 0A 4C 8B F2 80 B9 ?? ?? ?? ?? 00"
+# Hero::PaySkillCost (0x140185c80) is the runtime's shared point
+# PaySkillCost (crates/runtime/patterns/core.toml, pay_skill_cost).
 
 # Hero::CanCastSkill(Hero*, u64 skill ref) -> int, 0x140182300 (0 =
 # can cast). Called by the HUD (button state), the round action and

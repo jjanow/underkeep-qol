@@ -18,6 +18,12 @@
 //!     r
 //! }
 //! cx.hooks.shared(shared::Point::RecalcStats, after_recalc).map_err(|e| e.to_string())?;
+//!
+//! // Changing an argument: a copy, edited, passed on.
+//! fn cheaper(mut args: shared::Args, next: shared::Next) -> u64 {
+//!     args[2] = (args[2] as i32 / 2) as u32 as usize; // PaySkillCost's cost
+//!     next(args)
+//! }
 //! ```
 //!
 //! - A callback calls `next` once to go on (it may change the arguments
@@ -32,10 +38,57 @@
 //!   to it and leaves it in for the life of the process (with no callbacks
 //!   it only calls the game's function), so players with no such mod on
 //!   get no detour there.
-//! - Points take up to four integer or pointer arguments, passed through
-//!   as `usize` (only the low bits of an `int` or `bool` are meaningful),
-//!   and return their `rax` (ignore it for `void` functions). A function
-//!   with float arguments or more than four can't be a point.
+//! - Points take up to eight integer or pointer arguments (the four
+//!   argument registers `rcx`, `rdx`, `r8`, `r9`, then four stack slots),
+//!   passed through as `usize` (only the low bits of an `int` or `bool` are
+//!   meaningful), and return their `rax` (ignore it for `void` functions).
+//!   `Args` always holds eight; those past the function's real arguments
+//!   are garbage (see below) and a callback must not read meaning into them
+//!   or change them. A function with float arguments (passed in `xmm`
+//!   registers, which the dispatcher doesn't keep) or more than eight
+//!   can't be a point. A struct returned through a hidden pointer is fine:
+//!   that pointer is the first argument and comes back in `rax`.
+//!
+//! Why eight arguments are safe for a function that takes fewer (win64):
+//! the detour is an `extern "system"` function of eight `usize`
+//! parameters, so on entry it reads `rcx`, `rdx`, `r8`, `r9` and the four
+//! stack slots at `[rsp+0x28]` to `[rsp+0x40]` (above the return address
+//! and the caller's 0x20-byte home area).
+//! - Reading: when the game's caller passed fewer than eight, those slots
+//!   are whatever its frame holds there (locals, saved registers, its own
+//!   return address). That memory is the live stack above `rsp`, always
+//!   mapped (a thread's stack is committed from `rsp` up to its base, and
+//!   the thread's start frames sit far more than 0x48 bytes above any game
+//!   function). The values are garbage, never used as more than numbers.
+//! - Writing: the detour must never store into those slots, since for a
+//!   short call they are the caller's live data. The Rust detours only load
+//!   them (each `detour_N` copies them into the `Args` array in its own
+//!   frame and calls `dispatch`); they don't take the address of a
+//!   parameter and don't tail-call with stack arguments (which would
+//!   overwrite the incoming area). Checked in the disassembly of the
+//!   release DLL (2026-12-11): all four `detour_N` are `sub rsp, 0x68`, two
+//!   16-byte loads of the entry `[rsp+0x28]..[rsp+0x48]`, stores into its
+//!   own frame only, `call dispatch`; the trampoline call
+//!   (`dispatch`'s closure) puts the four extra arguments at
+//!   `[rsp+0x20]..[rsp+0x40]` of its own frame. (Those 16-byte loads also
+//!   clobber `xmm0` and `xmm1` before anything else runs: one more reason
+//!   float arguments can't pass.)
+//! - Calling the game: the dispatcher calls the trampoline with eight
+//!   arguments, the four extra ones in its own outgoing area
+//!   (`[rsp+0x20]`..`[rsp+0x40]` of its own frame). A function of fewer
+//!   arguments ignores those registers and slots; under win64 the caller
+//!   cleans the stack, so nothing is unbalanced. Its home area and stack
+//!   parameter slots are in our frame, so whatever it writes there (MSVC
+//!   spills arguments to the home area) lands in our frame, not the
+//!   game's caller's.
+//! - Tail calls: if the game reaches a point by `jmp` instead of `call`,
+//!   the stack slots are those of the jumping function's caller, still
+//!   live stack above `rsp`; the same holds.
+//!
+//! Tested live under Wine (`hook::win_tests`): an eight-argument function
+//! gets all its arguments through a point (a callback changes a stack
+//! one), and a one-argument point leaves the caller's stack slots above
+//! its home area untouched.
 //!
 //! The patterns are core patterns (`patterns/core.toml`), resolved at
 //! startup with the others.
@@ -46,8 +99,10 @@ use std::sync::{Arc, Mutex};
 use crate::guard;
 use crate::hook::{HookError, HookSet};
 
-/// The four argument registers (`rcx`, `rdx`, `r8`, `r9`).
-pub type Args = [usize; 4];
+/// The arguments: the four argument registers (`rcx`, `rdx`, `r8`, `r9`),
+/// then the four stack slots `[rsp+0x28]`..`[rsp+0x40]` at entry. Those past
+/// the function's real arguments are garbage.
+pub type Args = [usize; 8];
 /// The rest of the chain: the next mods' callbacks, then the game.
 pub type Next<'a> = &'a dyn Fn(Args) -> u64;
 /// A mod's callback on a [`Point`].
@@ -68,16 +123,48 @@ pub enum Point {
     /// trait. Every kill source goes through it (melee, ranged, skills,
     /// damage over time, reflected damage); there is no killer argument.
     MonsterKilled,
+    /// `Hero::PaySkillCost(Hero* hero, SkillInstance* skill, int cost)`
+    /// (0x140185c80 in 1.0.7): takes a skill's cost when it is cast, by
+    /// class: Zeal, stamina, mana, or for a Blood Mage (class 6) one bone
+    /// from the party inventory (the first item of item type 16 with a
+    /// stack > 0) or, with none, health through `Hero::LoseHP` (after the
+    /// equipped items' "red_mask" reductions; `skill_crimson_renewal` takes
+    /// no bone). It starts with `test r8d, r8d; jle`: a cost <= 0 branches
+    /// away at once. Only caller:
+    /// `Hero::CastSkill`, once per cast. `bloodmage-cost` subscribes to it:
+    /// for a Blood Mage paying with health it zeroes the party inventory's
+    /// count around its `next`, so callbacks loaded after it see an empty
+    /// inventory for that call.
+    PaySkillCost,
+    /// A hero's melee attack (0x140130e10 in 1.0.7): `(Result* out,
+    /// Hero* hero, Monster* target, Item* weapon, a5, skill, a7) -> out`,
+    /// seven arguments (`a5`..`a7` on the stack; `skill` is the weapon
+    /// skill pointer, null for a plain attack). Rolls the hit (`100 +
+    /// Hero+0x164 - Monster+0x134 - Monster+0x130`, at +0x135), then the
+    /// damage. Called by the hero attack routine once per melee hit (plain
+    /// attacks, weapon skills, a second hit with another item) and by
+    /// Riposte's counter (0x14017def0, no skill), so a few times a round in
+    /// a fight. `melee-accuracy`
+    /// subscribes to it: it raises the hero's `Hero+0x164` around its
+    /// `next`, so callbacks loaded after it see the raised value.
+    MeleeAttack,
 }
 
 impl Point {
-    pub const ALL: [Point; 2] = [Point::RecalcStats, Point::MonsterKilled];
+    pub const ALL: [Point; 4] = [
+        Point::RecalcStats,
+        Point::MonsterKilled,
+        Point::PaySkillCost,
+        Point::MeleeAttack,
+    ];
 
     /// The core pattern that locates the function.
     pub fn pattern(self) -> &'static str {
         match self {
             Point::RecalcStats => "hero_recalc_stats",
             Point::MonsterKilled => "on_monster_killed",
+            Point::PaySkillCost => "pay_skill_cost",
+            Point::MeleeAttack => "melee_attack",
         }
     }
 
@@ -86,16 +173,14 @@ impl Point {
     }
 
     fn detour(self) -> usize {
-        match self {
-            Point::RecalcStats => detour_0 as DetourFn as usize,
-            Point::MonsterKilled => detour_1 as DetourFn as usize,
-        }
+        DETOURS[self.index()] as usize
     }
 }
 
 const POINTS: usize = Point::ALL.len();
 
-type DetourFn = extern "system" fn(usize, usize, usize, usize) -> u64;
+/// A point's detour, and the trampoline it calls: eight integer arguments.
+type DetourFn = extern "system" fn(usize, usize, usize, usize, usize, usize, usize, usize) -> u64;
 
 /// One mod's callback.
 #[derive(Clone)]
@@ -119,11 +204,11 @@ struct State {
 
 static STATE: Mutex<State> = Mutex::new(State {
     subs: Vec::new(),
-    chains: [None, None],
-    hooks: [None, None],
+    chains: [const { None }; POINTS],
+    hooks: [const { None }; POINTS],
 });
 /// Each point's trampoline (the game's function); 0 until installed.
-static ORIG: [AtomicUsize; POINTS] = [AtomicUsize::new(0), AtomicUsize::new(0)];
+static ORIG: [AtomicUsize; POINTS] = [const { AtomicUsize::new(0) }; POINTS];
 
 fn state() -> std::sync::MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
@@ -140,7 +225,7 @@ pub fn address(point: Point) -> Option<usize> {
 
 /// Tests point a [`Point`] at a function of their own.
 #[cfg(test)]
-pub(crate) static TEST_ADDRESS: [AtomicUsize; POINTS] = [AtomicUsize::new(0), AtomicUsize::new(0)];
+pub(crate) static TEST_ADDRESS: [AtomicUsize; POINTS] = [const { AtomicUsize::new(0) }; POINTS];
 
 /// Whether `point` can be subscribed to (its pattern resolved).
 pub fn available(point: Point) -> bool {
@@ -157,7 +242,8 @@ fn install(st: &mut State, point: Point) -> Result<(), HookError> {
     // jump is written, so the detour never runs without it.
     let mut hooks = HookSet::new("shared");
     // SAFETY: the core pattern locates the start of the function; the
-    // detour forwards all four argument registers and the return value.
+    // detour forwards eight integer arguments and the return value (module
+    // doc: why that is safe for a function of fewer).
     let tramp = unsafe { hooks.detour(target, point.detour()) }?;
     ORIG[point.index()].store(tramp, Ordering::Release);
     if let Err(e) = hooks.enable() {
@@ -246,11 +332,11 @@ fn run(chain: &[(String, Around)], args: Args, orig: &dyn Fn(Args) -> u64) -> u6
 }
 
 fn dispatch(point: Point, args: Args) -> u64 {
-    // SAFETY: set before the detour was enabled; the game's function with
-    // the same four registers.
+    // SAFETY: set before the detour was enabled; the game's function, given
+    // its own arguments and ignoring the extra ones (module doc).
     let orig: DetourFn =
         unsafe { std::mem::transmute(ORIG[point.index()].load(Ordering::Acquire)) };
-    let call_orig = |a: Args| orig(a[0], a[1], a[2], a[3]);
+    let call_orig = |a: Args| orig(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
     // A copy of the chain: no lock is held while callbacks or the game run
     // (a callback may reach the same point again). `attach` and `detach`
     // hold the lock only briefly and never call game code.
@@ -261,13 +347,26 @@ fn dispatch(point: Point, args: Args) -> u64 {
     }
 }
 
-extern "system" fn detour_0(a: usize, b: usize, c: usize, d: usize) -> u64 {
-    dispatch(Point::ALL[0], [a, b, c, d])
+/// One detour per point, by [`Point::index`]. Each only copies its
+/// arguments into an [`Args`] in its own frame: it never writes to its
+/// stack parameters, which for a function of fewer arguments are the
+/// game's caller's frame (module doc).
+macro_rules! detours {
+    ($($name:ident = $i:expr),* $(,)?) => {
+        $(
+            #[allow(clippy::too_many_arguments)]
+            extern "system" fn $name(
+                a: usize, b: usize, c: usize, d: usize,
+                e: usize, f: usize, g: usize, h: usize,
+            ) -> u64 {
+                dispatch(Point::ALL[$i], [a, b, c, d, e, f, g, h])
+            }
+        )*
+        const DETOURS: [DetourFn; POINTS] = [$($name),*];
+    };
 }
 
-extern "system" fn detour_1(a: usize, b: usize, c: usize, d: usize) -> u64 {
-    dispatch(Point::ALL[1], [a, b, c, d])
-}
+detours!(detour_0 = 0, detour_1 = 1, detour_2 = 2, detour_3 = 3);
 
 #[cfg(test)]
 mod tests {
@@ -289,9 +388,10 @@ mod tests {
         a[0] as u64 * 10
     }
 
-    fn outer(a: Args, next: Next) -> u64 {
+    fn outer(mut a: Args, next: Next) -> u64 {
         note("outer before");
-        let r = next([a[0] + 1, a[1], a[2], a[3]]);
+        a[0] += 1;
+        let r = next(a);
         note("outer after");
         r + 1
     }
@@ -315,6 +415,10 @@ mod tests {
         panic!("after")
     }
 
+    fn args(x: usize) -> Args {
+        [x, 0, 0, 0, 0, 0, 0, 0]
+    }
+
     fn chain(items: &[(&str, Around)]) -> Vec<(String, Around)> {
         items.iter().map(|&(id, cb)| (id.to_owned(), cb)).collect()
     }
@@ -323,11 +427,11 @@ mod tests {
     #[test]
     fn chains() {
         take_log();
-        assert_eq!(run(&[], [3, 0, 0, 0], &orig), 30);
+        assert_eq!(run(&[], args(3), &orig), 30);
         assert_eq!(take_log(), ["game 3"]);
 
         let c = chain(&[("shared-a", outer), ("shared-b", inner)]);
-        assert_eq!(run(&c, [3, 0, 0, 0], &orig), 41);
+        assert_eq!(run(&c, args(3), &orig), 41);
         assert_eq!(
             take_log(),
             ["outer before", "inner", "game 4", "outer after"]
@@ -335,23 +439,23 @@ mod tests {
 
         // A callback that doesn't call next skips the rest and the game.
         let c = chain(&[("shared-c", skip), ("shared-d", inner)]);
-        assert_eq!(run(&c, [3, 0, 0, 0], &orig), 7);
+        assert_eq!(run(&c, args(3), &orig), 7);
         assert_eq!(take_log(), ["skip"]);
 
         // A panic before next: the chain goes on without the callback.
         let c = chain(&[("shared-p1", panics_before), ("shared-e", inner)]);
-        assert_eq!(run(&c, [5, 0, 0, 0], &orig), 50);
+        assert_eq!(run(&c, args(5), &orig), 50);
         assert_eq!(take_log(), ["inner", "game 5"]);
         assert!(guard::is_failed("shared-p1"));
 
         // A panic after next: the game ran once, its result is kept.
         let c = chain(&[("shared-p2", panics_after)]);
-        assert_eq!(run(&c, [6, 0, 0, 0], &orig), 60);
+        assert_eq!(run(&c, args(6), &orig), 60);
         assert_eq!(take_log(), ["game 6"]);
 
         // A failed mod's callback is skipped from then on.
         let c = chain(&[("shared-p2", outer)]);
-        assert_eq!(run(&c, [2, 0, 0, 0], &orig), 20);
+        assert_eq!(run(&c, args(2), &orig), 20);
         assert_eq!(take_log(), ["game 2"]);
     }
 
@@ -361,8 +465,8 @@ mod tests {
         attach(9001, "m", &[]).unwrap();
         detach(9001);
         // Before the core patterns are published the points are missing.
-        // (RecalcStats: the Windows hook test points MonsterKilled at a
-        // function of its own.)
+        // (RecalcStats: the Windows hook tests point the others at
+        // functions of their own.)
         if crate::corehooks::patterns().is_none() {
             assert!(!available(Point::RecalcStats));
             assert!(matches!(
