@@ -44,6 +44,12 @@ images from a folder. Game 1.0.7 (exe sha256 97d0124c...). Addresses are 1.0.7 V
   described: portrait box shows the dwarf face, label "Human"). The face list builder 0x140171890 is called
   with the *category's* race (0x1401c12d0), not the hero's. research.md's "any face for any race needs a data
   patch" missed this; the request (Romegotti, CatPrince) is answered by vanilla 1.0.7.
+- Code: the creator's face grid builder 0x1401c12d0 `(grid, category)` takes categories 0..5 = races (face
+  list for *that* race), 6 = every face (0x140171ad0, DLC-gated), 7 = supporter-pack faces; the pick handler
+  0x1401c2b20 copies the picked face to the hero with no race check.
+- Proof in game (launch 5, 03:28, no mod changing faces besides custom-portraits): a Dwarf Wizard "Thordan"
+  given face `face_601` (its `race = "slugman"` only) from the Slugmen category; the new game's autosave holds
+  `face_name = "face_601"`, `race = "dwarf"`, and the HUD shows the slug face.
 - A data-patch mod (`any-race-faces`, widening every `hero_faces` `race` list, built from the install) was
   built and seen working in game (launch 1: every category then listed all 95 faces, own race first; the
   one random face rolled on a race change was a native one). It only blurred the categories, so it
@@ -74,7 +80,11 @@ Design (save-safe by one invariant: a picture's name never reaches a save file):
 - Random faces (creator race change, "Random Party") never pick a picture: optional detours of the random
   face 0x140187730 (flag) and the face list 0x140171890 (while the flag is set, the pictures are dropped from
   the list if any game face is left). Without these patterns the rest works (logged).
-- Menu: the folder, its problems, and per party hero a picker (game face or any picture).
+- Menu: the folder and the files that were skipped (read-only). A per-hero picker for existing heroes was
+  written but removed before merge: it couldn't be tried in game (the F10 menu wouldn't scroll down to the
+  mod with uinput wheel, drag at x 2070..2104, or Tab, in two sessions), so it isn't shipped. Its code is in
+  commit d292b77 if someone wants to finish it (sets the hero's face via the table entry and remembers the
+  old face as `fallback`).
 - `on_unload` (mod turned off in the menu) gives heroes with a picture their game face, since the writer
   detour goes away.
 - The save-slot preview (0x140149320) reads `face_name` from the save, so it shows the game face (cosmetic).
@@ -108,9 +118,14 @@ Test pictures (made for the test, not committed): `qol_smiley.png` 60x70 (yellow
 7. Random faces (launch 4, picture folder back, mod on): 10 x "Random Party" = 40 random heroes, none with a
    picture (pixel check for the pictures' background colours: 0 in every roll; ~3 expected without the
    guard).
-Not tested in game: the menu picker for an existing hero (the F10 menu wouldn't scroll down to the mod with
-uinput wheel or drag this session), turning the mod off mid-session (`on_unload` path), a GL context change
-(texture objects would need re-uploading; the game itself never changed context in these runs), Windows.
+Not tested in game: turning the mod off mid-session from the menu (`on_unload` gives heroes with a picture
+their game face; same F10 problem), a GL context change (texture objects would need re-uploading; no
+"GL context changed" line in any log of these runs), Windows. Launch 5 also restored saves from a full
+backup of the remote folder taken just before it (all files compared equal afterwards).
+Save restore note: launch 1's new game overwrote `save_auto` / `qol_save_auto.toml`, which this lane hadn't
+backed up; they were restored from the creation lane's backup
+(`night-creation/backup/remote/`, 306933 bytes, 2026-12-02 14:48:40, the same size and time the files had
+when other lanes restored them earlier). Coordinator: confirm that copy is the baseline.
 
 ### README paragraph (ready to paste)
 
@@ -122,8 +137,7 @@ isn't there): 60x70 pixels like the game's faces (other sizes are scaled to that
 exact multiple such as 120x140). File names may use letters, digits, `_` and `-`. A picture named
 `<name>_blink.png` next to `<name>.png` is shown when the hero blinks; without one the face doesn't blink.
 A name ending in `_f` marks the face as female. The pictures are offered at character creation in every
-race's face list (among the human faces under Humans, at the end of the others), and the mod menu (F10) can give any hero of the party a picture or
-its game face back. Random faces ("Random Party", a race change) never pick your pictures. Saves keep one
+race's face list (among the human faces under Humans, at the end of the others). Random faces ("Random Party", a race change) never pick your pictures. Saves keep one
 of the game's faces (the hero's earlier face, or the first face of its race), so a save loads fine without
 the mod or without the picture: the hero then shows that face, and the picture comes back when both are
 there again. New pictures are read when the game starts. On by default (it changes nothing without

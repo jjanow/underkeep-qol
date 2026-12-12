@@ -20,8 +20,7 @@
 //!   picture, the hero shows the game's face, never a blank one.
 //! - **Random faces** (a race change, "Random Party") never pick a picture
 //!   ([`random`]).
-//! - **Existing heroes:** the menu lists the party; each hero can take any
-//!   picture or go back to the game's face.
+//! - The menu shows the folder and any file that was skipped.
 
 pub mod face;
 pub mod files;
@@ -199,11 +198,6 @@ unsafe fn register(game: &Game, portraits: &[Portrait]) -> bool {
         }
         true
     }
-}
-
-/// Whether picture `stem` is in the game (registered and in the table).
-fn available(stem: &str) -> bool {
-    lock(&REGISTERED).iter().any(|s| s == stem)
 }
 
 /// Gives the hero at `hero` the face named `name` from the table.
@@ -437,62 +431,6 @@ impl Mod for CustomPortraits {
         ));
         for p in &folder.problems {
             ui.label(p);
-        }
-        let Some(game) = *lock(&GAME) else { return };
-        let heroes = savehook::party_heroes();
-        if heroes.is_empty() || folder.portraits.is_empty() {
-            return;
-        }
-        ui.separator();
-        for h in heroes {
-            // SAFETY: the party's heroes, read on the game's thread (the
-            // overlay draws there).
-            let current = unsafe { face::hero_face_name(h.ptr) }.unwrap_or_default();
-            let shown = stem_of(&current).unwrap_or("(game face)").to_owned();
-            let mut pick: Option<Option<String>> = None;
-            ui.horizontal(|ui| {
-                ui.label(h.key.split_once(':').map_or(h.key.as_str(), |(_, n)| n));
-                egui::ComboBox::from_id_salt(("qol_portrait", h.index))
-                    .selected_text(&shown)
-                    .show_ui(ui, |ui| {
-                        if ui
-                            .selectable_label(stem_of(&current).is_none(), "(game face)")
-                            .clicked()
-                        {
-                            pick = Some(None);
-                        }
-                        for p in &folder.portraits {
-                            if available(&p.stem)
-                                && ui.selectable_label(shown == p.stem, &p.stem).clicked()
-                            {
-                                pick = Some(Some(p.stem.clone()));
-                            }
-                        }
-                    });
-            });
-            match pick {
-                Some(Some(stem)) => {
-                    let mut all = lock(&HEROES);
-                    let st = all.entry(h.key.clone()).or_default();
-                    if stem_of(&current).is_none() && !current.is_empty() {
-                        // Its own face is what saves keep.
-                        st.fallback = Some(current.clone());
-                    }
-                    st.pending = None;
-                    drop(all);
-                    // SAFETY: as above.
-                    unsafe { give_face(&game, h.ptr, &face_name(&stem)) };
-                }
-                Some(None) => {
-                    // SAFETY: as above.
-                    let faces = unsafe { game.table.faces() };
-                    if let Some(fb) = unsafe { fallback_for(&faces, h.ptr, Some(&h.key)) } {
-                        unsafe { give_face(&game, h.ptr, &fb) };
-                    }
-                    lock(&HEROES).remove(&h.key);
-                }
-                None => {}
-            }
         }
     }
 }
