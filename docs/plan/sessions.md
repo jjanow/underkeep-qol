@@ -2,6 +2,11 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-11 (section 9 build): built all 14 section 9 balance mods. Groundwork first on main: patches built from settings
+  (`Mod::settings_patches`, `runtime::patchtext`), a `replace` patch op (no game strings copied), the formula module in
+  the runtime (`floor`, per-level lists). Nine data mods on main, five hook mods in four parallel lanes (new shared points
+  RangedAttack and AttackResult). One Proton pass: everything loads, every patch applies, no bugs; four checks not
+  reached (PLAN "Next" 1). Corrections in research.md: 0x1401328d0 is the melee driver; casting Riposte does pierce.
 - 2026-12-11 (groundwork finished): all section 9 groundwork finished and tested in game in parallel lanes:
   PaySkillCost and melee attack shared points (eight arguments), the debug probe, mouse-wheel events; RE showed the
   skill slot and the sort comparator need no shared point. Two Proton passes all green. The section sign is gone from

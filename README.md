@@ -20,18 +20,15 @@ current game version, 1.0.7. Older game versions aren't supported: Steam
 always updates the game to the latest version. The loader, overlay (F10 / L3+R3), manager and the first six mods are
 tested on Windows and on Linux with Proton; `item-highlight` (new in 1.0.2;
 group colors, apple trees, campfires, torches and see-through items in
-1.0.19) only on Linux with Proton so far, as is `melee-accuracy` (new in 1.0.5; its
-formula choices, new in 1.0.6, haven't been tried in game yet) and
+1.0.19) only on Linux with Proton so far, as is `melee-accuracy` (new in 1.0.5;
+its formula choices new in 1.0.6) and
 `learned-recipes` (new in 1.0.7) and extra-skill-slots' game tooltip (new in 1.0.10)
 and `shop-sort` (new in 1.0.11) and `party-numbers`, `enemy-health` and
-`hidden-stats` (new in 1.0.13, tested on game 1.0.6) and `item-cooldowns`
-(new in 1.0.16);
-hidden-stats' Spell Mana Cost row (new in 1.0.17) and
-item-highlight's dug graves and floor braziers (new in 1.0.19) haven't been tried in game
-yet, and the manager keeping other launch options when it sets ours (new in
-1.0.14) is unit-tested only. On game 1.0.7 (version 1.0.20) a Blood Mage
-cast, an item on cooldown, `learned-recipes` and `shop-sort` haven't been
-tried in game yet; the other mods have, with Proton. `weapon-swap` is
+`hidden-stats` (new in 1.0.13; its Spell Mana Cost row new in 1.0.17) and
+`item-cooldowns` (new in 1.0.16); item-highlight's dug graves and floor braziers
+(new in 1.0.19) haven't been tried in game yet, and the manager keeping other
+launch options when it sets ours (new in 1.0.14) is unit-tested only. Every
+mod has been tried on game 1.0.7 with Proton. `weapon-swap` is
 retired since game 1.0.7 added weapon sets (see its section). The balance mods from
 players' suggestions (`provoking-shout` to `blood-lance`, see their section) are on the main branch, not in a
 release yet; they were tried with Proton on game 1.0.7. Steam Deck and macOS bottles are

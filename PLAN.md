@@ -23,33 +23,25 @@ under the item they concern ("decided 2026-11-14", "the user's decision"); there
 ## Where we are
 
 Sections 0–5, 7 and 8 are done; all 14 mods of section 6 are released. Latest release **v1.0.20** (2026-12-11) for
-game 1.0.7 ("Weapon Swap"). The five open section 6 items are released: four are Proton-tested, `melee-accuracy`
-formulas still needs its Proton check, and all five need Windows. **Section 9: 14 balance mods built and
-Proton-tested on main, unreleased** (done.md section 9): nine data mods (`provoking-shout`, `divine-guard`,
-`invisibility-cooldown`, `quickshot`, `ranger-unarmed`, `stillstrike`, `alchemy-recipes`, `spell-impact`,
-`scarlet-shackles`) and five hook mods (`feel-the-flow`, `dex-crit`, `riposte`, `flame-of-conviction`, `blood-lance`;
-Bloodfall bones in `bloodmage-cost`), all off by default. Six section 9 items stay open (backlog.md).
+game 1.0.7 ("Weapon Swap"). The five open section 6 items are released and Proton-tested; all five need Windows.
+**Section 9: 14 balance mods built and Proton-tested on main, unreleased** (done.md section 9), all off by default;
+every in-game check passed except one sub-check (walls stopping Blood Lance's pierce). Also unreleased: an
+`inventory-sort` fix (sort on every character sheet tab in 1.0.7). Six section 9 items stay open (backlog.md).
 
 ## Next, in order
 
-1. Open in-game checks of the new section 9 mods (`grep -n '\[ \] In game 1.0.7' docs/plan/done.md`): Riposte counter
-   on a dodge, Blood Lance area and pierce on a group, Provoking Shout immunity in combat (non-slugman Warrior),
-   Flame at 5 Zeal, feel-the-flow `mana_on_hit` / `spell_cost`, 2-round paralyzes. Then a release (user decides).
+1. A release of the section 9 mods and the `inventory-sort` fix (user decides). Known: Bloodfall's tooltip still
+   says 1 bone with `bloodfall_bones` > 1.
 2. Rest of section 9 (backlog.md): ranged QoL display, `ranged-balance`, `forgetfulness-potion`, protection text,
-   `no-starting-skill`, `bone-count`. Possible follow-up: CanCastSkill as a shared point (feel-the-flow spell_cost
-   still needs the full mana to start a cast).
+   `no-starting-skill`, `bone-count`. Possible follow-ups: CanCastSkill as a shared point (feel-the-flow
+   spell_cost still needs the full mana to start a cast); Bloodfall's tooltip bone count.
 3. Section 10 players' feature requests (backlog.md section 10): scope decided per item 2026-12-11; `new-races`,
    `new-classes` and `tavern-crow` dropped (done.md section 10). Large ones: `stat-allocation` point-buy overlay,
    `custom-portraits` texture loading. Map editor: sister repo `jjanow/underkeep-map-editor`.
-4. Game 1.0.7 in-game checks not done yet (Proton): `learned-recipes`, `shop-sort` (both need the shop recipe), an
-   item on cooldown, rest of `inventory-sort` and `melee-accuracy`, a MonsterKilled from a spell kill
-   (`grep -n '\[ \] In game 1.0.7' docs/plan/*.md`).
-5. `melee-accuracy` formulas: Proton check of `ranged_mirror` and a broken custom formula; Windows.
-6. Windows: `party-numbers`, `enemy-health`, `hidden-stats` (plus Spell Mana Cost with Archmage items in game),
-   `item-cooldowns`.
-
-Open sub-checks inside done items (item-highlight in-game objects, melee-accuracy, learned-recipes, shop-sort; mostly
-Windows): `grep -n '\[ \]' docs/plan/done.md`.
+4. Small Proton leftovers (`grep -n '\[ \]' docs/plan/done.md`): walls stop Blood Lance's pierce; `inventory-sort`
+   merging split stacks (no way to split a stack found in 1.0.7); a successful class-skill cast from an extra slot.
+5. Windows: `melee-accuracy` formulas, `party-numbers`, `enemy-health`, `hidden-stats`, `item-cooldowns`, and the
+   open Windows sub-checks in done.md (item-highlight in-game objects and others).
 
 ## Parked branches
 
@@ -61,9 +53,10 @@ None.
 
 ## Last session
 
-2026-12-11 (latest): built all 14 section 9 balance mods. Groundwork first on main: patches built from settings
-(`Mod::settings_patches`, `runtime::patchtext`), a `replace` patch op (no game strings copied), the formula module in
-the runtime (`floor`, per-level lists). Nine data mods on main, five hook mods in four parallel lanes (new shared points
-RangedAttack and AttackResult). One Proton pass: everything loads, every patch applies, no bugs; four checks not
-reached (PLAN "Next" 1). Corrections in research.md: 0x1401328d0 is the melee driver; casting Riposte does pierce.
+2026-12-12: PLAN "Next" items 1, 4 and 5 (in-game checks) done in two lanes sharing the game by a lock, four
+Proton launches. Combat lane: all six section 9 combat checks pass (crit immunity under the Shout, Riposte on a
+dodge, Flame at 5 Zeal, feel-the-flow hit and cost modes, 2-round paralyzes, Blood Lance area and pierce), plus
+`ranged_mirror`, Righteous Strike, the formula-error toast, the bonus restore and a Fireball kill through
+MonsterKilled. Shop lane: `learned-recipes`, `shop-sort`, `item-cooldowns`, `hidden-stats`, extra skill slots pass;
+one `inventory-sort` bug fixed (1.0.7 sheet tabs are HUD modes 7–9). No other mod bugs.
 Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
