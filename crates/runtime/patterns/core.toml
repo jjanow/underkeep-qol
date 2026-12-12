@@ -89,12 +89,35 @@ pattern = "45 85 C0 0F 8E ?? ?? ?? ?? 48 89 6C 24 18 48 89 7C 24 20 41 56 48 83 
 # has uses_dexterity (Item+0x124), then on DEX (Hero+0x110). Found from the
 # evasion fields it subtracts; the only other functions that do are the
 # ranged attack (0x140134690, uses Hero+0x168 = DEX x 9 + bonuses, minus
-# Monster+0x138 ranged evasion and +0x130), thrown items (0x1401328d0, 100
+# Monster+0x138 ranged evasion and +0x130), thrown items (0x140133760, 100
 # minus the melee evasions, ignores hero stats) and
 # Hero::SkillAddStatusEffectToEnemy (a status chance, not a hit roll).
-# (Was melee-accuracy's own pattern.)
+# Its only caller besides Riposte is the melee driver 0x1401328d0 (from
+# Hero::CastSkill and the attack command). The result struct: +0x04 int 0
+# landed / 1 missed / 2 out of reach, +0x08 byte no damage, +0x09 byte
+# critical, +0x0c int damage. (Was melee-accuracy's own pattern.)
 [melee_attack]
 pattern = "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 D0 F6 FF FF 48 81 EC 30 0A 00 00 0F 29 B4 24 20 0A 00 00"
+
+# One ranged shot of a hero, 0x140134690 in 1.0.7: (Hero*, int, Monster*
+# target, Item* weapon, a5, skill, a7), void. Rolls the hit on Hero+0x168
+# minus Monster+0x138 ranged evasion and +0x130 evasion; the result struct
+# (melee_attack's layout) is a local passed to attack_result. Called only
+# by the ranged driver 0x140133ce0 (three sites: the shot, a second shot,
+# a ricochet to another target). Found as the other function reading the
+# ranged evasion (see melee_attack); the second argument is passed in edx
+# (an int), so it can be a shared point.
+[ranged_attack]
+pattern = "48 89 5C 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 30 FD FF FF 48 81 EC D0 03 00 00 0F 29 B4 24 C0 03 00 00"
+
+# An attack's combat log line, 0x1401293a0 in 1.0.7: (const Result*,
+# const String* attacker_name, Monster* target), void. Picks
+# hero_attack_missed / _from_back_line / _no_damage / _normal_hit /
+# _critical_hit from the result. Callers: melee_attack (2), ranged_attack
+# (2: hit and miss paths), the thrown attack 0x140133760 (2) and skill
+# damage 0x140186220 (1). Found from those text keys.
+[attack_result]
+pattern = "40 55 53 56 57 41 54 41 56 41 57 48 8D AC 24 50 FD FF FF 48 81 EC B0 03 00 00"
 
 # ---- HUD (runtime::hud) ----
 
