@@ -211,8 +211,20 @@ panic in any of the three logs.
   extra stable mutation(s) rolled` (twisted_blood_stable 2). That build's log line didn't count the mutations;
   the count (before -> after) was added afterwards (see launch 4).
 
+- Launch 4 (lock 03:06-03:11; build with `Mod::item_fallbacks`; new-equipment **off**, **no**
+  `item_fallbacks.toml`, as on a second machine): save_2 patched with the Fox ring in the bag and a War Pick
+  entity lying on the floor (dynamic id, (-21,-48)). It loads without the fatal error: `unknown def
+  item_qol_war_pick: using item_flail` and `... item_qol_ring_of_the_fox: using item_ring_of_whisper`. The
+  ring's tooltip shows the raw key `item_qol_ring_of_the_fox` as its name (its text belongs to the disabled
+  mod) with the Whispering Ring's stats (Dexterity +1, Evasion +2%). F5: the quicksave still writes
+  `def_name = "item_qol_ring_of_the_fox"` and the floor entity `def = "item_qol_war_pick"` (names kept).
+- Launch 5 (new-equipment and race-traits on): loaded that quicksave: no fallback lines, the ring is the Ring of
+  the Fox again (name, Dexterity +1, Melee critical hit chance +2%, its description). Quit without Saving ->
+  New Game -> Create Party -> Random Party: `Raven hero ...: rolled 1 extra stable mutation(s); stable
+  mutations 1 -> 2`.
+
 Not tested in game: Fast Learner's 20% experience and Beastwarden's 3 armor vs animals (data patches applied,
-numbers not read off a sheet); the Eye Stalks hit chance bonus; the Twisted Blood mutation count on the sheet
-(only the log); the Stonebound and Twisted Blood text patches in languages other than English; new items other
-than the two rings (all 11 defs applied, only Barlo's shop opened); uninstalled-runtime behaviour (documented
-from code).
+numbers not read off a sheet); the Eye Stalks hit chance bonus;  the Stonebound and Twisted Blood text patches in languages other than English; new items other
+than the two rings and the War Pick as a floor entity (all 11 defs applied; only Barlo's shop opened); the
+Char-tab trait tooltips; uninstalled-runtime behaviour (documented from code); a floor item with the mod off
+and no runtime at all (the fatal case, from code only).
