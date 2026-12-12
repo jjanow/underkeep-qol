@@ -234,7 +234,8 @@ rip = { disp = 3, len = 7 }
   (never pruned), for items a later version of the mod drops.
 - `runtime::texture` turns PNG files into game textures and sprites with the
   game's own texture function (`custom-portraits` uses it for faces; item
-  icons would work the same way). Upload on the render thread, from
+  icons would work the same way). The mod brings the three engine patterns
+  `Resources` needs in its own patterns.toml (see `custom-portraits`'). Upload on the render thread, from
   `on_frame`. No game art in the repo: pictures come from the player.
 - A setting the player writes a formula into uses `uk_qol_runtime::formula`
   (numbers, `+ - * /`, parentheses, `min`, `max`, `floor`, and the
@@ -351,7 +352,8 @@ Positions come from `uk_qol_runtime::hud`, in overlay points:
   `hud::face_rect_name(i)` their portrait. `hud::bar_offset()` is where a
   portrait's HP bar starts (the second bar is `hud::SECOND_BAR_DY` lower);
   `hud::hero_bar_centre(i, n)` is the centre of hero `i`'s bar `n` (0 HP,
-  1 the second bar; `bar_geometry` and `bar_centre` underneath), and
+  1 the second bar; `bar_geometry` and `bar_centre` underneath) in GUI
+  space (map it with `hud::to_screen`), and
   `hud::outlined_text` paints a number on it as `party-numbers` and
   `bone-count` do. `hud::gui_rect(name)` gives the same rect in the game's
   GUI space.

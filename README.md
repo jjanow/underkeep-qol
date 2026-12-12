@@ -30,7 +30,10 @@ release yet, and tried with Proton on game 1.0.7: the balance mods from players'
 (`provoking-shout` to `ranger-hunting`, see their section), the new mods `bone-count`,
 `no-starting-skill`, `stat-total`, `stat-allocation`, `skill-cycle`, `new-equipment` and
 `custom-portraits`, and new features in `enemy-health`, `hidden-stats`, `inventory-sort`,
-`extra-skill-slots`, `melee-accuracy`, `feel-the-flow` and `bloodmage-cost`. Steam Deck and macOS bottles are
+`extra-skill-slots`, `melee-accuracy`, `feel-the-flow` and `bloodmage-cost`. Not tried in game yet:
+`enemy-health` showing the ranged resistance `ranged-balance` applies, its hit line following
+`melee-accuracy`'s `ranged_mirror` choice, and `stat-allocation`'s last change (no buttons on the
+class step). Steam Deck and macOS bottles are
 expected to work but haven't been tested; reports are welcome in the
 [issues](https://github.com/jjanow/underkeep-qol/issues).
 
@@ -150,7 +153,9 @@ from a terminal).
 
 **Uninstalling**: if you used weapon-swap's second weapon slot before game
 1.0.7, load and save each save that had a weapon in it first, so the weapon is
-back in the game's save (see [`weapon-swap`](#weapon-swap)); close the game,
+back in the game's save (see [`weapon-swap`](#weapon-swap)). If you used
+[`new-equipment`](#new-equipment), pick up or sell its items lying on a level's
+floor first (see its section). Close the game,
 then **Uninstall** in the manager (`uk-qol uninstall`). On Linux remove the
 launch option too. The files next to your saves are kept, so reinstalling
 later brings the mods' state back.

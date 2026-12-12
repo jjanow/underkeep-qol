@@ -2173,7 +2173,9 @@ Section 10 items built 2026-12-12 (night run) and moved from backlog.md (game 1.
         `can_queue_hero_action(2)` (0x140141c50) **or** the HUD's input check (not `HudInputBlocked`
         0x1400545b0, game state 0x14043eb50 != 3, menu state 0x140440780 == 0, HUD modal 0x1404435bc == 0, HUD
         mode 0x140442598 in 1..3, 6..9 or 10), and interaction mode 0x140444ee4 == 0; plus game state 4. So in or
-        out of combat, never during a target pick or with the skill panel open.
+        out of combat, never during a target pick or with the skill panel open. (Left alone: `extra-skill-slots`'
+        `g_interaction_mode` pattern and the runtime's core one resolve to 0x1404435bc, the dword inventory-sort
+        calls `hud_modal`; it behaves as an interaction mode: 1 target pick, 4 skill panel, 5 shop.)
       - The write is the 8-byte pair at `Hero+0x288`, (state index, -1) or (-1, equipment slot), as the picker
         0x140209070 writes it; the current pair is read as the game reads it. An unknown pair (nothing selected,
         or a passive) starts at the first choice forward, the last backward; one skill: no change. The game's
