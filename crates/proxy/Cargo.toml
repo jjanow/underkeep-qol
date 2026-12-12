@@ -43,6 +43,7 @@ uk-qol-mod-flame-of-conviction.workspace = true
 uk-qol-mod-blood-lance.workspace = true
 uk-qol-mod-no-starting-skill.workspace = true
 uk-qol-mod-stat-total.workspace = true
+uk-qol-mod-stat-allocation.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
