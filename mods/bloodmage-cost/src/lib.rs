@@ -17,8 +17,12 @@
 //! The count is restored right after, and also at the start of
 //! `Hero::LoseHP` (called only from `PaySkillCost`'s health path), so the
 //! damage, death handling and anything they trigger see the real inventory.
-//! Nothing else runs in between: the game logic is single-threaded, and
-//! neither function touches the inventory except through that scan.
+//! Nothing else of the game runs in between: the game logic is
+//! single-threaded, and neither function touches the inventory except
+//! through that scan. Mods loaded after this one that also hook
+//! `PaySkillCost` run inside that window (their callbacks are inside this
+//! one's `next`), so they see the count at 0 for a Blood Mage paying with
+//! health.
 //!
 //! The mode is per hero, keyed `<hero_id>:<name>`, switched with a hotkey
 //! for the selected hero or by clicking the badge the mod draws on each

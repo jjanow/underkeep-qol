@@ -217,7 +217,7 @@ points when a second mod needs them, by moving the owning mod (`bloodmage-cost`,
       (`melee-accuracy`; `feel-the-flow`'s mana-on-hit mode), the skill slot (`extra-skill-slots`; only if
       `skill-cycle` ends up hooking it). Each: add the point, move the owning mod onto it, re-test that mod in
       game.
-      **Built (2026-12-11, agent lane):** points take eight integer arguments now (four registers, four stack
+      **Built (2026-12-11):** points take eight integer arguments now (four registers, four stack
       slots; safe for shorter functions, reasoning and disassembly check in the `runtime::shared` module doc);
       `PaySkillCost` (core pattern `pay_skill_cost`, 0x140185c80) and `MeleeAttack` (`melee_attack`,
       0x140130e10) added, both patterns moved from the mods into core.toml and checked on the 1.0.7 exe.

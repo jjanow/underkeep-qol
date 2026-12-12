@@ -66,7 +66,7 @@
 //!   frame and calls `dispatch`); they don't take the address of a
 //!   parameter and don't tail-call with stack arguments (which would
 //!   overwrite the incoming area). Checked in the disassembly of the
-//!   release DLL (2026-12-11): each `detour_N` is `sub rsp, 0x68`, two
+//!   release DLL (2026-12-11): all four `detour_N` are `sub rsp, 0x68`, two
 //!   16-byte loads of the entry `[rsp+0x28]..[rsp+0x48]`, stores into its
 //!   own frame only, `call dispatch`; the trampoline call
 //!   (`dispatch`'s closure) puts the four extra arguments at
@@ -129,20 +129,22 @@ pub enum Point {
     /// from the party inventory (the first item of item type 16 with a
     /// stack > 0) or, with none, health through `Hero::LoseHP` (after the
     /// equipped items' "red_mask" reductions; `skill_crimson_renewal` takes
-    /// no bone). Returns at once if `cost <= 0`. Only caller:
+    /// no bone). It starts with `test r8d, r8d; jle`: a cost <= 0 branches
+    /// away at once. Only caller:
     /// `Hero::CastSkill`, once per cast. `bloodmage-cost` subscribes to it:
     /// for a Blood Mage paying with health it zeroes the party inventory's
     /// count around its `next`, so callbacks loaded after it see an empty
     /// inventory for that call.
     PaySkillCost,
     /// A hero's melee attack (0x140130e10 in 1.0.7): `(Result* out,
-    /// Hero* hero, Monster* target, Item* weapon, a5, Skill* skill, a7)
-    /// -> out`, seven arguments (`a5`..`a7` on the stack; `skill` is the
-    /// weapon skill, null for a plain attack). Rolls the hit (`100 +
+    /// Hero* hero, Monster* target, Item* weapon, a5, skill, a7) -> out`,
+    /// seven arguments (`a5`..`a7` on the stack; `skill` is the weapon
+    /// skill pointer, null for a plain attack). Rolls the hit (`100 +
     /// Hero+0x164 - Monster+0x134 - Monster+0x130`, at +0x135), then the
     /// damage. Called by the hero attack routine once per melee hit (plain
-    /// attacks, weapon skills, a second hit with another item, Riposte's
-    /// counter), so a few times a round in a fight. `melee-accuracy`
+    /// attacks, weapon skills, a second hit with another item) and by
+    /// Riposte's counter (0x14017def0, no skill), so a few times a round in
+    /// a fight. `melee-accuracy`
     /// subscribes to it: it raises the hero's `Hero+0x164` around its
     /// `next`, so callbacks loaded after it see the raised value.
     MeleeAttack,
