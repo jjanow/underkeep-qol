@@ -13,7 +13,7 @@ type = "enum"
 choices = ["mana_on_kill", "mana_on_hit", "spell_cost"]
 default = "mana_on_kill"
 label = "Mode"
-description = "What Feel the Flow adds. mana_on_kill: every wizard with the skill gets mana whenever the party kills an enemy, by any means. mana_on_hit: the wizard gets mana when their own melee or ranged weapon attack hits and deals damage (not spells, not thrown items). spell_cost: the wizard's skills cost less mana (never below 1); the wizard still needs the full cost in mana to start casting, and the skill tooltip shows the full cost. The max mana bonus stays in every mode."
+description = "What Feel the Flow adds. mana_on_kill: every wizard with the skill gets mana whenever the party kills an enemy, by any means. mana_on_hit: the wizard gets mana when their own melee or ranged weapon attack hits and deals damage (not spells, not thrown items). spell_cost: the wizard's skills cost less mana (never below 1), and the wizard can start casting with the reduced cost in mana; the skill tooltip still shows the full cost. The max mana bonus stays in every mode."
 
 [[settings]]
 key = "mana_per_kill"
