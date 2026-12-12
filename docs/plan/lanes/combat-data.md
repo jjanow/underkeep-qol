@@ -53,3 +53,115 @@ English-fallback spot check. Game 1.0.7, exe sha256 97d0124c...; addresses are 1
   (Shop::SaveState 0x14019fb30 / RestoreState 0x14019fe00): per shop a list of `{item, balance}`; a positive
   balance for an item not in the stock list (an item the player sold) is added to the stock. So an item sold
   to a merchant lives on in the save's shop state.
+
+## race-traits (built 2026-12-12)
+
+- Mod `mods/race-traits`, balance, **off by default**. Patterns: `init_race_traits` 0x140173db0,
+  `stable_mutation` 0x1401740d0 (call in InitRaceTraits' raven tail), `hero_take_damage` 0x14017d060. Shared point:
+  `RecalcStats` (subscribed, the point itself unchanged).
+- Settings (game value -> default): `fast_learner_xp` 10 -> 20, `deep_sight_resist` 3 -> 8, `beastwarden_armor`
+  1 -> 3, `stonebound_armor` per step 1 -> 2, `eye_stalks_hit_chance` none -> 5 (melee and ranged; added to the
+  trait's bonus block), `eye_stalks_fire_damage` 200 -> 300 (%), `twisted_blood_stable` 1 -> 2.
+- Data: one patch file per trait on `def/def.txt` `status_effects.trait_*.bonus`, each with an `expect` on the
+  game's value. Eye Stalks' own bonus is `immunity_to_critical = 1` (all or nothing), so its "scaling" is the
+  added hit chance (the "Nothing escapes your sight" line) plus the bigger fire weakness Pysassin asked for.
+- Code: Stonebound adds `(per_step - 1) x steps` armor after RecalcStats (steps = `(level - 1) / 4 + 1`, the
+  game's own formula); logged once per hero/level/armor change. Eye Stalks scales the incoming fire amount by
+  `percent / 200` before the game's x2 (shields absorb before resist, so with a shield up the absorbed part is
+  scaled too; Molting Season's own x2 stacks as in the game). Twisted Blood calls the stable roller
+  `stable - 1` more times after InitRaceTraits for race 4; InitRaceTraits first removes every trait and mutation
+  (its table covers 0x46..0x4c, 0x64..0x7b, 0x96..0xa4, 0xaa, 0xab, checked), so re-picking the race on the
+  creation screen doesn't pile mutations up. New heroes only (not run on load).
+- Texts: Stonebound "+1" -> "+N" in all 7 languages (each its own patch file); English only: Eye Stalks "Take
+  double Fire damage" -> "triple"/"N%", Twisted Blood "Start with one stable" -> "two". The other languages keep
+  the game's wording for those two lines (not translated: the phrases differ per language).
+- Merge watch: the mod detours `Hero::TakeDamage` 0x14017d060 and `Hero::InitRaceTraits` 0x140173db0; a second
+  detour of either by another lane fails with Busy. InitRaceTraits is also called by the creation screen's race
+  and class pickers (0x14028b470 / 0x14028b590), near the **creation** lane's work.
+
+README paragraph:
+
+```
+- **Stronger racial traits** (`race-traits`, off by default): makes the choice of race matter more, with a
+  setting per race. Human Fast Learner gives 20% more experience (game: 10%), Dwarf Deep Sight 8 elemental
+  resistance (game: 3), Elk Beastwarden 3 armor against animals (game: 1), Stoneborn Stonebound 2 armor at
+  levels 1, 5, 9 and 13 (game: 1), Slugman Eye Stalks adds 5 hit chance and makes fire do 300% (game: 200%),
+  and a Raven starts with two stable mutations (game: one; only heroes made while the mod is on). Existing
+  heroes get the new numbers at once or at the next start of the game.
+```
+
+## ranger-hunting (built 2026-12-12)
+
+- Mod `mods/ranger-hunting`, balance, **off by default**. Pattern `spawn_loot` 0x140147920 (SpawnLoot wrapper).
+  Shared points: `AttackResult`, `MonsterKilled` (subscribed, unchanged).
+- Settings: `mode` = `ranger` (default) | `any_party`; `chance` 1..100, default 30.
+- `ranger`: the AttackResult callback records (target monster, attacker name's byte pointer) for the last 16
+  hits; on MonsterKilled, if the last hit on that monster came from a living party hero of class 3 whose name
+  String shares that byte pointer, and the monster's animal byte (`Monster+0x165`) is set and its entity's def
+  name (`Entity+0x78`) is in the mod's beast list, the mod calls SpawnLoot like `drop_loot` does
+  (`item_food_ham%<chance>`, the entity's tile twice, `&Entity+0x48`, `Entity+0x40`, empty String). Melee,
+  ranged, thrown and skill damage pass AttackResult; damage over time doesn't, so bleed/poison kills don't count.
+- `any_party`: per beast one patch on `def/def_enemy.txt`: `expect`+`set` where the def has its own loot (snake,
+  wolf, Caerlin wolf), else `exists <def>.animal` + `add <def>.loot`. The two modes are exclusive (ranger mode
+  adds no data patch), so no double drops.
+- Beast list (19): giant/Barlo/angry/cave rats, rat queen, snake, wolf, Caerlin wolf, mine worm, burrower,
+  Caerlin and vampire burrowers, giant frogs (2), vulture, basilisk, basilisk boss, wyvern, hypogryph. Left out
+  although the game flags them `animal`: bee, apple critter, vampire beetle, the spiders, mushroom, swamp
+  tentacle, and demo/test/placeholder defs (research.md's 33 counted some of these; the game has 34 `animal`
+  defs). Placed beasts with their own level `loot` (31, e.g. all 12 mine worms) keep it in the any_party mode;
+  level patches belong to the levels lane.
+
+README paragraph:
+
+```
+- **Ranger hunting** (`ranger-hunting`, off by default): beasts can drop a Ham, so a party low on coins can hunt
+  for food. By default only a Ranger's kills count: when a Ranger lands the killing blow on a beast (rats,
+  wolves, snakes, frogs, vultures, burrowers, worms, basilisks, wyverns, hypogryphs), a Ham drops where it fell
+  with the chance you set (default 30%). Bleeding and poison kills don't count. The other mode gives every party
+  the drop on any beast kill (takes effect the next time the game starts). Insects, spiders and plant creatures
+  never drop meat.
+```
+
+## new-equipment (built 2026-12-12)
+
+- Mod `mods/new-equipment`, **off by default**: it changes three shops' stock, and the backlog asks nothing else;
+  being content, the player opts in. No patterns of its own.
+- Loot check (the user's condition): enemy and chest loot spawns as floor entities (SpawnLoot -> 0x140144fe0),
+  so new items go to **shops only**.
+- Items (11, prefix `item_qol_`, def `parent` = a game item, its picture inherited or an existing `icon`):
+  Knight's Sword (item_sword: 5-8, str 6), Hunter's Spear (item_spear: 4-7, dex 5, +2 vs animals), War Pick
+  (item_flail: 7, pierce 4, str 7), Recurve Bow (item_longbow: 3-9, ranged crit 3), Brigandine (item_scale_armor:
+  armor 3, evasion -3, ranged protection 1), Studded Gloves (item_miners_gloves: armor 1, evasion -1, str 3),
+  Scout's Helmet (item_chain_helmet: armor 1, evasion -1, ranged protection 1), Tower Shield (item_iron_shield:
+  armor 4, evasion -8, ranged protection 4), Rings of the Bear (str +1, hp +3), Fox (dex +1, crit 2), Owl
+  (wis +1, mana +3) on `template_item_ring`. Sold one each: Ronan (armorer) the sword, spear, bow, brigandine,
+  gloves, helmet; Brenna the pick, shield, Bear ring; Barlo the Fox and Owl rings.
+- Patches: per item one file on its def document (`exists <parent>.parent`, then the record added field by
+  field so `parent` comes first), per shop one file on `def/def.txt` (`exists <shop>.items`, append), per
+  language one text file (`text_items_<lang>`, name + `_desc`). English plus cs/de/es/fr/pl/ru translated.
+  If an item's def patch failed while its shop line applied, the shop would offer an unknown name; with the
+  runtime installed it shows as the fallback game item.
+- Runtime piece (owned here): `runtime::itemmap`, core pattern `get_def` 0x140104150 (`GetDef`). Detour: when
+  the game's lookup of an object def (type 3) returns null and the name is in the fallback table, it returns the
+  fallback's def. The item factory 0x140142450 passes the asked-for name on to the entity (`Entity+0x78`), so the
+  next save still writes the new name and the item is whole again when the mod is back. The table is
+  `uk_qol/item_fallbacks.toml` (`[items] name = "fallback"`), loaded at startup whether or not the mod is on;
+  `itemmap::remember(&[(name, fallback)])` adds to it (never removes). The new-equipment mod registers its 11
+  items in `on_load`.
+- Uninstall risk (in the mod description and README): with uk-qol removed, bag/equipped new items vanish (logged
+  "Unknown object def"); a new item dropped on a visited level's floor makes that save fail to load
+  (SpawnSavedEntity's fatal error); an item sold to a merchant is in the shop's save state (`balance`), which the
+  game would look up by name (not traced whether that drops silently).
+
+README paragraph:
+
+```
+- **New equipment** (`new-equipment`, off by default): 11 new items in the shops, using the game's own
+  pictures: a Knight's Sword, Hunter's Spear (extra damage to animals) and Recurve Bow from Ronan, a War Pick,
+  Tower Shield and Ring of the Bear (strength and health) from Brenna, a Brigandine, Studded Gloves and Scout's
+  Helmet from Ronan, and the Rings of the Fox (dexterity and critical hits) and Owl (wisdom and mana) from
+  Barlo. Names and descriptions in all seven languages. They are only sold, never found in the dungeon.
+  Before uninstalling uk-qol: new items in your bag or equipped vanish from the save, and a new item lying on
+  the floor of a level you visited makes that save fail to load, so pick it up or sell it first. With uk-qol
+  installed and the mod turned off, new items load as a similar game item and come back when you turn it on.
+```
