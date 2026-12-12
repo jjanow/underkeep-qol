@@ -1,6 +1,6 @@
 //! `race-traits`: racial traits scaled up, a setting per race (backlog.md
 //! section 10, research.md "race-traits"; findings in
-//! `docs/plan/lanes/combat-data.md`).
+//! `docs/plan/done.md` section 10).
 //!
 //! Racial traits are status effects (StatusEffectType ids 0x46..0x4c); the
 //! save stores only their names, and the numbers come from the defs or the

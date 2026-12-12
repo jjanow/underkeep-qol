@@ -1,6 +1,6 @@
 # Patterns for custom-portraits. Format: CONTRIBUTING.md, "Adding a mod".
 # Addresses in comments are 1.0.7 (Steam) VAs. Details:
-# docs/plan/lanes/portraits.md (and done.md once merged).
+# docs/plan/done.md section 10.
 
 # Resource_Get, 0x1400a8ef0: int (ResourceType type, const String& name,
 # bool must_be_loaded). Finds the proxy of a resource by name in the

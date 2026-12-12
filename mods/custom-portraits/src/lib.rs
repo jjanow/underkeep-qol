@@ -1,6 +1,6 @@
 //! `custom-portraits`: the player's own portrait pictures for heroes
-//! (backlog.md section 10 `custom-portraits` part (b); research.md
-//! "custom-portraits"; docs/plan/lanes/portraits.md).
+//! (done.md section 10 `custom-portraits` part (b); research.md
+//! "custom-portraits"; docs/plan/done.md section 10).
 //!
 //! - **Folder:** `uk_qol/portraits/*.png` in the game folder, read at start
 //!   ([`files`]). Each picture becomes a face `qol_portrait_<name>` in the

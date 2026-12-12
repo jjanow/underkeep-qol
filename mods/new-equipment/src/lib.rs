@@ -1,6 +1,6 @@
 //! `new-equipment`: new weapons, armor and rings, sold in the shops
 //! (backlog.md section 10, research.md "new-equipment"; findings in
-//! `docs/plan/lanes/combat-data.md`).
+//! `docs/plan/done.md` section 10).
 //!
 //! Each item is a new def record copying a game item (`parent`) with its
 //! own stats, in the def file of its kind, plus one line in a shop's stock
@@ -75,7 +75,7 @@ const BARLO: &str = "shop_village_barlo";
 use V::{I, L, S};
 
 /// The items. Stats sit between the game's shop tiers: compare the parent
-/// and the items of the same shop (`docs/plan/lanes/combat-data.md`).
+/// and the items of the same shop (`docs/plan/done.md` section 10).
 const ITEMS: [Item; 11] = [
     Item {
         name: "item_qol_knights_sword",

@@ -1,6 +1,6 @@
 //! `ranger-hunting`: beasts drop a Ham, by default only when a Ranger kills
 //! them (backlog.md section 10, research.md "ranger-hunting"; findings in
-//! `docs/plan/lanes/combat-data.md`).
+//! `docs/plan/done.md` section 10).
 //!
 //! Two modes (the setting `mode`):
 //!

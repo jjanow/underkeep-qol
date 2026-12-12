@@ -1,5 +1,5 @@
 //! Unknown items fall back to a vanilla item (PLAN section 10
-//! `new-equipment`; `docs/plan/lanes/combat-data.md`).
+//! `new-equipment`; `docs/plan/done.md` section 10).
 //!
 //! A mod that adds item defs (`new-equipment`) leaves their names in saves:
 //! bag and equipped items, shop balances, and items lying in a visited
