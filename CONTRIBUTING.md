@@ -204,7 +204,9 @@ rip = { disp = 3, len = 7 }
   (`OnMonsterKilled(monster)`), `PaySkillCost`
   (`Hero::PaySkillCost(hero, skill, cost)`, used by `bloodmage-cost`) and
   `MeleeAttack` (the hero's melee attack, seven arguments, used by
-  `melee-accuracy`). A function a mod already detours on its own becomes a
+  `melee-accuracy`, `feel-the-flow`), `RangedAttack` (one ranged shot)
+  and `AttackResult` (the combat log line every attack's result passes
+  through; `feel-the-flow` reads hits there). A function a mod already detours on its own becomes a
   point by moving that mod onto it.
 - To check the shared points in game before a mod uses them (debug and
   testing only, never for players), set `probe_shared = true` under
