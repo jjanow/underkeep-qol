@@ -433,6 +433,13 @@ value = "\"paralyze\" 0 2\r\n"
   Put the checks first, for data a selector can't pin down (a level's
   entity ids, a list position). It guards only the file it's in: ops that
   must apply together go in one patch file.
+- **Levels** take patches like the defs: target `level/<Name>.level`
+  (e.g. `level/West_Dungeon_1.level`); each level is parsed, and patched,
+  when the player enters it. A new static entity needs an id above the
+  level's `last_static_entity_id`, raised with it: the game spawns such an
+  entity into an existing save once (the save stores the raised id). Since
+  levels parse one at a time, a mod whose level patches must apply together
+  checks them all in `on_load` (see `forgetfulness-potion`).
 - **`replace`** changes part of a string: `find` must occur exactly once
   in it (bytes, case-sensitive), or the patch fails. Use it for a script
   line or a number inside a game text, so the patch carries only the

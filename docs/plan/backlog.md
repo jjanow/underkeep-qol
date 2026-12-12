@@ -40,29 +40,12 @@ Built 2026-12-11 and moved to done.md section 9 (with findings and in-game evide
 `divine-guard`, `flame-of-conviction`, `invisibility-cooldown`, `feel-the-flow`, `alchemy-recipes`, `dex-crit`,
 `spell-impact`, `quickshot`, `ranger-unarmed`, `stillstrike`, `scarlet-shackles`, `blood-lance` (plus a Bloodfall bone
 cost in `bloodmage-cost`). Built 2026-12-12 (night run) and moved to done.md section 9: ranged (QoL display and
-`ranged-balance`), the protection text, `no-starting-skill`, `bone-count`, plus two follow-ups (CanCastSkill as a
-shared point for `feel-the-flow`'s `spell_cost`; Bloodfall's tooltip with `bloodfall_bones`). Open below:
-`forgetfulness-potion`.
+`ranged-balance`), the protection text, `no-starting-skill`, `bone-count`, `forgetfulness-potion`, plus two follow-ups
+(CanCastSkill as a shared point for `feel-the-flow`'s `spell_cost`; Bloodfall's tooltip with `bloodfall_bones`).
 
 Open items, in the post's order:
 
-- [ ] `forgetfulness-potion`: move the last Potion of Forgetfulness out of the Tower (point of no return, <30 min
-      before the end). **User's choice (2026-12-11): duplicate it, one copy in Soulforge and one in The
-      Furnace**; the Tower copy goes (user, 2026-12-11: "the Tower potion does not stay"). RE first: how map
-      pickups are placed and whether the save records them (an existing save must not lose or double the
-      potions; may only work for areas not yet visited).
-      **1.0.7 check (2026-12-11):** feasible with caveats, S (M with the extras): level data patches (levels
-      go through the same patch hook; no level patch tried in game yet). The game merges each level with the
-      save by entity id: an id above the save's stored maximum spawns into existing saves once and never
-      again, so no potion is lost. The Tower copy is in a chest on Tower Level 4, read from the level file
-      while unopened. Needs a guard that turns the mod off if an update raises the level's own max id (crash
-      otherwise; the `expect` op is in, 2026-12-11). Saves that already opened the Tower chest get two extra
-      potions (decided below). Details: research.md.
-      **Soulforge level: Outer Halls** (`level_West_Dungeon_1`; the user left the pick to us, 2026-12-11): the
-      first Soulforge level entered and a dungeon like The Furnace, so the potion can't be skipped by taking
-      the other garden.
-      **User's decision (2026-12-11, walk-through):** accept the two extra potions on saves that already opened the Tower chest; say so in the mod's description (no skip code).
-
+None open.
 ### From the earlier post, "Some thoughts on the game balance" (2026-11-15, game 1.0.5)
 
 Each was checked against 1.0.7 on 2026-12-11 (verdicts below, details in research.md). Same rules as above (own mod
@@ -88,18 +71,11 @@ research (done.md section 10) then showed races and classes are compiled into th
 
 Built 2026-12-12 (night run) and moved to done.md section 10: `new-equipment`, `stat-allocation` (as two mods,
 `stat-total` and `stat-allocation`), `skill-cycle`, `inventory-sort` pinned items, `race-traits`, `ranger-hunting`,
-`custom-portraits`. Open below: `post-game`.
+`custom-portraits`, `post-game` (as the mod `pre-ending-save`).
 
 Moddable:
 
-- [ ] `post-game` (lilBugger): keep exploring after the ending, e.g. to hunt missed enemies for the level-15
-      achievement, without a new run or an old save. RE: what the ending does (credits, back to the menu, the
-      save it writes) and whether the party can be put back in the dungeon afterwards. Probably hard; check
-      feasibility before deciding.
-      **1.0.7 check (2026-12-11):** a true post-game is not feasible: the ending tears the game down into
-      cinematic, credits and menu. A "save just before the ending" hook is feasible with caveats (M). Details:
-      research.md.
-      **User's decision (2026-12-11, walk-through):** build the pre-ending save (a separate save copy kept just before the ending; the game's own saves untouched). No true post-game.
+None open.
 
 Done already:
 

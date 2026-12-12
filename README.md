@@ -21,15 +21,14 @@ Underkeep has no official mod support. This project adds it in a way that:
 current game version, 1.0.7. Older game versions aren't supported: Steam
 always updates the game to the latest version. Everything is tested on Linux with
 Proton (Proton runs the game's Windows build); native Windows hasn't been tested.
-Item-highlight's dug graves and floor braziers
-(new in 1.0.19) haven't been tried in game yet, and the manager keeping other
-launch options when it sets ours (new in 1.0.14) is unit-tested only. Every
+The manager keeping other launch options when it sets ours (new in 1.0.14)
+is unit-tested only. Every
 mod has been tried on game 1.0.7 with Proton. `weapon-swap` is
 retired since game 1.0.7 added weapon sets (see its section). On the main branch, not in a
 release yet, and tried with Proton on game 1.0.7: the balance mods from players' suggestions
 (`provoking-shout` to `ranger-hunting`, see their section), the new mods `bone-count`,
-`no-starting-skill`, `stat-total`, `stat-allocation`, `skill-cycle`, `new-equipment` and
-`custom-portraits`, and new features in `enemy-health`, `hidden-stats`, `inventory-sort`,
+`no-starting-skill`, `stat-total`, `stat-allocation`, `skill-cycle`, `new-equipment`,
+`custom-portraits`, `pre-ending-save` and `forgetfulness-potion`, and new features in `enemy-health`, `hidden-stats`, `inventory-sort`,
 `extra-skill-slots`, `melee-accuracy`, `feel-the-flow` and `bloodmage-cost`. Not tried in game yet:
 `enemy-health` showing the ranged resistance `ranged-balance` applies, its hit line following
 `melee-accuracy`'s `ranged_mirror` choice, and `stat-allocation`'s last change (no buttons on the
@@ -62,6 +61,7 @@ expected to work but haven't been tested; reports are welcome in the
 | `stat-allocation` | Point-buy at character creation: - and + buttons move base stat points between STR, DEX, END and WIS within the game's limits for the race and class. |
 | `custom-portraits` | Your own hero portraits: PNG pictures from a folder, offered at character creation; saves keep a game face, so they load without the mod. |
 | `new-equipment` | 11 new weapons, armor pieces and rings in the shops. **Off by default**; read its section before uninstalling uk-qol. |
+| `pre-ending-save` | Two extra saves to keep exploring: "Before the Tower" when the Tower's door to the outside shuts for good, and "Before the ending" when an ending starts. Your own saves are never touched. |
 | `provoking-shout` | While Provoking Shout lasts, the Warrior is also immune to critical hits. **Off by default** (balance). |
 | `divine-guard` | Divine Guard's Armor lasts longer at higher skill levels (1 to 5 turns by default). **Off by default** (balance). |
 | `invisibility-cooldown` | Invisibility gets a cooldown (3 turns by default), so it can't hide the party every single round. **Off by default** (balance). |
@@ -79,6 +79,7 @@ expected to work but haven't been tested; reports are welcome in the
 | `ranged-balance` | Control the last two updates' ranged nerfs: turned on, Dexterity x 10 for ranged hit chance again and 20 points off every enemy's ranged resistance, or your own formulas. **Off by default** (balance). |
 | `race-traits` | Stronger racial traits, a setting per race (Fast Learner, Deep Sight, Beastwarden, Stonebound, Eye Stalks, Twisted Blood). **Off by default** (balance). |
 | `ranger-hunting` | Beasts can drop a Ham, by default when a Ranger lands the last hit. **Off by default** (balance). |
+| `forgetfulness-potion` | The last Potion of Forgetfulness moves out of the Tower (past the point of no return): one in Soulforge's Outer Halls, one in The Furnace. **Off by default**. |
 
 Details for each are in [Mod designs](#mod-designs).
 
@@ -900,6 +901,22 @@ merchant does no harm. With uk-qol installed and this mod turned off, new
 items load as a similar game item (the Ring of the Fox as a Whispering Ring,
 say) and come back when you turn the mod on again.
 
+### `pre-ending-save`
+
+Two extra saves you can load to keep exploring; your own saves, the quick
+save and the autosave are never touched. **"Before the Tower"** is written
+when you meet the wizard on Tower Level 5, the moment the game shuts the
+Tower's door to the outside for good: load it to roam the whole world again,
+for example to hunt the enemies you missed for the level-15 achievement. It
+is taken inside that meeting, which is used up in it, so finish the game
+from your own saves. **"Before the ending"** is written when an ending
+starts (after the last fight or choice); for the Tower endings the way out
+is already shut, so from it you can explore the Tower and the Undertower.
+The next time either moment comes, its save is replaced; delete them in the
+save menu like any other. On by default. Settings: each save's name in the
+list (`save_name`, `pnr_name`), and whether the point-of-no-return save is
+written (`pnr_save`).
+
 ### Balance mods from players' suggestions (game 1.0.7)
 
 These follow players' suggestions on the Steam forum: a player's detailed
@@ -1023,6 +1040,16 @@ settings take effect at once, except where a description says otherwise.
   any_party` gives every party the drop on any beast kill (takes effect the
   next time the game starts). Insects, spiders and plant creatures never
   drop meat.
+- **`forgetfulness-potion`**: the last Potion of Forgetfulness sits in a
+  chest on Tower Level 4, past the point of no return. With this mod that
+  chest no longer holds it, and a copy lies on the floor in Soulforge's
+  Outer Halls (in the long corridor by the west stairs) and another in The
+  Furnace, so a respec is still possible before the end. It works on
+  existing saves: the potions appear the next time you enter those levels,
+  also if you have been there before, and only once. A save that already
+  opened that Tower chest ends up with two extra potions. If a game update
+  changes one of the three levels, the mod turns itself off and says why.
+  No settings.
 
 ## Reliability (for a public release)
 

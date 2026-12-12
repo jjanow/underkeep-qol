@@ -927,6 +927,9 @@ decision, 2026-12-12). No item waits on a Windows check.
   - [ ] In game: a closed chest, a lever or wall button, a keyhole (only
     checked in the disassembly so far), the **H** key itself, and the
     fallback look when the mod is turned on mid-session.
+    2026-12-12 (Proton, 1.0.7): closed chest (Tower Level 4) tinted, plain once opened; **H** flips `shown`;
+    keyhole (Outer Halls `wall_lock_silver` 198) tinted. Still open: a lever or wall button (same Button class as
+    the keyhole), the mid-session fallback look.
   - 2026-11-15: released in 1.0.2 (tag `v1.0.2`). The shader anchor (one
     statement of the game's GLSL, kept verbatim in the mod as its search
     string) was approved by the user.
@@ -945,6 +948,8 @@ decision, 2026-12-12). No item waits on a Windows check.
     stay switches only. Debug log adds priority/hp per decoration.
     - [ ] In game: the forest event boulder, a tree hole, berry bushes,
       village barrels (glow, then stop after use / breaking).
+      2026-12-12 (Proton, 1.0.7): a used berry bush no glow; near an unused one (Fangroot 916) a small sprite
+      glowed and stopped after a click (berries picked not proven). Boulder, tree hole, barrels still open.
   - 2026-11-25 (1.0.19, a player's report): one color per group (items
     `color`, then `color_containers`, `_switches`, `_objects`,
     `_breakables`, `_lights`). Apple trees (`tree2`) go by sprite state:
@@ -966,6 +971,9 @@ decision, 2026-12-12). No item waits on a Windows check.
       marked, unlit and lit campfire, lit and unlit torches, see-through
       copies recolored (debug log), chest, barrels, weapon rack.
     - [ ] In game: a dug grave, a floor brazier, a non-switchable brazier.
+      2026-12-12 (Proton, 1.0.7, H off/on screenshots): undug grave (Fangroot 1722) tinted, dug (`sprite_state 1`)
+      no glow; unlit floor brazier (Outer Halls (-21, -63)) pale yellow with `lights` on. Still open: a
+      non-switchable brazier (`brazier2_non_switchable` 700 at (22, -37), Underkeep Surroundings).
   - Game 1.0.7: `sprite_submit` 0x140150990, `pick_lookup` 0x1401d5660,
     `effect_quad` 0x140154620 are the same code; `behind_overlay`
     0x1401403c0 only reads one of its own struct's fields 0x18 later (the
@@ -1969,6 +1977,43 @@ Section 9 items built 2026-12-12 (night run) and moved from backlog.md (game 1.0
         `131 -> 130`, "130 bones" (also `bloodmage-cost` on the runtime scan). `party-numbers` on the moved hud
         helpers: numbers on all four portraits as before. Not tried: 0 bones (red), `with_mana`.
 
+- [x] `forgetfulness-potion`: move the last Potion of Forgetfulness out of the Tower (point of no return, <30 min
+      before the end). **User's choice (2026-12-11): duplicate it, one copy in Soulforge and one in The
+      Furnace**; the Tower copy goes (user, 2026-12-11: "the Tower potion does not stay"). RE first: how map
+      pickups are placed and whether the save records them (an existing save must not lose or double the
+      potions; may only work for areas not yet visited).
+      **1.0.7 check (2026-12-11):** feasible with caveats, S (M with the extras): level data patches (levels
+      go through the same patch hook; no level patch tried in game yet). The game merges each level with the
+      save by entity id: an id above the save's stored maximum spawns into existing saves once and never
+      again, so no potion is lost. The Tower copy is in a chest on Tower Level 4, read from the level file
+      while unopened. Needs a guard that turns the mod off if an update raises the level's own max id (crash
+      otherwise; the `expect` op is in, 2026-12-11). Saves that already opened the Tower chest get two extra
+      potions (decided below). Details: research.md.
+      **Soulforge level: Outer Halls** (`level_West_Dungeon_1`; the user left the pick to us, 2026-12-11): the
+      first Soulforge level entered and a dungeon like The Furnace, so the potion can't be skipped by taking
+      the other garden.
+      **User's decision (2026-12-11, walk-through):** accept the two extra potions on saves that already opened the Tower chest; say so in the mod's description (no skip code).
+  - Built 2026-12-12 (night run): mod `forgetfulness-potion`, **off by default** (it adds a potion: two copies where
+    the game had one; decided 2026-12-12 (night run)), no settings. Three level data patches, the first level patches
+    applied in game (names `level/West_Dungeon_1.level`, `level/West_Dungeon_3.level`, `level/Tower_Level4.level`):
+    Outer Halls `expect last_static_entity_id = 357`, add entity 358 `item_respec_potion` at (-23, -72) (corridor by
+    the west stairs), last id 358; The Furnace `expect = 208`, entity 209 at (-14, -62), last id 209; Tower Level 4
+    `expect entities[id=34].def = chest_mausoleum1`, then `replace` cuts ` item_respec_potion` out of
+    `entities[id=34].props.loot`.
+  - Cross-file guard: an `expect` only guards its own file and levels parse one by one, so `on_load` dry-runs all
+    three patches against the install's `base/level_*.rfile`; if any fails the mod is "failed" with the reason and
+    the host skips all its patches. Merge rule (MergeLevelEntitiesWithSavedEntities 0x14014d0e0, from 0x14014f3f0):
+    a level entity missing from the save spawns when the save's `levels.<L>.last_static_entity_id` < its id, else it
+    is deleted as picked up; the save stores the patched id, so the potion spawns once.
+  - [x] In game 1.0.7 (Proton, 2026-12-12, saves patched before launch, restored after): unvisited Outer Halls and
+    Furnace (save edits): the potion lies there, tooltip "Potion of Forgetfulness", picked up. Tower Level 4 chest
+    dropped Mega Healing and the green pile, no Forgetfulness. Visited Furnace and Outer Halls (quicksave edited back
+    to a pre-mod visit): game_log "Merging level with saved state (level last static id 209, save 208)" ... "will be
+    spawned"; after pick-up, F5, F9: "(209, save 209)" ... "will be deleted", potion in the bag, none on the floor.
+    Guard: a one-off DLL with the Furnace `expect` at 207 logged the mismatch, status failed, 3 patches fewer, and
+    the Tower chest dropped the potion (vanilla). No pattern miss, no panic. Not tried: a new game walked to
+    Soulforge; turning the mod off on a save holding the raised ids.
+
 ## 10. Players' feature requests
 
 Open section 10 items are in backlog.md section 10.
@@ -2411,3 +2456,41 @@ Section 10 items built 2026-12-12 (night run) and moved from backlog.md (game 1.
         kept. Mod off in config.toml: loads with `face_300`. 10 x "Random Party" = 40 heroes, none with a
         picture (pixel check). No pattern miss, no panic. Not tried: turning the mod off mid-session from the
         menu (`on_unload`), a GL context change (textures would need re-uploading; never seen in the logs).
+
+- [x] `post-game` (lilBugger): keep exploring after the ending, e.g. to hunt missed enemies for the level-15
+      achievement, without a new run or an old save. RE: what the ending does (credits, back to the menu, the
+      save it writes) and whether the party can be put back in the dungeon afterwards. Probably hard; check
+      feasibility before deciding.
+      **1.0.7 check (2026-12-11):** a true post-game is not feasible: the ending tears the game down into
+      cinematic, credits and menu. A "save just before the ending" hook is feasible with caveats (M). Details:
+      research.md.
+      **User's decision (2026-12-11, walk-through):** build the pre-ending save (a separate save copy kept just before the ending; the game's own saves untouched). No true post-game.
+  - Built 2026-12-12 (night run) as mod **`pre-ending-save`** (named for what it does; no true post-game), **on by
+    default** (QoL). Two extra saves, never the game's own slots, quick save or autosave; each holds the mods'
+    sidecar too. Settings: `save_name` ("Before the ending"), `pnr_save` (on), `pnr_name` ("Before the Tower").
+    Second copy added on the coordinator's decision (night run, 2026-12-12): a Tower ending's copy can't walk back out
+    (below), and the request was to hunt missed enemies.
+  - Ending copy: detours GameEnd 0x1402586a0 `(const String* ending)` (only caller the script runner 0x1400dcbc0,
+    `game_end` op 4; it tears the game down first, 0x140257e90), and before it calls SaveState_Build 0x140149c70 and
+    SaveGame_Write 0x1401c5d60 (core `savegame_write`, through `corehooks::address`, so the runtime's save hook
+    writes the sidecar). File `save_before_ending`: the save list 0x1401c3970 lists every `save_*` file, the slot
+    counter 0x1401c5eb0 reads 0 from it, so no numbered slot is touched; the list cache flag (table + 0x20) is
+    cleared after writing. Patterns `game_end`, `save_state_build`, `g_save_table`.
+  - Point-of-no-return copy: the global `open_underkeep_main_door` (set only by `encounter_wizard_first_contact`,
+    Tower Level 5, states `wizard_help` / `wizard_hostile`, and by `encounter_wizard_defeat` `wizard_open_path`)
+    makes Tower Level 1's door 236 at (3, -2) close on spawn and door 84 open to the Undertower, whose only exits
+    are portals. `set_global_int` (ExecuteCommand case 0x7f, 0x1401ca5f0) calls DefTable_SetInt 0x1400fb250 on the
+    global table (0x140443d70 + 8). The mod detours it (`deftable_set_int`, with `deftable_get_int` 0x1400f9d70)
+    and writes `save_before_point_of_no_return` before the value is stored when the table is the global one, the
+    key is that global, the value non-zero and the global still unset. If either pattern misses only this copy is
+    off. It is taken inside the wizard's dialogue, which is used up, so it is for exploring, not finishing.
+  - [x] In game 1.0.7 (Proton, 2026-12-12): ending copy via a test-only patch (pressure plate script
+    `game_end tower_explode`, and a second time from inside an auto-started encounter, as the real endings run):
+    "pre-ending-save: ending tower_explode: saved ...", game_log "Save: Writing file save_before_ending", ending and
+    credits as usual, only that file and its sidecar new; listed first in Load Game, loaded, party moved, the ending
+    did not fire again; a second ending replaced it. Point-of-no-return copy: save edit to Tower Level 5 (3, -6),
+    the meeting, "Ask what must be done": copy written, the dialogue finished normally; the copy has no
+    `open_underkeep_main_door`, a quicksave right after has it = 1. Both saves moved by edit before door 236: with
+    the quicksave the door stayed shut; with "Before the Tower" it was open and five steps south led to Underkeep
+    Surroundings. Copies deleted with the game's Delete (sidecars removed too). No pattern miss, no panic. Not tried:
+    the hostile and guardian-killed paths, a real ending from a full playthrough.
