@@ -71,10 +71,12 @@ with two extra potions. If a game update changes one of the three levels, the mo
 No settings; takes effect the next time the game starts.
 ```
 
-## post-game: pre-ending save (done, tested in game; mod id `pre-ending-save`)
+## post-game: pre-ending and point-of-no-return saves (done, tested in game; mod id `pre-ending-save`)
 
-Mod `mods/pre-ending-save`, on by default (QoL). Setting `save_name` (string, default "Before the ending"): the name
-shown in the Load Game list. Named `pre-ending-save` rather than `post-game` because the user decided against a
+Mod `mods/pre-ending-save`, on by default (QoL). Settings: `save_name` (string, default "Before the ending"), the
+ending copy's name in the Load Game list; `pnr_save` (bool, default on), the point-of-no-return copy; `pnr_name`
+(string, default "Before the Tower"), its name. The second copy was added on the coordinator's decision (night run,
+2026-12-12) for the "hunt missed enemies" use. Named `pre-ending-save` rather than `post-game` because the user decided against a
 true post-game; the coordinator may rename it.
 
 - RE (1.0.7):
@@ -120,28 +122,58 @@ on 002); running that ending again replaced the copy (the list still had one "Be
 launch, test patch removed: the copy loaded with no dialog and no picture, the party turned and walked, nothing
 fired. Deleted through the game's Delete again.
 
-Can the party leave after loading? Read in the level data, not tried: every Tower ending comes after the wizard
+Can the party leave after loading the ending copy? Read in the level data: every Tower ending comes after the wizard
 meeting, whose encounter states set the global `open_underkeep_main_door`. Tower Level 1's stone door 236 at (3, -2)
 (between the stairs down to Underkeep Surroundings and the rest of the Tower) has `on_spawn: [is_global_true
 open_underkeep_main_door] close`, and door 84 at (8, -3) opens instead, to the stairs down to the Undertower, whose
-only exits are the demon portal and Torren's portal encounter. So a pre-ending save from a Tower ending can explore
-the Tower and the Undertower but (unless the map's fast travel works from there, not checked) not walk back out:
-the game's own point of no return. The frog king's bad ending is in the swamp, with the world open. The mod
-description says so. **Question for the user:** for the "hunt missed enemies" use, a second copy taken at the
-point of no return (when `open_underkeep_main_door` is set) would keep the whole world open; not built.
+only exits are the demon portal and Torren's portal encounter. So the ending copy of a Tower ending can explore the
+Tower and the Undertower but not walk back out (fast travel from there not checked); confirmed below with a save
+that had the global set. The frog king's bad ending is in the swamp, with the world open.
 
-Not tried: a real ending (the Tower fights, Torren, the frog king).
+### Second copy: before the point of no return
+
+- Trigger (RE, 1.0.7): the global is set only by `encounter_wizard_first_contact` (Tower Level 5, entity 3, started
+  by pressure plate 6 at (3, -7)) in its `wizard_help` and `wizard_hostile` states, and by `encounter_wizard_defeat`
+  (`wizard_open_path`, the path where the guardian was killed first). Every way through the meeting reaches one of
+  them. The script command `set_global_int` is MazeObject::ExecuteCommand case 0x7f (0x1401ca5f0), which hashes the
+  name and calls DefTable_SetInt 0x1400fb250 on the global-variables table (save manager 0x140443d70 + 8). Op ids
+  from the parser 0x1400e6d30: `game_end` 4, `print_debug` 7 (a no-op in this build), `set_global_int` 0x7f.
+- The mod detours DefTable_SetInt (new pattern `deftable_set_int`) and, through DefTable_GetInt 0x1400f9d70
+  (`deftable_get_int`), writes `save_before_point_of_no_return` before the value is stored when: the table is the
+  global table, the key is `open_underkeep_main_door`, the value is non-zero and the global is still unset or 0
+  (so the defeat path after a hostile meeting doesn't write it again). Every other call passes straight through
+  after two compares; the mod's own save is guarded against re-entry. If either pattern misses, only this copy is
+  off (logged). The copy is taken inside the wizard's dialogue: the meeting is used up in it and does not start
+  again, so the copy is for exploring, not for finishing the game (the description says so). No other mod or the
+  runtime hooks 0x1400fb250 (grep of all patterns).
+- In game (2026-12-12, Proton, one lock turn 03:50-04:05, two launches, saves restored): save_2 moved by a save edit
+  to Tower Level 5 at (3, -6) facing north. One step onto the plate started the meeting; Continue through the texts,
+  "Ask what is happening", then "Ask what must be done": uk_qol.log "pre-ending-save: point of no return: saved
+  "Before the Tower" as save_before_point_of_no_return", game_log "Save: Writing file save_before_point_of_no_return
+  (312611 bytes)". The dialogue finished normally (quest "Whispers of Underkeep" updated). F5 afterwards for
+  comparison. The copy's `gvars` hold `wizard_knows_truth = 1` but no `open_underkeep_main_door`; the quicksave has
+  `open_underkeep_main_door = 1`, `wizard_is_alive = 1`. Load Game listed "Before the Tower"; it loaded with no
+  dialogue, the wizard still floating there, and the party moved.
+- World outside reachable: between launches both saves were moved by a save edit to Tower Level 1 at (3, -3) facing
+  south, in front of door 236 (the walk down from level 5 would have taken many minutes). The quicksave (global set):
+  the stone door shut, W did nothing. "Before the Tower": the door open; after the Tower's first-visit apparition
+  dialogue (the save had never been on level 1), five steps south reached the stairs; game_log "Leaving level: new
+  level Underkeep_Surroundings, spawn location Tower0_up" and the party stood on the forest road outside. Both
+  copies were deleted through the game's Delete afterwards (the runtime removed their sidecars).
+- Not tried: the hostile and guardian-killed paths of the meeting; a real ending from a full playthrough.
 
 README paragraph:
 
 ```
-**Save before the ending** (`pre-ending-save`, on by default). When an ending starts, the game first writes one
-extra save, "Before the ending" in the Load Game list, so you can load it after the credits and keep playing from
-that moment (after the last fight or choice). For the endings in the Tower, the Tower's door to the outside has been
-shut since the meeting with the wizard (the game's point of no return), so from there you can explore the Tower and
-the Undertower but probably not walk back out. Your own saves, the quick save and the autosave are never touched;
-the next ending you reach replaces this one save, and you can delete it in the save menu like any other. Setting:
-the name it shows in the list.
+**Saves before the point of no return and the ending** (`pre-ending-save`, on by default). Two extra saves you can
+load to keep exploring; your own saves, the quick save and the autosave are never touched. "Before the Tower" is
+written when you meet the wizard on Tower Level 5, the moment the game shuts the Tower's door to the outside for
+good: load it to roam the whole world again, for example to hunt the enemies you missed for the level-15
+achievement. It is taken inside that meeting, which is used up in it, so finish the game from your own saves.
+"Before the ending" is written when an ending starts (after the last fight or choice); for the Tower endings the
+way out is already shut, so from it you can explore the Tower and the Undertower. The next time either moment comes,
+its save is replaced; delete them in the save menu like any other. Settings: each save's name in the list, and
+whether the point-of-no-return save is written.
 ```
 
 ## item-highlight spot checks (done for what the save edits could reach)
