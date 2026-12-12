@@ -2,7 +2,16 @@ id = "invisibility-cooldown"
 name = "Invisibility cooldown"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "TODO"
+description = "Gives the Wizard's Invisibility a cooldown (default 3 turns), so it can't be cast as the last action of every round to hide the whole party from every enemy turn. Out of combat nothing changes. A balance change, off by default; it and its setting take effect the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = false
+
+[[settings]]
+key = "cooldown"
+type = "int"
+default = 3
+min = 1
+max = 10
+label = "Cooldown (turns)"
+description = "Turns before Invisibility can be cast again (the game has none). The skill bar and tooltip show it like any other cooldown. Takes effect the next time the game starts."

@@ -2,7 +2,43 @@ id = "stillstrike"
 name = "Stillstrike paralyze"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "TODO"
+description = "Raises the chance and length of the paralyze from the Ranger's Stillstrike (the game's: 25% at level 1 up to 45% at level 5, for one round). Default: 50% up to 90%, for two rounds. Enemies immune to paralysis still are. A balance change, off by default; it and its settings take effect the next time the game starts."
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = false
+
+[[settings]]
+key = "chance"
+type = "int"
+default = 50
+min = 0
+max = 100
+label = "Paralyze chance at level 1 (%)"
+description = "Chance to paralyze at skill level 1 (the game's: 25). Takes effect the next time the game starts."
+
+[[settings]]
+key = "chance_per_level"
+type = "int"
+default = 10
+min = 0
+max = 25
+label = "Extra chance per level (%)"
+description = "Chance added for each skill level above 1 (the game's: 5). With 50 and 10: 50, 60, 70, 80, 90. Takes effect the next time the game starts."
+
+[[settings]]
+key = "duration"
+type = "int"
+default = 2
+min = 1
+max = 5
+label = "Rounds at level 1"
+description = "How many rounds the paralyze lasts at skill level 1 (the game's: 1). Takes effect the next time the game starts."
+
+[[settings]]
+key = "duration_per_level"
+type = "int"
+default = 0
+min = 0
+max = 2
+label = "Extra rounds per level"
+description = "Rounds added for each skill level above 1 (the game's: 0). Takes effect the next time the game starts."
