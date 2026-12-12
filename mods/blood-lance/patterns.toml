@@ -1,1 +1,61 @@
-# Patterns for blood-lance. Format: CONTRIBUTING.md, "Adding a mod".
+# Patterns for blood-lance (the `pierce` setting). Format: CONTRIBUTING.md,
+# "Adding a mod". Addresses in comments are 1.0.7 (Steam) VAs.
+
+# Hero::UseSkill(Hero*, int hero_index, ctx*), 0x140184e10: the cast. It
+# resolves the skill ref at Hero+0x288 (low dword: index into the skill list
+# at +0x280, 0x18-byte entries, def first; else the high dword is an
+# equipment slot), fires the def's `on_cast` script (Blood Lance's only
+# queues its projectile visual, 0x140186100), pays (PaySkillCost), sets the
+# cooldown, then for a `damage` skill (SkillDef+0x20 == 4) hits the target
+# from FindTarget, or with `damage_area` (SkillDef+0x68) every monster on
+# the target's tile (0x140186e90) and the breakables there (0x1401870d0),
+# each through SkillDamageTarget. The mod detours it. Found from its
+# Hero+0x288 read and the "on_cast" string.
+[use_skill]
+pattern = "48 89 5C 24 18 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B F8 44 8B EA 48 8B F9 48 8B 89 88 02 00 00"
+
+# Hero::FindTarget(Hero*, int reach) -> Monster*, 0x140186c80: the combat
+# target (the object whose id is at 0x140443520, if a live monster) when it
+# is on the party's row or column at most `reach` tiles away (1, or 4 for
+# a skill with is_ranged, SkillDef+0x5b1). Reads only; no random rolls.
+[find_target]
+pattern = "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 4C 8B D9 8B DA 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? 83 78 0C 08 0F 85"
+
+# Hero::SkillDamageTarget(Hero*, Monster*, Object*, unused, SkillInstance*,
+# SkillDef*, int zeal), 0x140186220: rolls a skill's damage (the damage
+# range, element bonuses), deals it to the monster (or, with a null monster,
+# to the object) and rolls its status effect. The cast calls it once per
+# target; the mod calls it for each pierced monster. The 4th argument is
+# never read. Found from the PCG step (`48 BB 2D 7F 95 4C`).
+[skill_damage_target]
+pattern = "48 89 5C 24 20 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 48 33 C4 48 89 85 ?? ?? ?? ?? 4D 8B E0 4C 89 44 24 ?? 4C 8B FA 48 8B F9 4C 8B AD ?? ?? ?? ?? 4C 8B B5 ?? ?? ?? ?? 48 BB 2D 7F"
+
+# Map::Cell(u64 xy) -> Cell*, 0x1401a6a60: the level's map cell at (x low
+# dword, y high dword) from its hash map (0x1404416c8 buckets), null where
+# there is no cell. Found as the first call of TileBlocksSight.
+[map_cell]
+pattern = "44 8B 05 ?? ?? ?? ?? 48 89 4C 24 08 45 85 C0 74 ?? 4C 8B 15 ?? ?? ?? ?? 48 8B C1 48 C1 E8 20 69 C0 95 E9 28 00 69 D1 3B 30 00 00"
+
+# TileBlocksSight(u64 xy) -> bool, 0x1401255f0: whether a tile stops a line
+# of sight (a wall cell, a closed door, a view-blocking object on it). Used
+# by Monster::SeesParty (0x1401eb0e0) for every tile between a monster and
+# the party on a straight line. Returns false where there is no cell.
+[tile_blocks_sight]
+pattern = "48 89 5C 24 10 48 89 4C 24 08 57 48 83 EC 20 4C 8B D9 E8 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? 80 78 48 00 0F 85"
+
+# The level (World*), 0x140440690. Its monster pool: page count (i32) at
+# +0x140, page pointers at +0x148; a page has 32 "used" bytes, then 32
+# monsters of 0x3c0 bytes from +0x20, and its live count at +0x7820. Site:
+# the group lookup 0x140186e90, `mov r10, [world]; lea r12d, [r11-7];
+# mov [rsp+0x78], r10; mov edx, [r10+0x140]`.
+[g_world]
+pattern = "4C 8B 15 ?? ?? ?? ?? 45 8D 63 F9 4C 89 54 24 78 41 8B 92 40 01 00 00 85 D2 0F 8E ?? ?? ?? ?? 4D 8B 82 48 01 00 00"
+rip = { disp = 3, len = 7 }
+
+# The party's tile: x (i32) at 0x140441728, y at +4. Site: FindTarget,
+# `cmp dword [rdi+0xd0], 0; jle; mov rsi, [rdi+8]; mov eax, [x];
+# mov r8d, [y]; mov rcx, [rsi+0x34]`.
+[party_pos]
+pattern = "83 BF D0 00 00 00 00 0F 8E ?? ?? ?? ?? 48 8B 77 08 8B 05 ?? ?? ?? ?? 44 8B 05 ?? ?? ?? ?? 48 8B 4E 34"
+offset = 17
+rip = { disp = 2, len = 6 }

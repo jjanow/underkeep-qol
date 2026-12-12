@@ -2,7 +2,21 @@ id = "blood-lance"
 name = "Blood Lance"
 version = "1.0.20"
 author = "underkeep-qol"
-description = "TODO"
+description = "Balance options for the Blood Mage's Blood Lance, each off until you turn it on: hit every enemy on the target's tile, and pierce through to the enemies behind the target. (For Bloodfall's bone cost, see Blood Mage cost.)"
 # Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
 game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
 enabled = false
+
+[[settings]]
+key = "area_damage"
+type = "bool"
+default = false
+label = "Hit the whole group"
+description = "Blood Lance hits every enemy on the target's tile (and breakable objects there), as Bloodfall does, instead of the target alone. Each enemy rolls its own damage and bleed. Applies at the next game start."
+
+[[settings]]
+key = "pierce"
+type = "bool"
+default = false
+label = "Pierce"
+description = "Blood Lance also hits the enemies on the tiles behind its target, in a line away from the party, up to its reach of 4 tiles; walls, closed doors and other things that block sight stop it. On each tile it hits one enemy, or all of them with Hit the whole group on. The lance's flight still ends at the first target."
