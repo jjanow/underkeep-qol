@@ -33,9 +33,9 @@ Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
 
 1. `minimap-notes` built and tested in game 2026-12-12 (done.md section 6), not released yet: reply to
    fuzzlecutter with the next release.
-2. Optional Proton spot checks (`grep -n '\[ \]' docs/plan/done.md`): `item-highlight` lever or wall button,
-   forest boulder, tree hole, village barrels, non-switchable brazier, the mid-session fallback look;
-   `learned-recipes` mark on a moving item.
+2. `item-highlight`: the forest event boulder keeps glowing after its event (spot check 2026-12-12, done.md
+   section 4): fix by the linked hole's state or a per-def rule, if wanted. Still unchecked, optional: a lever, a
+   village barrel, `learned-recipes` mark during a shop buy or sell.
 3. Possible follow-ups: `custom-portraits` picker for an existing hero in the F10 menu (code in d292b77; the menu
    wouldn't scroll to it in tests); pad focus for `stat-allocation`'s buttons; `bloodmage-cost` `red_mask` row in
    `hidden-stats`. The next game update: pattern triage per CONTRIBUTING.
