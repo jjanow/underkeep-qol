@@ -33,13 +33,10 @@ Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
 
 1. `minimap-notes` (backlog.md section 6, fuzzlecutter's request 2026-12-12): player map notes' flag on the
    minimap, by hooking the game's minimap draw. RE first: the draw routine and its icon loop.
-2. Watch for player reports on v1.1.x (Steam threads, GitHub issues), above all `new-equipment` saves,
-   `custom-portraits` pictures and running next to Awakened Evil (its author replied 2026-12-12: nothing to
-   change; done.md section 2, save hooks).
-3. Optional Proton spot checks (`grep -n '\[ \]' docs/plan/done.md`): `item-highlight` lever or wall button,
+2. Optional Proton spot checks (`grep -n '\[ \]' docs/plan/done.md`): `item-highlight` lever or wall button,
    forest boulder, tree hole, village barrels, non-switchable brazier, the mid-session fallback look;
    `learned-recipes` mark on a moving item.
-4. Possible follow-ups: `custom-portraits` picker for an existing hero in the F10 menu (code in d292b77; the menu
+3. Possible follow-ups: `custom-portraits` picker for an existing hero in the F10 menu (code in d292b77; the menu
    wouldn't scroll to it in tests); pad focus for `stat-allocation`'s buttons; `bloodmage-cost` `red_mask` row in
    `hidden-stats`. The next game update: pattern triage per CONTRIBUTING.
 
