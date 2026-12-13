@@ -8,7 +8,7 @@ evidence, live in `docs/plan/`; read those only when the work needs them.
 
 | File | What's in it | When to read it |
 | --- | --- | --- |
-| [docs/plan/backlog.md](docs/plan/backlog.md) | open items (section 6: `minimap-notes`; none in 9 and 10) and the content requests out of reach | when a new item is added |
+| [docs/plan/backlog.md](docs/plan/backlog.md) | open items (none in 6, 9 and 10) and the content requests out of reach | when a new item is added |
 | [docs/plan/done.md](docs/plan/done.md) | sections 0–8: everything checked off, with findings, patterns and test evidence | when a section or mod comes up (grep the mod name) |
 | [docs/plan/research.md](docs/plan/research.md) | sections 9 and 10 checked against game 1.0.7 (2026-12-11): addresses, data fields, shapes, in-game checks per item | before building a section 9 or 10 mod (grep the name) |
 | [docs/plan/sessions.md](docs/plan/sessions.md) | older "Last session" entries | rarely |
@@ -31,8 +31,8 @@ Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
 
 ## Next, in order
 
-1. `minimap-notes` (backlog.md section 6, fuzzlecutter's request 2026-12-12): player map notes' flag on the
-   minimap, by hooking the game's minimap draw. RE first: the draw routine and its icon loop.
+1. `minimap-notes` built and tested in game 2026-12-12 (done.md section 6), not released yet: reply to
+   fuzzlecutter with the next release.
 2. Optional Proton spot checks (`grep -n '\[ \]' docs/plan/done.md`): `item-highlight` lever or wall button,
    forest boulder, tree hole, village barrels, non-switchable brazier, the mid-session fallback look;
    `learned-recipes` mark on a moving item.
