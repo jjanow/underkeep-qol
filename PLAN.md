@@ -48,9 +48,6 @@ None.
 
 ## Last session
 
-2026-12-12 (evening): built `minimap-notes` (call-site hooks in the minimap draw; flags tested in game under
-Proton; done.md section 6, not released). Proton spot checks for `item-highlight` (button, tree hole, barrel,
-non-switchable brazier, mid-session fallback) and `learned-recipes` passed (done.md section 4). The forest boulder
-that "kept glowing" still held a ring; it now stops glowing once the ring is taken (`SPENT_BY_GLOBAL`, encounter
-global read through DefTable_GetInt; tested in game). Report watching dropped from the plan (the user gets issue
-and PR emails). Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
+2026-12-12 (late): released **v1.1.2** (`minimap-notes`, the `item-highlight` forest boulder fix), release notes
+written by hand. Before it (evening): `minimap-notes` built and tested in game, Proton spot checks, the boulder fix
+(details in sessions.md). Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).

@@ -2,6 +2,12 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-12 (evening): built `minimap-notes` (call-site hooks in the minimap draw; flags tested in game under
+  Proton; done.md section 6, not released). Proton spot checks for `item-highlight` (button, tree hole, barrel,
+  non-switchable brazier, mid-session fallback) and `learned-recipes` passed (done.md section 4). The forest boulder
+  that "kept glowing" still held a ring; it now stops glowing once the ring is taken (`SPENT_BY_GLOBAL`, encounter
+  global read through DefTable_GetInt; tested in game). Report watching dropped from the plan (the user gets issue
+  and PR emails).
 - 2026-12-12 (afternoon): planning only, no code. Added `minimap-notes` (backlog.md section 6, fuzzlecutter on
   Discord): the flag of the player's map notes on the minimap, by hooking the game's minimap draw (the user's choice
   over drawing it in our HUD layer); a first look found `PlayerMapNote`, `minimap_rect`/`minimap_tile_size` and the

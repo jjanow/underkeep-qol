@@ -1021,7 +1021,7 @@ decision, 2026-12-12). No item waits on a Windows check.
       **Not a bug at that point (2026-12-12, encounter script read):** the boulder's `on_interact` only passes
       the click on (`@target1 trigger`, target the encounter object 1911, `encounter_forest_wrist_hole`); after
       the snake (`rock_snake_out`) "Reach inside" still gives `item_ring_beastbane` and sets
-      `rock_golden_coin_out`, and the encounter offers its choices forever. Fix (2942fdf): `SPENT_BY_GLOBAL`, a
+      `rock_golden_coin_out`, and the encounter offers its choices forever. Fix (2942fdf, released in 1.1.2): `SPENT_BY_GLOBAL`, a
       list of definition names with the encounter global that means "nothing left"; the boulder stops glowing
       once `rock_golden_coin_out` is non-zero. The mod reads it with DefTable_GetInt (pattern
       `deftable_get_int`, 0x1400f9d70) on the globals table (save manager 0x140443d70 + 8, pattern
@@ -1426,7 +1426,7 @@ decision, 2026-12-12). No item waits on a Windows check.
   text), the way the minimap already shows its automatic icons (grave, portal, treasure, door). Request:
   fuzzlecutter on Discord (2026-12-12): "I add notes like 'trap', and then end up running into them later
   anyway"; marker only, since text would crowd the small minimap. Visual only, no save or file changes; on by
-  default (user, 2026-12-12).
+  default (user, 2026-12-12). Released in 1.1.2 (2026-12-12).
   - **Approach (the user's decision 2026-12-12): hook the game's minimap draw.** After the game draws its own icons,
     loop over the current level's player notes and draw the flag with the same sprite call and tile-to-screen
     transform the icons use, so clipping, scale, fog and draw order match the game. Not chosen: drawing in our HUD
