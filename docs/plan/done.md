@@ -1407,6 +1407,9 @@ decision, 2026-12-12). No item waits on a Windows check.
     0x140120280); sprites `hud_minimap`, `hud_minimap_fg` (0x1401ac9a0 is a sprite loader, not the draw);
     `{color_map_note}` in 0x140218fe0 (probably the full map's note text); setting
     "Automapping: 0 enabled, 1 minimap only, 2 disabled".
+  - RE to do: the minimap draw routine and its icon loop (transform, clip, fog test); where the live level keeps
+    its notes; the full map's flag sprite. Follow the game for the automapping setting and for unexplored tiles.
+  - Test: a save with notes near the party, Proton screenshot of the minimap (ask before launching the game).
   - RE done 2026-12-12 (1.0.7, Ghidra copy `uk5-minimap`): the HUD's minimap frame 0x140213f10 (queues
     `hud_minimap`, sprite id at 0x14037a114, then calls the contents, then `hud_minimap_fg`) calls the minimap's
     contents 0x140212830 (MinimapState* m, float rect[4] x, y, w, h) at 0x140214282, its only caller. The

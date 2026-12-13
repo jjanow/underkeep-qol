@@ -132,7 +132,7 @@ unsafe fn draw_flags(batch: usize, m: usize, rect: usize, draw: DrawSpriteFn) {
         let Some(array) = game::read::<usize>(notes + NOTES_ARRAY).filter(|&a| a != 0) else {
             return;
         };
-        let Some(party) = game::read::<(i32, i32)>(PARTY_TILE.load(Ordering::Relaxed)) else {
+        let Some([px, py]) = game::read::<[i32; 2]>(PARTY_TILE.load(Ordering::Relaxed)) else {
             return;
         };
         let Some(tile) = game::read::<f32>(TILE_SIZE_F.load(Ordering::Relaxed)) else {
@@ -154,10 +154,10 @@ unsafe fn draw_flags(batch: usize, m: usize, rect: usize, draw: DrawSpriteFn) {
         let mut sprite = None;
         let (mut drawn, mut hidden, mut out) = (0, 0, 0);
         for i in 0..count as usize {
-            let Some(pos) = game::read::<(i32, i32)>(array + i * NOTE_SIZE) else {
+            let Some([nx, ny]) = game::read::<[i32; 2]>(array + i * NOTE_SIZE) else {
                 break;
             };
-            let Some(cell) = window_cell(pos, party) else {
+            let Some(cell) = window_cell((nx, ny), (px, py)) else {
                 out += 1;
                 continue;
             };
@@ -172,7 +172,7 @@ unsafe fn draw_flags(batch: usize, m: usize, rect: usize, draw: DrawSpriteFn) {
             let Some(s) = sprite else {
                 break;
             };
-            let p = icon_pos(rect, scroll, tile, (pos.0 - party.0, pos.1 - party.1));
+            let p = icon_pos(rect, scroll, tile, (nx - px, ny - py));
             let scale = [1.0f32, 1.0];
             let rgba = [1.0f32, 1.0, 1.0, 1.0];
             draw(
