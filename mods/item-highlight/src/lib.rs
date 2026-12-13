@@ -60,7 +60,7 @@ use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicUsize, Ordering};
 
 use uk_qol_runtime::host::{LoadCtx, Mod};
 use uk_qol_runtime::input::InputEvent;
-use uk_qol_runtime::{guard, hotkey, toast};
+use uk_qol_runtime::{game, guard, hotkey, toast};
 
 const ID: &str = "item-highlight";
 const KEYS: [&str; 2] = ["toggle_key", "toggle_pad"];
@@ -116,6 +116,81 @@ const N_CATS: usize = 6;
 /// when it still has a "done" text; 0 when there's nothing (left) to do.
 /// Unused objects are at 99 and up.
 const PRIORITY_USED: i32 = 50;
+
+/// Objects whose own state never changes after use, because their script
+/// only passes the click on to an encounter: such an object is spent once
+/// the encounter sets the global listed here (by definition name).
+/// - The Fangroot Forest boulder with the hole (2582) starts
+///   `encounter_forest_wrist_hole`: after the snake (`rock_snake_out`),
+///   "Reach inside" still gives a ring, then sets `rock_golden_coin_out`;
+///   only the latter means nothing is left.
+const SPENT_BY_GLOBAL: &[(&[u8], &str)] = &[(
+    b"boulder_caerlin_large2_no_mud_hole",
+    "rock_golden_coin_out",
+)];
+
+/// Offset of the globals table pointer in the save manager.
+const GLOBALS: usize = 0x08;
+/// The save manager and DefTable_GetInt (0 when their patterns missed).
+static SAVE_MANAGER: AtomicUsize = AtomicUsize::new(0);
+static GET_INT: AtomicUsize = AtomicUsize::new(0);
+
+type GetIntFn = unsafe extern "system" fn(usize, *mut Key, *mut i32) -> u8;
+
+/// A DefTable key: the game's `String` (refcounted buffer, data, length)
+/// plus its hash at +0x18.
+#[repr(C)]
+struct Key {
+    buf: *mut i32,
+    data: *const u8,
+    len: i32,
+    _pad: u32,
+    hash: u32,
+    _pad2: u32,
+}
+
+/// The hash the game's script runner gives a global's name.
+fn global_hash(name: &[u8]) -> u32 {
+    name.iter().fold(0u32, |h, &c| {
+        h ^ h
+            .wrapping_mul(32)
+            .wrapping_add(h >> 2)
+            .wrapping_add(c as u32)
+    })
+}
+
+/// Whether the encounter global `name` is set (non-zero). False when it
+/// isn't, when no game is loaded or when the patterns missed.
+fn global_set(name: &str) -> bool {
+    let manager = SAVE_MANAGER.load(Ordering::Relaxed);
+    let get = GET_INT.load(Ordering::Relaxed);
+    if manager == 0 || get == 0 {
+        return false;
+    }
+    // SAFETY: the resolved save manager global; the read is checked.
+    let Some(table) = (unsafe { game::read::<usize>(manager + GLOBALS) }) else {
+        return false;
+    };
+    if table == 0 {
+        return false;
+    }
+    // No buffer: GetInt only resets the key's fields, it frees nothing.
+    let mut k = Key {
+        buf: std::ptr::null_mut(),
+        data: name.as_ptr(),
+        len: name.len() as i32,
+        _pad: 0,
+        hash: global_hash(name.as_bytes()),
+        _pad2: 0,
+    };
+    let mut v = 0i32;
+    // SAFETY: DefTable_GetInt from its pattern, on the game thread (the
+    // sprite detour), with the live globals table, a key and an out int.
+    unsafe {
+        let f: GetIntFn = std::mem::transmute(get);
+        f(table, &mut k, &mut v) != 0 && v != 0
+    }
+}
 
 /// Each group's color setting and default, in bit order.
 const COLORS: [(&str, &str); N_CATS] = [
@@ -222,6 +297,8 @@ struct DecoState {
     /// An apple tree (`tree2`): it has apples left while its sprite
     /// state is 0, whatever its priority (see [`decoration_group`]).
     apple_tree: bool,
+    /// Listed in [`SPENT_BY_GLOBAL`] and its global is set.
+    spent: bool,
     /// The game's can-interact check passes.
     can_interact: bool,
     priority: i32,
@@ -248,6 +325,9 @@ impl DecoState {
                 .any(|p| contains(name, p)),
             fixed: contains(name, b"non_switchable") || contains(name, b"nonswitchable"),
             apple_tree: name == b"tree2",
+            spent: SPENT_BY_GLOBAL
+                .iter()
+                .any(|&(def, global)| name == def && global_set(global)),
             // The game's check (Entity vtable slot 9): not disabled, a
             // non-empty interact area, interaction not disabled.
             can_interact: b(ENT_DISABLED) == 0
@@ -264,6 +344,9 @@ impl DecoState {
 /// The group of a decoration in state `s`, if any. `cats` are the groups
 /// shown: a keyhole is never anything but a switch.
 fn decoration_group(s: &DecoState, cats: u8) -> Option<u8> {
+    if s.spent {
+        return None;
+    }
     let cat = if s.lock {
         CAT_SWITCHES
     } else if s.hp > 0 && s.sprite_state == 0 {
@@ -980,6 +1063,13 @@ impl Mod for ItemHighlight {
             },
             None => log("items behind objects not colored (pattern behind_overlay not found)"),
         }
+        match (optional("g_save_table"), optional("deftable_get_int")) {
+            (Some(m), Some(g)) => {
+                SAVE_MANAGER.store(m, Ordering::Relaxed);
+                GET_INT.store(g, Ordering::Relaxed);
+            }
+            _ => log("encounter objects stay marked after use (globals patterns not found)"),
+        }
         self.hook_effects(cx, optional("effect_quad"));
         // The shader change: only possible before the game compiles its
         // shaders (startup). Later, `get_proc` is never asked for
@@ -1048,7 +1138,15 @@ mod tests {
         let manifest = Manifest::parse(m.manifest()).unwrap();
         assert_eq!(manifest.id, m.id());
         let pats = PatternFile::parse(m.patterns()).unwrap();
-        assert_eq!(pats.patterns.len(), 4);
+        assert_eq!(pats.patterns.len(), 6);
+    }
+
+    #[test]
+    fn global_hash_like_the_script_runner() {
+        assert_eq!(global_hash(b""), 0);
+        assert_eq!(global_hash(b"a"), 97);
+        // 97 ^ (97 * 32 + 24 + 98)
+        assert_eq!(global_hash(b"ab"), 97 ^ (97 * 32 + 24 + 98));
     }
 
     #[test]
@@ -1066,6 +1164,12 @@ mod tests {
             ..usable
         };
         assert_eq!(decoration_group(&custom, all), Some(CAT_OBJECTS));
+        // An encounter object whose global says it's used up.
+        let spent = DecoState {
+            spent: true,
+            ..custom
+        };
+        assert_eq!(decoration_group(&spent, all), None);
         // Used up (50), nothing to do (0), or not clickable.
         for s in [
             DecoState {
