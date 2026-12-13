@@ -56,6 +56,7 @@ expected to work but haven't been tested; reports are welcome in the
 | `custom-portraits` | Your own hero portraits: PNG pictures from a folder, offered at character creation; saves keep a game face, so they load without the mod. |
 | `new-equipment` | 11 new weapons, armor pieces and rings in the shops. **Off by default**; read its section before uninstalling uk-qol. |
 | `pre-ending-save` | Two extra saves to keep exploring: "Before the Tower" when the Tower's door to the outside shuts for good, and "Before the ending" when an ending starts. Your own saves are never touched. |
+| `minimap-notes` | Your own map notes show on the minimap too, as their flag (no text), so a note like "trap" warns you before you walk into it. |
 | `provoking-shout` | While Provoking Shout lasts, the Warrior is also immune to critical hits. **Off by default** (balance). |
 | `divine-guard` | Divine Guard's Armor lasts longer at higher skill levels (1 to 5 turns by default). **Off by default** (balance). |
 | `invisibility-cooldown` | Invisibility gets a cooldown (3 turns by default), so it can't hide the party every single round. **Off by default** (balance). |
@@ -915,6 +916,27 @@ The next time either moment comes, its save is replaced; delete them in the
 save menu like any other. On by default. Settings: each save's name in the
 list (`save_name`, `pnr_name`), and whether the point-of-no-return save is
 written (`pnr_save`).
+
+### `minimap-notes`
+
+The full map shows the notes you write on it; the minimap shows only its own
+icons (graves, portals, treasure, doors). This mod adds the **flag of each
+of your notes** to the minimap, without the text, which wouldn't fit. A note
+like "trap" or "pit" then warns you while you walk, without opening the map.
+On by default, no settings.
+
+The flags follow the minimap's own rules, like its icons: they scroll with
+it, stay inside its frame and under the party arrow, and show only on tiles
+the minimap shows. So a note on a tile you haven't explored yet stays off the
+minimap (the full map still shows it), and with **Automapping** set to
+disabled in the game's options the minimap shows no flags either.
+
+- How: the mod hooks two calls inside the game's minimap drawing. Just
+  before the game draws the party arrow, it queues the flag sprite the full
+  map uses for notes (`mtile_symbol_default`) for each of the current
+  level's notes within the minimap's view, with the same draw call, position
+  and fog test as the minimap's icons. Nothing in the game's files or saves
+  changes.
 
 ### Balance mods from players' suggestions (game 1.0.7)
 
