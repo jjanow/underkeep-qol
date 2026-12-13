@@ -525,7 +525,9 @@ colors them in the dungeon view, each group in its own color.
   a tree showing apples glows until its last apple drops (the game can
   leave such a tree at priority 0 after loading a save, though it still
   drops apples). Objects with their own script (signs, event rocks)
-  stay usable, so they keep glowing. Scenery the game doesn't let you click
+  stay usable, so they keep glowing. The exception is the Fangroot Forest
+  rock with the hole: it stops glowing once its event has nothing left (the
+  ring taken). Scenery the game doesn't let you click
   (most flowers and bushes) never glows. The whole sprite is colored, so a
   tree with a hole in it glows as a whole tree.
 - Only what the game draws is marked: anything behind a wall stays hidden,

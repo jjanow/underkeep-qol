@@ -28,14 +28,14 @@ Sections 0–10 are done. Latest release **v1.1.1** (2026-12-12, runs next to Aw
 `forgetfulness-potion` off), the 14 section 9 balance mods (off by default) and new features in `enemy-health`,
 `hidden-stats`, `inventory-sort`, `extra-skill-slots`, `melee-accuracy`, `feel-the-flow` and `bloodmage-cost`.
 Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
+Unreleased on main: `minimap-notes` (new, on by default) and the `item-highlight` forest boulder fix.
 
 ## Next, in order
 
 1. `minimap-notes` built and tested in game 2026-12-12 (done.md section 6), not released yet: reply to
    fuzzlecutter with the next release.
-2. `item-highlight`: the forest event boulder keeps glowing after its event (spot check 2026-12-12, done.md
-   section 4): fix by the linked hole's state or a per-def rule, if wanted. Still unchecked, optional: a lever, a
-   village barrel, `learned-recipes` mark during a shop buy or sell.
+2. Optional Proton spot checks, still unchecked: an `item-highlight` lever and a village barrel, the
+   `learned-recipes` mark during a shop buy or sell (`grep -n '\[ \]' docs/plan/done.md`).
 3. Possible follow-ups: `custom-portraits` picker for an existing hero in the F10 menu (code in d292b77; the menu
    wouldn't scroll to it in tests); pad focus for `stat-allocation`'s buttons; `bloodmage-cost` `red_mask` row in
    `hidden-stats`. The next game update: pattern triage per CONTRIBUTING.
@@ -50,10 +50,9 @@ None.
 
 ## Last session
 
-2026-12-12 (afternoon): planning only, no code. Added `minimap-notes` (backlog.md section 6, fuzzlecutter on
-Discord): the flag of the player's map notes on the minimap, by hooking the game's minimap draw (the user's choice
-over drawing it in our HUD layer); a first look found `PlayerMapNote`, `minimap_rect`/`minimap_tile_size` and the
-minimap sprites, the draw routine is still to find. Krugmods (Awakened Evil) replied: AE checks everything once
-at startup, our v1.1.1 order is fine; their patch list checked against all our patterns, no overlap, nothing to
-change (done.md section 2, save hooks). They offered pre-release AE builds for compatibility checks.
-Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
+2026-12-12 (evening): built `minimap-notes` (call-site hooks in the minimap draw; flags tested in game under
+Proton; done.md section 6, not released). Proton spot checks for `item-highlight` (button, tree hole, barrel,
+non-switchable brazier, mid-session fallback) and `learned-recipes` passed (done.md section 4). The forest boulder
+that "kept glowing" still held a ring; it now stops glowing once the ring is taken (`SPENT_BY_GLOBAL`, encounter
+global read through DefTable_GetInt; tested in game). Report watching dropped from the plan (the user gets issue
+and PR emails). Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).

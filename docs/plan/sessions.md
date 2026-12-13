@@ -2,6 +2,12 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-12 (afternoon): planning only, no code. Added `minimap-notes` (backlog.md section 6, fuzzlecutter on
+  Discord): the flag of the player's map notes on the minimap, by hooking the game's minimap draw (the user's choice
+  over drawing it in our HUD layer); a first look found `PlayerMapNote`, `minimap_rect`/`minimap_tile_size` and the
+  minimap sprites, the draw routine is still to find. Krugmods (Awakened Evil) replied: AE checks everything once
+  at startup, our v1.1.1 order is fine; their patch list checked against all our patterns, no overlap, nothing to
+  change (done.md section 2, save hooks). They offered pre-release AE builds for compatibility checks.
 - 2026-12-12 (morning): v1.1.1 for a player report (Discord, screenshot): Awakened Evil (Nexus mod 18, a plugin of the
   Underkeep Mod Framework) turned off its save check ("Game_LoadFromSlot head not found") next to us. Its plugin
   searches memory for ~70 function heads and their calls when the framework loads it, after our hooks used to go in;

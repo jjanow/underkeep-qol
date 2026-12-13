@@ -1007,7 +1007,7 @@ decision, 2026-12-12). No item waits on a Windows check.
     furniture). **Torches and braziers** (by def name) are their own group,
     off by default (they never run out; some puzzles use braziers). Keyholes
     stay switches only. Debug log adds priority/hp per decoration.
-    - [ ] In game: the forest event boulder, a tree hole, berry bushes,
+    - [x] In game: the forest event boulder, a tree hole, berry bushes,
       village barrels (glow, then stop after use / breaking).
       2026-12-12 (Proton, 1.0.7): a used berry bush no glow; near an unused one (Fangroot 916) a small sprite
       glowed and stopped after a click (berries picked not proven). Boulder, tree hole, barrels still open.
@@ -1018,6 +1018,20 @@ decision, 2026-12-12). No item waits on a Windows check.
       and ended the Grassfang snake event: its own state never changes (`script_state "0"`, priority unchanged;
       the wrist hole 1911 gets `triggered = 1`), so the usable rule can't see it; using it again only shows "the
       hole at its base lies quiet now". Open: a fix would need the linked hole's state or a per-def rule.
+      **Not a bug at that point (2026-12-12, encounter script read):** the boulder's `on_interact` only passes
+      the click on (`@target1 trigger`, target the encounter object 1911, `encounter_forest_wrist_hole`); after
+      the snake (`rock_snake_out`) "Reach inside" still gives `item_ring_beastbane` and sets
+      `rock_golden_coin_out`, and the encounter offers its choices forever. Fix (2942fdf): `SPENT_BY_GLOBAL`, a
+      list of definition names with the encounter global that means "nothing left"; the boulder stops glowing
+      once `rock_golden_coin_out` is non-zero. The mod reads it with DefTable_GetInt (pattern
+      `deftable_get_int`, 0x1400f9d70) on the globals table (save manager 0x140443d70 + 8, pattern
+      `g_save_table`; both optional, same patterns as `pre-ending-save`) with a key of its own: the name and
+      the script runner's hash (`h ^= h * 32 + (h >> 2) + byte`, found in `set_global_int`, ExecuteCommand case
+      0x7f, 0x1401ca5f0). The same definition is also placed in East Garden (and the demo level); there it
+      follows the same global.
+      Proton, 2026-12-12, game 1.0.7, build 2942fdf: save with `gvars.rock_snake_out = 1` only, the boulder
+      glows (H on/off); "Reach inside" gives the Beastbane Ring and the glow is gone on the ring's screen; a save
+      with both globals loaded mid-session, no glow. Both patterns resolved, no errors, clean exit.
   - 2026-11-25 (1.0.19, a player's report): one color per group (items
     `color`, then `color_containers`, `_switches`, `_objects`,
     `_breakables`, `_lights`). Apple trees (`tree2`) go by sprite state:
