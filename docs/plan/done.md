@@ -979,12 +979,18 @@ decision, 2026-12-12). No item waits on a Windows check.
     `bridge::request_setting` for a mod's own setting changes.
   - [x] Proton, 2026-11-15, game 1.0.5: floor items, an alcove and the
     items in it glow; the toggle hides it and saves `shown`.
-  - [ ] In game: a closed chest, a lever or wall button, a keyhole (only
+  - [x] In game: a closed chest, a lever or wall button, a keyhole (only
     checked in the disassembly so far), the **H** key itself, and the
     fallback look when the mod is turned on mid-session.
     2026-12-12 (Proton, 1.0.7): closed chest (Tower Level 4) tinted, plain once opened; **H** flips `shown`;
     keyhole (Outer Halls `wall_lock_silver` 198) tinted. Still open: a lever or wall button (same Button class as
     the keyhole), the mid-session fallback look.
+    2026-12-12 (later, Proton, 1.0.7, build 172c341): wall button (Fangroot `forest_stone_wall_button` 1639 at
+    (-2, -26)) glows in the switches color and keeps glowing after it is pressed (`triggered = 1`; the game still
+    offers "Press"; Button has no used-state check, as designed). No lever tried. Fallback look: mod off at start,
+    turned on in F10 ("switched on in the menu: active"): button and potion close to the normal look, a barrel only
+    a lighter mauve-red tint over its texture (weaker than the normal flat red); H and "stop after breaking" work.
+    Screenshots kept in `~/.cache/uk-qol/spot-checks-2026-12-12/` (local, not committed).
   - 2026-11-15: released in 1.0.2 (tag `v1.0.2`). The shader anchor (one
     statement of the game's GLSL, kept verbatim in the mod as its search
     string) was approved by the user.
@@ -1005,6 +1011,13 @@ decision, 2026-12-12). No item waits on a Windows check.
       village barrels (glow, then stop after use / breaking).
       2026-12-12 (Proton, 1.0.7): a used berry bush no glow; near an unused one (Fangroot 916) a small sprite
       glowed and stopped after a click (berries picked not proven). Boulder, tree hole, barrels still open.
+      2026-12-12 (later, Proton, 1.0.7): tree hole (Underkeep Surroundings `tree_oak1_with_hide` 1259 at
+      (15, -25)) glows, plain after the stash is found; a barrel (Fangroot `barrel1` 630 moved by save edit; no
+      village barrel tried) glows red, debris plain after one hit, drops glow. **Boulder fails "stop after use":**
+      Fangroot `boulder_caerlin_large2_no_mud_hole` 2582 at (16, -42) still glows after "Probe the hole" started
+      and ended the Grassfang snake event: its own state never changes (`script_state "0"`, priority unchanged;
+      the wrist hole 1911 gets `triggered = 1`), so the usable rule can't see it; using it again only shows "the
+      hole at its base lies quiet now". Open: a fix would need the linked hole's state or a per-def rule.
   - 2026-11-25 (1.0.19, a player's report): one color per group (items
     `color`, then `color_containers`, `_switches`, `_objects`,
     `_breakables`, `_lights`). Apple trees (`tree2`) go by sprite state:
@@ -1025,10 +1038,12 @@ decision, 2026-12-12). No item waits on a Windows check.
       priority 0 (glowed after the fix, dropped an apple), bare trees not
       marked, unlit and lit campfire, lit and unlit torches, see-through
       copies recolored (debug log), chest, barrels, weapon rack.
-    - [ ] In game: a dug grave, a floor brazier, a non-switchable brazier.
+    - [x] In game: a dug grave, a floor brazier, a non-switchable brazier.
       2026-12-12 (Proton, 1.0.7, H off/on screenshots): undug grave (Fangroot 1722) tinted, dug (`sprite_state 1`)
       no glow; unlit floor brazier (Outer Halls (-21, -63)) pale yellow with `lights` on. Still open: a
       non-switchable brazier (`brazier2_non_switchable` 700 at (22, -37), Underkeep Surroundings).
+      2026-12-12 (later): that brazier, lit, is not marked with `lights` on (H on/off identical); control unlit
+      `campfire1` 412 at (25, -25) tinted (pale grey-green rather than clearly `#FFFF80`).
   - Game 1.0.7: `sprite_submit` 0x140150990, `pick_lookup` 0x1401d5660,
     `effect_quad` 0x140154620 are the same code; `behind_overlay`
     0x1401403c0 only reads one of its own struct's fields 0x18 later (the
@@ -1118,6 +1133,8 @@ decision, 2026-12-12). No item waits on a Windows check.
     0x1404412c8 / the grid's `bVar10` case) the game skips its icon; the
     mark doesn't check that, so a learned recipe's check may show on an
     empty slot for a moment. Cosmetic; not seen in tests.
+    2026-12-12 (Proton, 1.0.7): not seen. A click picks a recipe up; its slot keeps the game's dimmed copy with
+    the mark on it (not an empty slot); after the drop the mark is on the sorted slot only. Shop buy/sell not tried.
   - 2026-11-17, player report "one Heiltrank recipe checked, the other
     not": not a bug. Five potions have two recipe items with the same name
     and their own recipe ids (`item_recipe_healing` → `item_heal_potion`,
