@@ -22,18 +22,16 @@ under the item they concern ("decided 2026-11-14", "the user's decision"); there
 
 ## Where we are
 
-Sections 0–10 are done. Latest release **v1.1.1** (2026-12-12, runs next to Awakened Evil; v1.1.0 before it) for game 1.0.7: 12 new mods from players' requests
+Sections 0–10 are done. Latest release **v1.1.2** (2026-12-12: `minimap-notes`, the forest boulder fix; v1.1.1 runs next to Awakened Evil; v1.1.0 before it) for game 1.0.7: 12 new mods from players' requests
 (`bone-count`, `skill-cycle`, `no-starting-skill`, `stat-total`, `stat-allocation`, `custom-portraits`,
 `pre-ending-save` on by default; `new-equipment`, `ranged-balance`, `race-traits`, `ranger-hunting`,
 `forgetfulness-potion` off), the 14 section 9 balance mods (off by default) and new features in `enemy-health`,
 `hidden-stats`, `inventory-sort`, `extra-skill-slots`, `melee-accuracy`, `feel-the-flow` and `bloodmage-cost`.
 Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
-Unreleased on main: `minimap-notes` (new, on by default) and the `item-highlight` forest boulder fix.
 
 ## Next, in order
 
-1. `minimap-notes` built and tested in game 2026-12-12 (done.md section 6), not released yet: reply to
-   fuzzlecutter with the next release.
+1. Tell fuzzlecutter (Discord) that `minimap-notes` is out in v1.1.2.
 2. Optional Proton spot checks, still unchecked: an `item-highlight` lever and a village barrel, the
    `learned-recipes` mark during a shop buy or sell (`grep -n '\[ \]' docs/plan/done.md`).
 3. Possible follow-ups: `custom-portraits` picker for an existing hero in the F10 menu (code in d292b77; the menu

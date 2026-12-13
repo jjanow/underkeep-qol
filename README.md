@@ -17,7 +17,7 @@ Underkeep has no official mod support. This project adds it in a way that:
   uk-qol installed to load (read its section before uninstalling).
 
 **Status:** released. The current version is
-[1.1.0](https://github.com/jjanow/underkeep-qol/releases/latest), for the
+[1.1.2](https://github.com/jjanow/underkeep-qol/releases/latest), for the
 current game version, 1.0.7. Older game versions aren't supported: Steam
 always updates the game to the latest version. Everything is tested on Linux with
 Proton (Proton runs the game's Windows build); native Windows hasn't been tested.
