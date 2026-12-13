@@ -1,0 +1,65 @@
+# Patterns for minimap-notes. Format: CONTRIBUTING.md, "Adding a mod".
+# Addresses in comments are 1.0.7 (Steam) VAs. Found from the sprite id the
+# HUD loader (0x1401ac9a0) stores for `hud_minimap` (0x14037a114), read only
+# by the minimap's frame (0x140213f10), and from the full map (0x140218fe0),
+# which draws the player's notes with the sprite `mtile_symbol_default`.
+
+# The minimap frame's call of the minimap's contents, 0x140214282 in
+# 0x140213f10: `call 0x140212830` right after the frame queues the
+# `hud_minimap` background. The callee is (MinimapState* m, float rect[4])
+# (x, y, w, h, GUI units); its only caller. The mod hooks this call to see
+# both arguments.
+[minimap_contents_call]
+pattern = "48 C7 40 3C 00 00 80 3F E8 ?? ?? ?? ?? 48 63 05 ?? ?? ?? ?? BA 0A 00 00 00 48 8D 0C 80 48 8B 05"
+offset = 8
+
+# The party arrow at the end of the minimap's contents, 0x140213eb8:
+# `call 0x140073a80` (DrawSprite(Batch*, Sprite*, float pos[2], float
+# rotation, float scale[2], float rgba[4], float depth), the sprite's pivot
+# at pos). It comes after the icon loop (grave, portal, treasure, doors) and
+# inside the minimap's clip rect (pushed by 0x140162d60 at the start, popped
+# by the tail jump to 0x140162f60). The mod draws the notes' flags here,
+# before the arrow.
+[minimap_arrow_call]
+pattern = "48 8D 05 ?? ?? ?? ?? 48 8B 14 D0 F3 0F 11 85 A0 00 00 00 0F 28 05 ?? ?? ?? ?? F3 0F 11 8D A4 00 00 00 0F 11 44 24 78 C7 85 AC 00 00 00 00 00 80 3F E8"
+offset = 49
+
+# The sprite table, 0x14037b540 (0x28 bytes a sprite, +0x00 the Sprite*),
+# from the same instructions: `lea rax, [table]` before the arrow's sprite
+# is read from it.
+[sprite_table]
+pattern = "48 8D 05 ?? ?? ?? ?? 48 8B 14 D0 F3 0F 11 85 A0 00 00 00 0F 28 05 ?? ?? ?? ?? F3 0F 11 8D A4 00 00 00 0F 11 44 24 78 C7 85 AC 00 00 00 00 00 80 3F E8"
+rip = { disp = 3, len = 7 }
+
+# The party's tile (i32 x, y), 0x140441728, read at the start of the
+# minimap's contents (0x140212897): `mov edi, [x]; mov rcx, rsi; mov ebx,
+# [y]; add edi, -8; movss xmm12, [tile_size]; add ebx, -5; call
+# 0x140212400` (which fills the 17 x 11 tile buffer around the party).
+[party_tile]
+pattern = "E8 ?? ?? ?? ?? 8B 3D ?? ?? ?? ?? 48 8B CE 8B 1D ?? ?? ?? ?? 83 C7 F8 F3 44 0F 10 25 ?? ?? ?? ?? 83 C3 FB E8"
+offset = 5
+rip = { disp = 2, len = 6 }
+
+# The minimap's tile size (f32, GUI units), 0x14043ec78, from the same
+# instructions (the `movss xmm12`).
+[tile_size]
+pattern = "E8 ?? ?? ?? ?? 8B 3D ?? ?? ?? ?? 48 8B CE 8B 1D ?? ?? ?? ?? 83 C7 F8 F3 44 0F 10 25 ?? ?? ?? ?? 83 C3 FB E8"
+offset = 23
+rip = { disp = 5, len = 9 }
+
+# The current level's map notes, 0x140441708: i32 count, then at +8 the
+# array (0x28 bytes a note: i32 x, y, i32 symbol, String text). Filled from
+# the save's `map_notes` by 0x1401a7a20; the full map (0x14021ade2) reads
+# `mov r13, [array]; movsxd rax, [count]`.
+[map_notes]
+pattern = "4C 8B 2D ?? ?? ?? ?? 48 63 05 ?? ?? ?? ?? 4C 89 6C 24 60 48 8D 0C 80"
+offset = 7
+rip = { disp = 3, len = 7 }
+
+# The sprite id of the notes' flag (`mtile_symbol_default`, i32),
+# 0x14037a1e0, as the full map reads it to draw a note (0x14021afd2):
+# `mov bl, 1; movsxd rax, [id]; lea r8, [rbp-0x60]; movaps xmm0, ...`.
+[note_sprite_id]
+pattern = "B3 01 48 63 05 ?? ?? ?? ?? 4C 8D 45 A0 0F 28 05"
+offset = 2
+rip = { disp = 3, len = 7 }

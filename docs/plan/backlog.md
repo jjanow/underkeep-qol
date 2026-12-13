@@ -8,28 +8,7 @@ Section numbers and item names are unchanged. Done items: [done.md](done.md).
 In order of difficulty; each ships when done, with settings and tests.
 
 `hidden-stats`, the last of the original list, was checked off on 2026-12-12 and moved to done.md section 6.
-
-- [ ] `minimap-notes`: show the player's own map notes on the minimap as their marker only (the flag, no
-  text), the way the minimap already shows its automatic icons (grave, portal, treasure, door). Request:
-  fuzzlecutter on Discord (2026-12-12): "I add notes like 'trap', and then end up running into them later
-  anyway"; marker only, since text would crowd the small minimap. Visual only, no save or file changes; on by
-  default (user, 2026-12-12).
-  - **Approach (the user's decision 2026-12-12): hook the game's minimap draw.** After the game draws its own icons,
-    loop over the current level's player notes and draw the flag with the same sprite call and tile-to-screen
-    transform the icons use, so clipping, scale, fog and draw order match the game. Not chosen: drawing in our HUD
-    layer from `minimap_rect` with our own copy of the mapping (fragile if the minimap scrolls or turns; would show
-    through `hud_minimap_fg`).
-  - Known on 1.0.7 (quick look, 2026-12-12): levels save `map_notes` (research.md, Levels); notes are
-    `PlayerMapNote` with a `Symbol` read by `PlayerMapNote::SymbolFromString` 0x1400d70a0 (`Level.h`; it seems to
-    accept a single name, likely the flag); GUI layout `minimap_rect` and `minimap_tile_size` (read in
-    0x140120280); sprites `hud_minimap`, `hud_minimap_fg` (0x1401ac9a0 is a sprite loader, not the draw);
-    `{color_map_note}` in 0x140218fe0 (probably the full map's note text); setting
-    "Automapping: 0 enabled, 1 minimap only, 2 disabled".
-  - RE to do: the minimap draw routine and its icon loop (transform, clip, fog test); where the live level keeps
-    its notes; the full map's flag sprite. Follow the game for the automapping setting and for unexplored tiles.
-  - Test: a save with notes near the party, Proton screenshot of the minimap (ask before launching the game).
-  - Size: S-M (one RE session, one build and test session). Check that it hooks nowhere Awakened Evil patches
-    (done.md section 2, save hooks).
+`minimap-notes` was checked off on 2026-12-12 and moved there too.
 
 ## 9. Balance mods (ConsideredHamster's Steam post, 2026-12-11)
 

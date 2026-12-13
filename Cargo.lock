@@ -3596,6 +3596,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "uk-qol-mod-minimap-notes"
+version = "1.1.1"
+dependencies = [
+ "toml",
+ "uk-qol-runtime",
+]
+
+[[package]]
 name = "uk-qol-mod-new-equipment"
 version = "1.1.1"
 dependencies = [
@@ -3790,6 +3798,7 @@ dependencies = [
  "uk-qol-mod-item-highlight",
  "uk-qol-mod-learned-recipes",
  "uk-qol-mod-melee-accuracy",
+ "uk-qol-mod-minimap-notes",
  "uk-qol-mod-new-equipment",
  "uk-qol-mod-no-starting-skill",
  "uk-qol-mod-party-numbers",

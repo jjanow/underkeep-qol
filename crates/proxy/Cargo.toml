@@ -53,6 +53,7 @@ uk-qol-mod-custom-portraits.workspace = true
 uk-qol-mod-ranged-balance.workspace = true
 uk-qol-mod-forgetfulness-potion.workspace = true
 uk-qol-mod-pre-ending-save.workspace = true
+uk-qol-mod-minimap-notes.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

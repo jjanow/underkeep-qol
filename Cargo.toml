@@ -45,6 +45,7 @@ members = [
     "mods/ranged-balance",
     "mods/forgetfulness-potion",
     "mods/pre-ending-save",
+    "mods/minimap-notes",
 ]
 
 [workspace.package]
@@ -96,6 +97,7 @@ uk-qol-mod-custom-portraits = { path = "mods/custom-portraits" }
 uk-qol-mod-ranged-balance = { path = "mods/ranged-balance" }
 uk-qol-mod-forgetfulness-potion = { path = "mods/forgetfulness-potion" }
 uk-qol-mod-pre-ending-save = { path = "mods/pre-ending-save" }
+uk-qol-mod-minimap-notes = { path = "mods/minimap-notes" }
 
 # Same as Underkeeper except `panic`: the runtime catches panics around every
 # hook (a failing mod is disabled, the game keeps running), which needs
