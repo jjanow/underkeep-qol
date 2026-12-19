@@ -63,7 +63,8 @@ const PANEL_STATES: std::ops::RangeInclusive<i32> = 4..=7;
 const SEEN_FOR: Duration = Duration::from_millis(250);
 
 type UpdateFn = unsafe extern "system" fn(usize, f32);
-type RecalcFn = unsafe extern "system" fn(usize, u32);
+/// `Hero::RecalcStats(hero, bool, int)`; the int is new in 1.0.8.
+type RecalcFn = unsafe extern "system" fn(usize, u32, i32);
 
 static ORIG_UPDATE: AtomicUsize = AtomicUsize::new(0);
 static INDEX_ADDR: AtomicUsize = AtomicUsize::new(0);
@@ -271,7 +272,7 @@ unsafe fn write_stats(hero: usize, stats: [i32; 4]) {
         let recalc = RECALC.load(Ordering::Relaxed);
         if recalc != 0 {
             let f: RecalcFn = std::mem::transmute(recalc);
-            f(hero, 0);
+            f(hero, 0, 0);
         }
         let max = (hero as *const u8)
             .add(HERO_MAX_POOLS)

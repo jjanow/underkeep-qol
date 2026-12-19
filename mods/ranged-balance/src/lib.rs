@@ -106,9 +106,9 @@ const RES_CRIT: usize = 0x09;
 const RES_DAMAGE: usize = 0x0c;
 
 /// Where each checked rule sits in RecalcStats.
-const DEX_BLOCK_OFFSET: usize = 0x693;
-const LEVEL_BONUS_OFFSET: usize = 0x1f4;
-const AURA_OFFSET: usize = 0x59d;
+const DEX_BLOCK_OFFSET: usize = 0x6b3;
+const LEVEL_BONUS_OFFSET: usize = 0x215;
+const AURA_OFFSET: usize = 0x5b6;
 
 /// The game's ranged hit chance per point of Dexterity (1.0.6 on).
 const GAME_TIMES: i32 = 9;
@@ -869,7 +869,7 @@ mod tests {
         let build = uk_qol_runtime::build::detect_from_file(&exe)
             .ok()?
             .sha256_hex();
-        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
+        if build != "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d" {
             return None;
         }
         let mapped = uk_qol_runtime::pe::map_file(&file).unwrap();

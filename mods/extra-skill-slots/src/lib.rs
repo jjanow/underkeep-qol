@@ -1076,14 +1076,14 @@ mod tests {
         let build = uk_qol_runtime::build::detect_from_file(&exe)
             .unwrap()
             .sha256_hex();
-        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
+        if build != "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d" {
             return; // another game version
         }
         let expected: BTreeMap<&str, u32> = [
-            ("hud_skill_slot", 0x21eae0),
-            ("tooltip_show", 0x168720),
-            ("skill_tooltip", 0x247300),
-            ("g_skill_tooltip_width", 0x43ef7c),
+            ("hud_skill_slot", 0x21f760),
+            ("tooltip_show", 0x168f10),
+            ("skill_tooltip", 0x247f80),
+            ("g_skill_tooltip_width", 0x43ff7c),
             ("string_concat", 0x28770),
             ("string_free", 0x3010),
         ]

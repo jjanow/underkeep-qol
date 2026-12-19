@@ -1,10 +1,10 @@
 # Patterns for dex-crit. Format: CONTRIBUTING.md, "Adding a mod".
-# Addresses in comments are 1.0.7 (Steam) VAs.
+# Addresses in comments are 1.0.8 (Steam) VAs.
 
-# Hero::RecalcStats (0x14017bf20) is the runtime's shared point
+# Hero::RecalcStats (0x14017c710) is the runtime's shared point
 # RecalcStats (crates/runtime/patterns/core.toml, hero_recalc_stats).
 
-# The crit part of its DEX block, 0x14017c5b3 (= hero_recalc_stats +
+# The crit part of its DEX block, 0x14017cdc3 (= hero_recalc_stats +
 # 0x693), right after the equipment loop: `mov ecx, [rbx+0x110]` (the
 # hero's effective Dexterity); `DEX / 10` (signed, toward zero: magic
 # 0x66666667, sar 2) added to `[rbx+0x180]` (melee crit chance); `DEX / 7`

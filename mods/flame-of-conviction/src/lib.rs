@@ -473,7 +473,7 @@ mod tests {
         let build = uk_qol_runtime::build::detect_from_file(&exe)
             .ok()?
             .sha256_hex();
-        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
+        if build != "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d" {
             return None; // another game version
         }
         let mapped = uk_qol_runtime::pe::map_file(&file).unwrap();
@@ -496,12 +496,12 @@ mod tests {
         let Some(r) = resolve_on_install(new().patterns()) else {
             return;
         };
-        assert_eq!(r["skill_damage"], 0x186220);
+        assert_eq!(r["skill_damage"], 0x186af0);
         assert_eq!(
             r["skill_damage_zeal"] - r["skill_damage"],
             ZEAL_RULE_OFFSET as u32
         );
-        assert_eq!(r["skill_text"], 0x246b00);
+        assert_eq!(r["skill_text"], 0x247780);
         assert_eq!(
             r["skill_text_flame"] - r["skill_text"],
             TEXT_RULE_OFFSET as u32

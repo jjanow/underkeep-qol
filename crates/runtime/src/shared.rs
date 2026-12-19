@@ -111,12 +111,16 @@ pub type Around = fn(Args, Next) -> u64;
 /// The functions mods can hook together.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Point {
-    /// `Hero::RecalcStats(Hero* hero, bool)` (0x14017bf20 in 1.0.7):
+    /// `Hero::RecalcStats(Hero* hero, bool, int)` (0x14017c710 in 1.0.8):
     /// rebuilds the hero's stat block from zero (base, items, skills,
     /// effects; it zeroes from `Hero+0x10c` up). A callback that calls
     /// `next` first sees the finished stats and can adjust them; they stay
-    /// until the next recalculation. Callers pass `dl = 1`; its use is not
-    /// known. Called often (equipping, effects, level-ups, loading).
+    /// until the next recalculation. Most callers pass `(1, 0)`. With both
+    /// 1 (1.0.8: a level-up, an effect running out), the current HP, mana
+    /// and stamina move by the change of their maximums inside the call,
+    /// before the callbacks' changes: a callback that raised a maximum
+    /// would see that raise taken off the current value, so none should.
+    /// Called often (equipping, effects, level-ups, loading).
     RecalcStats,
     /// `OnMonsterKilled(Monster* monster)` (0x140138320 in 1.0.7): XP
     /// (`Monster+0x1d4`), on-kill item features and the Gravemind Link

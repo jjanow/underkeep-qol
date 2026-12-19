@@ -80,7 +80,7 @@ description = "..."           # optional
 # still loads when every required pattern resolves, marked "not tested".
 # Only the current Steam build is supported (Steam has no version
 # branches), so after a game update this lists the new build only.
-game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
+game_builds = ["9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d"]
 conflicts = ["other-mod"]     # optional: never active at the same time
 dependencies = ["core-mod"]   # optional: must be active first
 enabled = true                # optional (default true): on unless the user turns it off
@@ -155,7 +155,7 @@ optional = false              # optional: a missing optional pattern doesn't
 [[menu_state.candidates]]
 pattern = "48 89 05 ?? ?? ?? ?? C6 05"
 rip = { disp = 3, len = 7 }
-builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
+builds = ["9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d"]
 [[menu_state.candidates]]
 pattern = "48 89 1D ?? ?? ?? ?? C6 05"
 rip = { disp = 3, len = 7 }

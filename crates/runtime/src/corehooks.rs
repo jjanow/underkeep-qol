@@ -171,25 +171,25 @@ mod tests {
         let f = PatternFile::parse(PATTERNS).unwrap();
         let is_107 = crate::build::detect_from_file(&Path::new(&dir).join("underkeep.exe"))
             .is_ok_and(|b| {
-                b.sha256_hex() == "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"
+                b.sha256_hex() == "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d"
             });
         for def in &f.patterns {
             let r = host::resolve_pattern(&image, def, None)
                 .unwrap_or_else(|e| panic!("{}: {e}", def.name));
             // Addresses checked in Ghidra on 1.0.7.
             let want = match def.name.as_str() {
-                "g_party_inventory" => Some(0x442450),
-                "hero_recalc_stats" => Some(0x17bf20),
-                "on_monster_killed" => Some(0x138320),
-                "pay_skill_cost" => Some(0x185c80),
-                "melee_attack" => Some(0x130e10),
-                "ranged_attack" => Some(0x134690),
-                "attack_result" => Some(0x1293a0),
-                "get_def" => Some(0x104150),
-                "can_cast_skill" => Some(0x182300),
-                "game_load_from_slot" => Some(0x160bb0),
-                "game_load_call_1" => Some(0xd8b36),
-                "game_load_call_2" => Some(0xd8af4),
+                "g_party_inventory" => Some(0x443450),
+                "hero_recalc_stats" => Some(0x17c710),
+                "on_monster_killed" => Some(0x138350),
+                "pay_skill_cost" => Some(0x186550),
+                "melee_attack" => Some(0x130e30),
+                "ranged_attack" => Some(0x1346b0),
+                "attack_result" => Some(0x1293c0),
+                "get_def" => Some(0x104170),
+                "can_cast_skill" => Some(0x182bd0),
+                "game_load_from_slot" => Some(0x1613a0),
+                "game_load_call_1" => Some(0xd8b56),
+                "game_load_call_2" => Some(0xd8b14),
                 _ => None,
             };
             if let (true, Some(w)) = (is_107, want) {

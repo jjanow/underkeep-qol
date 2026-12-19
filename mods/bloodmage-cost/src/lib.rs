@@ -827,7 +827,7 @@ mod tests {
         let build = uk_qol_runtime::build::detect_from_file(&exe)
             .unwrap()
             .sha256_hex();
-        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
+        if build != "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d" {
             return;
         }
         let mapped = uk_qol_runtime::pe::map_file(&file).unwrap();
@@ -836,7 +836,7 @@ mod tests {
             let r = resolve_pattern(&img, &p, Some(&build))
                 .unwrap_or_else(|e| panic!("{}: {e}", p.name));
             if p.name == "skill_cost_lines" {
-                assert_eq!(r.rva, 0x244400);
+                assert_eq!(r.rva, 0x245080);
             }
         }
     }

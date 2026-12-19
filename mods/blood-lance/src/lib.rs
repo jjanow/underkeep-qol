@@ -615,19 +615,19 @@ mod tests {
         let build = uk_qol_runtime::build::detect_from_file(&exe)
             .unwrap()
             .sha256_hex();
-        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
+        if build != "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d" {
             return; // another game version
         }
         let mapped = uk_qol_runtime::pe::map_file(&file).unwrap();
         let img = Image::new(&mapped).unwrap();
         let expected: BTreeMap<&str, u32> = [
-            ("use_skill", 0x184e10),
-            ("find_target", 0x186c80),
-            ("skill_damage_target", 0x186220),
-            ("map_cell", 0x1a6a60),
-            ("tile_blocks_sight", 0x1255f0),
-            ("g_world", 0x440690),
-            ("party_pos", 0x441728),
+            ("use_skill", 0x1856e0),
+            ("find_target", 0x187550),
+            ("skill_damage_target", 0x186af0),
+            ("map_cell", 0x1a7340),
+            ("tile_blocks_sight", 0x125610),
+            ("g_world", 0x441690),
+            ("party_pos", 0x442728),
         ]
         .into_iter()
         .collect();

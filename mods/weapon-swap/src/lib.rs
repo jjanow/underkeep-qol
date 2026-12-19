@@ -249,15 +249,15 @@ mod tests {
         let build = uk_qol_runtime::build::detect_from_file(&exe)
             .unwrap()
             .sha256_hex();
-        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
+        if build != "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d" {
             return; // another game version
         }
         let mapped = uk_qol_runtime::pe::map_file(&file).unwrap();
         let img = Image::new(&mapped).unwrap();
         let expected: BTreeMap<&str, u32> = [
-            ("item_create", 0x142450),
-            ("item_take", 0x143420),
-            ("inventory_add", 0x199d80),
+            ("item_create", 0x142460),
+            ("item_take", 0x143430),
+            ("inventory_add", 0x19a660),
         ]
         .into_iter()
         .collect();

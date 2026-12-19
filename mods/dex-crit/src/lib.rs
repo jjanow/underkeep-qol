@@ -57,7 +57,7 @@ const HERO_MELEE_CRIT: usize = 0x180;
 const HERO_RANGED_CRIT: usize = 0x184;
 
 /// Where `dex_crit_block` sits in RecalcStats.
-const DEX_BLOCK_OFFSET: usize = 0x693;
+const DEX_BLOCK_OFFSET: usize = 0x6b3;
 
 /// The game's divisors (melee, ranged).
 const GAME_MELEE: i32 = 10;
@@ -500,7 +500,7 @@ mod tests {
         let build = uk_qol_runtime::build::detect_from_file(&exe)
             .ok()?
             .sha256_hex();
-        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
+        if build != "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d" {
             return None; // another game version
         }
         let mapped = uk_qol_runtime::pe::map_file(&file).unwrap();
@@ -524,7 +524,7 @@ mod tests {
             return;
         };
         let r = resolve_on_install(new().patterns()).unwrap();
-        assert_eq!(core["hero_recalc_stats"], 0x17bf20);
+        assert_eq!(core["hero_recalc_stats"], 0x17c710);
         assert_eq!(
             r["dex_crit_block"] - core["hero_recalc_stats"],
             DEX_BLOCK_OFFSET as u32

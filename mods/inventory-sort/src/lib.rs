@@ -304,8 +304,8 @@ mod tests {
     use uk_qol_runtime::host::{Manifest, PatternFile, SettingKind, resolve_pattern};
     use uk_qol_runtime::pattern::Image;
 
-    /// Game 1.0.7 (Steam).
-    const BUILD_107: &str = "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15";
+    /// Game 1.0.8 (Steam).
+    const BUILD_108: &str = "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d";
 
     #[test]
     fn manifest_and_patterns_parse() {
@@ -351,7 +351,7 @@ mod tests {
     /// exactly once (the runtime's own scanner) and lands where the static
     /// analysis says. Skipped without the game or on another build.
     #[test]
-    fn patterns_resolve_on_107() {
+    fn patterns_resolve_on_108() {
         let Some(dir) = std::env::var_os("UNDERKEEP_DIR") else {
             return;
         };
@@ -362,20 +362,20 @@ mod tests {
         let bytes = uk_qol_runtime::pe::map_file(&file).unwrap();
         let img = Image::new(&bytes).unwrap();
         let expected = [
-            ("hud_mode", 0x442598),
-            ("gui_ctx", 0x43eb68),
-            ("game_state", 0x43eb50),
-            ("menu_state", 0x440780),
-            ("hud_modal", 0x4435bc),
+            ("hud_mode", 0x443598),
+            ("gui_ctx", 0x43fb68),
+            ("game_state", 0x43fb50),
+            ("menu_state", 0x441780),
+            ("hud_modal", 0x4445bc),
             ("input_blocked", 0x545b0),
-            ("inventory_add", 0x199d80),
-            ("inventory_remove", 0x19a170),
-            ("inventory_view", 0x442478),
-            ("grid_compare", 0x19a230),
+            ("inventory_add", 0x19a660),
+            ("inventory_remove", 0x19aa50),
+            ("inventory_view", 0x443478),
+            ("grid_compare", 0x19ab10),
         ];
         let pats = PatternFile::parse(new().patterns()).unwrap();
         for def in &pats.patterns {
-            let r = resolve_pattern(&img, def, Some(BUILD_107));
+            let r = resolve_pattern(&img, def, Some(BUILD_108));
             let want = expected.iter().find(|(n, _)| *n == def.name).map(|e| e.1);
             match (r, want) {
                 (Ok(r), Some(w)) => assert_eq!(r.rva, w, "{}", def.name),

@@ -291,8 +291,8 @@ mod tests {
     use uk_qol_runtime::host::{Manifest, PatternFile, resolve_pattern};
     use uk_qol_runtime::pattern::Image;
 
-    /// Game 1.0.7 (Steam).
-    const BUILD_107: &str = "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15";
+    /// Game 1.0.8 (Steam).
+    const BUILD_108: &str = "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d";
 
     #[test]
     fn manifest_and_patterns_parse() {
@@ -353,7 +353,7 @@ mod tests {
     /// With `UNDERKEEP_DIR` set to a 1.0.7 install: every pattern matches
     /// exactly once and lands where the static analysis says.
     #[test]
-    fn patterns_resolve_on_107() {
+    fn patterns_resolve_on_108() {
         let Some(dir) = std::env::var_os("UNDERKEEP_DIR") else {
             return;
         };
@@ -363,14 +363,14 @@ mod tests {
         let bytes = uk_qol_runtime::pe::map_file(&file).unwrap();
         let img = Image::new(&bytes).unwrap();
         let expected = [
-            ("can_queue_hero_action", 0x141c50),
+            ("can_queue_hero_action", 0x141d10),
             ("input_blocked", 0x545b0),
-            ("hud_modal", 0x4435bc),
-            ("slot_selected_sound", 0x136c20),
+            ("hud_modal", 0x4445bc),
+            ("slot_selected_sound", 0x136c50),
         ];
         let pats = PatternFile::parse(new().patterns()).unwrap();
         for def in &pats.patterns {
-            let r = resolve_pattern(&img, def, Some(BUILD_107));
+            let r = resolve_pattern(&img, def, Some(BUILD_108));
             let want = expected.iter().find(|(n, _)| *n == def.name).map(|e| e.1);
             match (r, want) {
                 (Ok(r), Some(w)) => assert_eq!(r.rva, w, "{}", def.name),

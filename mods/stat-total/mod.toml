@@ -3,8 +3,8 @@ name = "Same stat total for every race"
 version = "1.1.2"
 author = "underkeep-qol"
 description = "A new hero's four base stats (STR, DEX, END, WIS) always add up to the same total, whatever the race. In the game the total is 22 to 24 for humans and elks, 23 to 25 for dwarves, horemounts and slugmen and 22 to 25 for ravens. Only heroes made after the change: existing heroes keep their stats."
-# Build (exe SHA-256) the mod is made for: 1.0.7 (Steam), the current game.
-game_builds = ["97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15"]
+# Build (exe SHA-256) the mod is made for: 1.0.8 (Steam), the current game.
+game_builds = ["9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d"]
 enabled = true
 
 [[settings]]

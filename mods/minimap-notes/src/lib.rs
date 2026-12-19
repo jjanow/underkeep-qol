@@ -417,7 +417,7 @@ mod tests {
         let build = uk_qol_runtime::build::detect_from_file(&exe)
             .unwrap()
             .sha256_hex();
-        if build != "97d0124cdc079fc206d439935941a959c75ae29fcad4482abe759ca7f1ddbc15" {
+        if build != "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d" {
             return; // another game version
         }
         let mapped = uk_qol_runtime::pe::map_file(&file).unwrap();
@@ -433,19 +433,19 @@ mod tests {
             })
             .collect();
         for (name, want) in [
-            ("minimap_contents_call", 0x214282),
-            ("minimap_arrow_call", 0x213eb8),
-            ("sprite_table", 0x37b540),
-            ("party_tile", 0x441728),
-            ("tile_size", 0x43ec78),
-            ("map_notes", 0x441708),
-            ("note_sprite_id", 0x37a1e0),
+            ("minimap_contents_call", 0x214dc2),
+            ("minimap_arrow_call", 0x2149f8),
+            ("sprite_table", 0x37c540),
+            ("party_tile", 0x442728),
+            ("tile_size", 0x43fc78),
+            ("map_notes", 0x442708),
+            ("note_sprite_id", 0x37b1e0),
         ] {
             assert_eq!(r[name], want, "{name}");
         }
         assert_eq!(
             call_target(img.bytes, r["minimap_contents_call"]),
-            Some(0x212830)
+            Some(0x213370)
         );
         assert_eq!(
             call_target(img.bytes, r["minimap_arrow_call"]),
