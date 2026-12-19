@@ -2,6 +2,8 @@
 
 Newest first. The latest session is in PLAN.md's "Last session".
 
+- 2026-12-12 (late): released **v1.1.2** (`minimap-notes`, the `item-highlight` forest boulder fix), release notes
+  written by hand.
 - 2026-12-12 (evening): built `minimap-notes` (call-site hooks in the minimap draw; flags tested in game under
   Proton; done.md section 6, not released). Proton spot checks for `item-highlight` (button, tree hole, barrel,
   non-switchable brazier, mid-session fallback) and `learned-recipes` passed (done.md section 4). The forest boulder

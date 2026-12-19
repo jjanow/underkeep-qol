@@ -22,20 +22,18 @@ under the item they concern ("decided 2026-11-14", "the user's decision"); there
 
 ## Where we are
 
-Sections 0–10 are done. Latest release **v1.1.2** (2026-12-12: `minimap-notes`, the forest boulder fix; v1.1.1 runs next to Awakened Evil; v1.1.0 before it) for game 1.0.7: 12 new mods from players' requests
+Sections 0–10 are done. Latest release **v1.1.3** (2026-12-19) for game 1.0.8: brings back the four mods 1.0.8 turned
+off (done.md section 2, "1.0.8"). Before it v1.1.2 (`minimap-notes`, the forest boulder fix), v1.1.1 (next to
+Awakened Evil) and v1.1.0: 12 new mods from players' requests
 (`bone-count`, `skill-cycle`, `no-starting-skill`, `stat-total`, `stat-allocation`, `custom-portraits`,
 `pre-ending-save` on by default; `new-equipment`, `ranged-balance`, `race-traits`, `ranger-hunting`,
 `forgetfulness-potion` off), the 14 section 9 balance mods (off by default) and new features in `enemy-health`,
 `hidden-stats`, `inventory-sort`, `extra-skill-slots`, `melee-accuracy`, `feel-the-flow` and `bloodmage-cost`.
 Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
 
-**Game 1.0.8 (2026-12-17)** turned off dex-crit, ranged-balance, race-traits and stat-allocation
-(`Hero::RecalcStats` changed); fixed on main, not released. Details: done.md section 2, "1.0.8".
-
 ## Next, in order
 
-0. Game 1.0.8: the in-game check (done.md section 2, "1.0.8"), then a release (v1.1.3) with notes and the
-   pinned game-update issue per CONTRIBUTING, if the user wants them.
+0. Unpin and close the game 1.0.8 issue (#2) after a few days (around 2026-12-22) if no new reports come in.
 1. Tell fuzzlecutter (Discord) that `minimap-notes` is out in v1.1.2.
 2. Optional Proton spot checks, still unchecked: an `item-highlight` lever and a village barrel, the
    `learned-recipes` mark during a shop buy or sell (`grep -n '\[ \]' docs/plan/done.md`).
@@ -53,6 +51,7 @@ None.
 
 ## Last session
 
-2026-12-12 (late): released **v1.1.2** (`minimap-notes`, the `item-highlight` forest boulder fix), release notes
-written by hand. Before it (evening): `minimap-notes` built and tested in game, Proton spot checks, the boulder fix
-(details in sessions.md). Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
+2026-12-18/19: game 1.0.8 (2026-12-17) turned off dex-crit, ranged-balance, race-traits and stat-allocation
+(`Hero::RecalcStats` got a third argument). New patterns and rule offsets, 1.0.8 tests, Ghidra project `uk6`;
+tested in game (Proton) and released **v1.1.3** with hand-written notes; pinned issue #2. Details: done.md
+section 2, "1.0.8". Older sessions: [docs/plan/sessions.md](docs/plan/sessions.md).
