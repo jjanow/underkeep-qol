@@ -18,7 +18,7 @@ backlog.md). A finished item moves from backlog.md to done.md under its section.
 under the item they concern ("decided 2026-11-14", "the user's decision"); there is no separate decisions file.
 
 **Repo:** public (`jjanow/underkeep-qol`, MIT), so everything here is public too. Targets: Windows, Linux/Proton
-(Steam); Steam Deck and macOS (Wine bottle) left to user reports. Only the current Steam build (1.0.7) is supported.
+(Steam); Steam Deck and macOS (Wine bottle) left to user reports. Only the current Steam build (1.0.8) is supported.
 
 ## Where we are
 
@@ -29,14 +29,19 @@ Sections 0–10 are done. Latest release **v1.1.2** (2026-12-12: `minimap-notes`
 `hidden-stats`, `inventory-sort`, `extra-skill-slots`, `melee-accuracy`, `feel-the-flow` and `bloodmage-cost`.
 Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
 
+**Game 1.0.8 (2026-12-17)** broke dex-crit, ranged-balance, stat-allocation and race-traits' Stonebound
+(`Hero::RecalcStats` changed); fixed on main, not released. Details: done.md section 2, "1.0.8".
+
 ## Next, in order
 
+0. Game 1.0.8: the in-game check (done.md section 2, "1.0.8"), then a release (v1.1.3) with notes and the
+   pinned game-update issue per CONTRIBUTING, if the user wants them.
 1. Tell fuzzlecutter (Discord) that `minimap-notes` is out in v1.1.2.
 2. Optional Proton spot checks, still unchecked: an `item-highlight` lever and a village barrel, the
    `learned-recipes` mark during a shop buy or sell (`grep -n '\[ \]' docs/plan/done.md`).
 3. Possible follow-ups: `custom-portraits` picker for an existing hero in the F10 menu (code in d292b77; the menu
    wouldn't scroll to it in tests); pad focus for `stat-allocation`'s buttons; `bloodmage-cost` `red_mask` row in
-   `hidden-stats`. The next game update: pattern triage per CONTRIBUTING.
+   `hidden-stats`. The next game update: pattern triage per CONTRIBUTING (old exe: `uk6`).
 
 ## Parked branches
 

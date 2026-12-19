@@ -179,6 +179,33 @@ still carry open sub-checks (`- [ ]`, mostly in-game checks): `grep -n '\[ \]' d
     cooldown, a recipe, a shop, heroes 2-4 in melee. Test note: with other
     virtual pads connected, mouse clicks on the game's dialog buttons and
     sheet tabs did nothing (hover worked); a pad's A/RB did.
+  - 1.0.8 (Steam, 2026-12-17, a Christmas content drop): `9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d`.
+    Checked 2026-12-18 (`tools/pattern-diff.py --disasm`, Ghidra project `uk6`, decompiled old vs new):
+    - Three required patterns missed, all in `Hero::RecalcStats` (now 0x14017c710): the core
+      `hero_recalc_stats` (and stat-allocation's copy), and ranged-balance's `aura_melee_add`. The function
+      gained a third argument, `(Hero*, bool, int)`, and 0x10 bytes of frame. With `(1, 1)` (two callers:
+      0x140135e50, a party loop, and 0x1401820b0 when effect type 0x17 runs out) the current HP, mana and
+      stamina move by the change of their maximums (HP at least 1); every other caller passes `(1, 0)` or
+      `(0, 0)`. The stat rules themselves are unchanged (DEX block, level bonus, Aura of Blades, the clamps),
+      but their offsets in the function moved: DEX block 0x6b3 (was 0x693), level bonus 0x215 (0x1f4), Aura
+      0x5b6 (0x59d); dex-crit and ranged-balance check them at load. No mod callback raises a maximum
+      (race-traits: armor; dex-crit: crit; ranged-balance: ranged), so the in-call HP follow is safe with
+      them. stat-allocation calls it as `(hero, 0, 0)`.
+    - Every other pattern resolves. The ~25 functions with changed instructions differ only by relocations,
+      misread jump tables, input-action ids +1/+2 (two new actions; `0x1400f8ef0(action)` got a second
+      argument, 0) and the RecalcStats argument. No mod uses action ids. Struct strides (`imul`) are all
+      the same and field displacement counts over the whole `.text` moved by at most a few, so no struct
+      layout changed. `.data` globals moved +0x1000.
+    - Saves: `save_file_revision` 27 -> 28 and the game version 1.0.8 in the save table; nothing of ours
+      reads either.
+    - Data (64 files: item, armor, enemy, encounter, object, fx defs, four levels, all text, sprites):
+      every data patch still applies (the install tests; an `add` fails on an existing entry, so the new
+      items don't collide with new-equipment's), and the `expect` guards and stat-allocation's def_def check
+      still hold.
+    - Tests: the address tests that only run on the current build were moved to 1.0.8 (they skipped on it
+      before). All tests, fmt and both clippy runs pass; `uk-qol status` on 1.0.8: all 41 mods work.
+    - [ ] In game 1.0.8 (Proton): a level-up with dex-crit or ranged-balance on (stats right, HP kept);
+      stat-allocation in the creator; race-traits Stonebound armor; one load and save.
   - 2026-11-21: only the current Steam build is supported (Steam has no
     version branches, so every player gets the latest). The 1.0.5 pattern
     candidates are gone, every manifest lists the 1.0.6 build only, and the
