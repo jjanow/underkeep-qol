@@ -183,8 +183,9 @@ still carry open sub-checks (`- [ ]`, mostly in-game checks): `grep -n '\[ \]' d
     Checked 2026-12-18 (`tools/pattern-diff.py --disasm`, Ghidra project `uk6`, decompiled old vs new):
     - Three required patterns missed, all in `Hero::RecalcStats` (now 0x14017c710): the core
       `hero_recalc_stats` (and stat-allocation's copy), and ranged-balance's `aura_melee_add`. The function
-      gained a third argument, `(Hero*, bool, int)`, and 0x10 bytes of frame. With `(1, 1)` (two callers:
-      0x140135e50, a party loop, and 0x1401820b0 when effect type 0x17 runs out) the current HP, mana and
+      gained a third argument, `(Hero*, bool, int)`, and 0x10 bytes of frame. With `(1, 1)` (two callers: 0x140135e50 gives a random
+      hero with the Mushroom Bond trait, effect 0x17 `mushroom_bond`, its effect for 2 steps and sets the next
+      in 300-500; 0x1401820b0 when that runs out) the current HP, mana and
       stamina move by the change of their maximums (HP at least 1); every other caller passes `(1, 0)` or
       `(0, 0)`. The stat rules themselves are unchanged (DEX block, level bonus, Aura of Blades, the clamps),
       but their offsets in the function moved: DEX block 0x6b3 (was 0x693), level bonus 0x215 (0x1f4), Aura
@@ -193,9 +194,9 @@ still carry open sub-checks (`- [ ]`, mostly in-game checks): `grep -n '\[ \]' d
       them. stat-allocation calls it as `(hero, 0, 0)`.
     - Every other pattern resolves. The ~25 functions with changed instructions differ only by relocations,
       misread jump tables, input-action ids +1/+2 (two new actions; `0x1400f8ef0(action)` got a second
-      argument, 0) and the RecalcStats argument. No mod uses action ids. Struct strides (`imul`) are all
-      the same and field displacement counts over the whole `.text` moved by at most a few, so no struct
-      layout changed. `.data` globals moved +0x1000.
+      argument, 0) and the RecalcStats argument; in all of them the struct field offsets are the same. No
+      mod uses action ids. Struct strides (`imul`) are all the same over the whole `.text`. `.data` globals
+      moved +0x1000.
     - Saves: `save_file_revision` 27 -> 28 and the game version 1.0.8 in the save table; nothing of ours
       reads either.
     - Data (64 files: item, armor, enemy, encounter, object, fx defs, four levels, all text, sprites):
@@ -204,8 +205,9 @@ still carry open sub-checks (`- [ ]`, mostly in-game checks): `grep -n '\[ \]' d
       still hold.
     - Tests: the address tests that only run on the current build were moved to 1.0.8 (they skipped on it
       before). All tests, fmt and both clippy runs pass; `uk-qol status` on 1.0.8: all 41 mods work.
-    - [ ] In game 1.0.8 (Proton): a level-up with dex-crit or ranged-balance on (stats right, HP kept);
-      stat-allocation in the creator; race-traits Stonebound armor; one load and save.
+    - [ ] In game 1.0.8 (Proton), with a loader built from main: dex-crit and ranged-balance stats on the
+      sheet; stat-allocation in the creator; race-traits Stonebound armor; a Mushroom Bond hero's trait
+      starting and ending with those mods on (HP follows max HP); one load and save.
   - 2026-11-21: only the current Steam build is supported (Steam has no
     version branches, so every player gets the latest). The 1.0.5 pattern
     candidates are gone, every manifest lists the 1.0.6 build only, and the

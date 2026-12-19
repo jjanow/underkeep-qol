@@ -510,6 +510,18 @@ mod tests {
         }
     }
 
+    /// The text patches apply to the installed game's files (`UNDERKEEP_DIR`;
+    /// nothing without it): no key they add exists there yet.
+    #[test]
+    fn applies_to_the_install() {
+        let patches: Vec<(String, String)> = new()
+            .patches()
+            .iter()
+            .map(|(n, t)| (n.to_string(), t.to_string()))
+            .collect();
+        let _ = uk_qol_runtime::patchtext::on_install(&patches);
+    }
+
     #[test]
     fn patches_apply_to_a_text_document() {
         let mut doc = dft::Doc {

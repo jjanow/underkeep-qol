@@ -29,7 +29,7 @@ Sections 0–10 are done. Latest release **v1.1.2** (2026-12-12: `minimap-notes`
 `hidden-stats`, `inventory-sort`, `extra-skill-slots`, `melee-accuracy`, `feel-the-flow` and `bloodmage-cost`.
 Testing is Proton only (no Windows machine; the user's decision 2026-12-12).
 
-**Game 1.0.8 (2026-12-17)** broke dex-crit, ranged-balance, stat-allocation and race-traits' Stonebound
+**Game 1.0.8 (2026-12-17)** turned off dex-crit, ranged-balance, race-traits and stat-allocation
 (`Hero::RecalcStats` changed); fixed on main, not released. Details: done.md section 2, "1.0.8".
 
 ## Next, in order

@@ -86,8 +86,9 @@ pattern = "40 55 53 48 8D 6C 24 B8 48 81 EC 48 01 00 00 48 8B 05 ?? ?? ?? ?? 48 
 # Hero::RecalcStats(Hero*, bool, int), 0x14017c710 in 1.0.8: rebuilds the
 # hero's stat block (zeroes from Hero+0x10c, then base, items, skills,
 # effects, DEX/STR derived stats). 1.0.8 added the int (and 0x10 bytes of
-# frame): with both arguments 1 the current HP, mana and stamina follow the
-# change of their maximums (HP at least 1); most callers pass (1, 0). The
+# frame): with both arguments 1 (the Mushroom Bond trait starting and
+# running out) the current HP, mana and stamina follow the change of their
+# maximums (HP at least 1); the other callers pass (1, 0) or (0, 0). The
 # frame size is part of the pattern on purpose, so the next change to the
 # function turns its mods off until it is checked.
 [hero_recalc_stats]

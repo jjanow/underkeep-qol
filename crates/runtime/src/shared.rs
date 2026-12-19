@@ -116,7 +116,8 @@ pub enum Point {
     /// effects; it zeroes from `Hero+0x10c` up). A callback that calls
     /// `next` first sees the finished stats and can adjust them; they stay
     /// until the next recalculation. Most callers pass `(1, 0)`. With both
-    /// 1 (1.0.8: a level-up, an effect running out), the current HP, mana
+    /// 1 (1.0.8: the Mushroom Bond trait, effect 0x17, starting and running
+    /// out), the current HP, mana
     /// and stamina move by the change of their maximums inside the call,
     /// before the callbacks' changes: a callback that raised a maximum
     /// would see that raise taken off the current value, so none should.

@@ -169,14 +169,14 @@ mod tests {
         let mapped = crate::pe::map_file(&bytes).unwrap();
         let image = Image::new(&mapped).unwrap();
         let f = PatternFile::parse(PATTERNS).unwrap();
-        let is_107 = crate::build::detect_from_file(&Path::new(&dir).join("underkeep.exe"))
+        let is_108 = crate::build::detect_from_file(&Path::new(&dir).join("underkeep.exe"))
             .is_ok_and(|b| {
                 b.sha256_hex() == "9b60a3480240d3a99e70be737717e77f42c87aeb588dbd1ccf33d948aa8b836d"
             });
         for def in &f.patterns {
             let r = host::resolve_pattern(&image, def, None)
                 .unwrap_or_else(|e| panic!("{}: {e}", def.name));
-            // Addresses checked in Ghidra on 1.0.7.
+            // Addresses on 1.0.8 (from tools/pattern-diff.py; RecalcStats checked in Ghidra).
             let want = match def.name.as_str() {
                 "g_party_inventory" => Some(0x443450),
                 "hero_recalc_stats" => Some(0x17c710),
@@ -192,7 +192,7 @@ mod tests {
                 "game_load_call_2" => Some(0xd8b14),
                 _ => None,
             };
-            if let (true, Some(w)) = (is_107, want) {
+            if let (true, Some(w)) = (is_108, want) {
                 assert_eq!(r.rva, w, "{}", def.name);
             }
         }
