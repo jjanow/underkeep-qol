@@ -17,11 +17,12 @@ Underkeep has no official mod support. This project adds it in a way that:
   uk-qol installed to load (read its section before uninstalling).
 
 **Status:** released. The current version is
-[1.1.2](https://github.com/jjanow/underkeep-qol/releases/latest), for the
-current game version, 1.0.7. Older game versions aren't supported: Steam
+[1.1.3](https://github.com/jjanow/underkeep-qol/releases/latest), for the
+current game version, 1.0.8. Older game versions aren't supported: Steam
 always updates the game to the latest version. Everything is tested on Linux with
 Proton (Proton runs the game's Windows build); native Windows hasn't been tested.
-Every mod has been tried on game 1.0.7 with Proton; what a mod's test didn't
+Every mod has been tried on game 1.0.7 with Proton, and the mods game 1.0.8 touched
+(`dex-crit`, `ranged-balance`, `race-traits`, `stat-allocation`) again on 1.0.8; what a mod's test didn't
 cover is in its section (for example `new-equipment`'s uninstall case, the
 hostile path through `pre-ending-save`'s wizard meeting, and pad input on
 `stat-allocation`'s buttons). The manager keeping other launch options when it
@@ -218,7 +219,7 @@ override. In Steam, *Properties → Launch Options*:
 `WINEDLLOVERRIDES="winmm=n,b" %command%`
 
 Windows needs no extra setup for this (it looks in the game folder first).
-Tested under Steam (Flatpak) with Proton: the runtime loads in game version 1.0.7 and audio, gamepad,
+Tested under Steam (Flatpak) with Proton: the runtime loads in game version 1.0.8 and audio, gamepad,
 save/load and quit work normally.
 
 The manager sets this up or prints the exact line to paste.
@@ -230,7 +231,7 @@ from Linux too).
 
 - **Build detection.** Identifies the game build by the exe's SHA-256, so each
   build is treated as its own binary, and reads the version string the title
-  screen shows (`version 1.0.7`). Both go into the log and bug reports.
+  screen shows (`version 1.0.8`). Both go into the log and bug reports.
 - **Byte-pattern scanning.** Each mod lists the functions it needs as patterns
   with wildcards (`48 8B ?? ?? 0F 85 ...`) plus how to get from the match to the
   target. Patterns are resolved once at startup, on the exe file as shipped

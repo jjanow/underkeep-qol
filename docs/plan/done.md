@@ -205,9 +205,15 @@ still carry open sub-checks (`- [ ]`, mostly in-game checks): `grep -n '\[ \]' d
       still hold.
     - Tests: the address tests that only run on the current build were moved to 1.0.8 (they skipped on it
       before). All tests, fmt and both clippy runs pass; `uk-qol status` on 1.0.8: all 41 mods work.
-    - [ ] In game 1.0.8 (Proton), with a loader built from main: dex-crit and ranged-balance stats on the
-      sheet; stat-allocation in the creator; race-traits Stonebound armor; a Mushroom Bond hero's trait
-      starting and ending with those mods on (HP follows max HP); one load and save.
+    - [x] In game 1.0.8 (Proton, 2026-12-19, loader from main 68ee21b, dex-crit/ranged-balance/race-traits
+      switched on for it): all 28 enabled mods active, every data patch applied, skip-logos straight to the
+      menu. Creator: a Stoneborn Warrior logged `race-traits: Stonebound ... armor 1 -> 2 (+1)` (sheet Armor 2);
+      stat-allocation's buttons moved STR 13 -> 12, DEX 1 -> 2 by mouse, stamina and evasion recalculated
+      (evasion 2 -> 4), the armor stayed 2. Quicksave (made on 1.0.7) loaded: ranged-balance logged every hero
+      (Raven ranged hit 140 at DEX 12), Raven's sheet melee crit 4% = DEX / 3 (the game's DEX / 10 gives 1%),
+      Beastwarden +3 (race-traits' data). F5 saved the save and its sidecar, F9 loaded it back with the same
+      values and extra skill slots. Not tried: a Mushroom Bond hero (none in the saves; the trait is game
+      code, and no mod raises a maximum), Windows.
   - 2026-11-21: only the current Steam build is supported (Steam has no
     version branches, so every player gets the latest). The 1.0.5 pattern
     candidates are gone, every manifest lists the 1.0.6 build only, and the
