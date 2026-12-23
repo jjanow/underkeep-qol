@@ -1088,7 +1088,7 @@ settings take effect at once, except where a description says otherwise.
   A mod is never run on a "best guess" address.
 - **Pattern updates without new code.** Pattern files are data. After a
   game patch, most mods need only new patterns: a release with them is built
-  by CI and offered by the manager on its next start, with no code to write.
+  and offered by the manager on its next start, with no code to write.
 - **Crash reports.** The game ships its own crash reporter. Crashes caused by
   a mod must not end up in front of the game's developers as game bugs, so the
   runtime notes in its log which mod was active, and `uk-qol report` makes a
@@ -1099,8 +1099,8 @@ settings take effect at once, except where a description says otherwise.
 - **Steam Deck.** The overlay works with a gamepad (L3+R3 opens it, the d-pad
   or left stick moves, A selects, B closes), and the Linux launch option is all
   that's needed.
-- **CI.** Every release is built by CI, with checksums; CI runs only for
-  release tags and manual runs.
+- **Builds.** Every release is tested and built from a fresh checkout of its
+  tag, with checksums. GitHub Actions only builds the macOS manager.
 
 ## Repository layout
 
@@ -1159,8 +1159,9 @@ detection and the pattern scanner against `underkeep.exe`.
 Release builds use `panic = "unwind"`, unlike Underkeeper: the runtime
 catches a panic in a mod and turns that mod off instead of ending the game.
 
-CI (`.github/workflows/build.yml`) runs only for `v*` tags and manual runs
-from the Actions tab, not on pushes or pull requests.
+Releases are built on the maintainer's machines; GitHub Actions
+(`.github/workflows/build.yml`) only builds the macOS manager for them.
+Nothing runs on pushes, tags or pull requests.
 
 ## Supporting a new game version
 

@@ -64,8 +64,7 @@ do: drawing, input, new UI, changing how the game computes something.
    `pub fn new() -> Box<dyn Mod>`.
 5. Add the crate to the workspace members and `[workspace.dependencies]` in
    the root `Cargo.toml`, to `crates/proxy/Cargo.toml`, and its `new` to
-   `BUILTIN` in `crates/proxy/src/lib.rs`; add `-p uk-qol-mod-<id>` to the
-   Windows clippy line in `.github/workflows/build.yml`.
+   `BUILTIN` in `crates/proxy/src/lib.rs`.
 
 ### `mod.toml`
 
@@ -541,8 +540,9 @@ around without changing it, and need only new patterns, no code.
    loader instead.
 4. **Test in game** what each changed pattern does (the mod's own in-game
    checks in `docs/plan/done.md` or `backlog.md`), on the new build.
-5. **Release**: bump the version in `Cargo.toml`, tag `v<version>`. CI
-   builds and publishes the loader (with the new patterns built in), the
+5. **Release**: bump the version in `Cargo.toml`, write
+   `docs/release-notes/v<version>.md`, tag `v<version>`. The maintainer's
+   release script builds and publishes the loader (with the new patterns built in), the
    managers and `uk-qol-patterns.zip`. Installed managers offer the new
    loader; the patterns zip is only for a loader of unknown version (one
    installed with `--dll`).
@@ -569,6 +569,6 @@ something else broke.
 ## Pull requests
 
 - Keep each PR to one change; run fmt, clippy and the tests first.
-- CI doesn't run on pull requests automatically. A maintainer starts a build
-  from the Actions tab when one is needed.
+- No CI runs on pull requests. A maintainer builds and tests them before
+  merging.
 - By contributing you agree your work is released under the [MIT license](LICENSE).
