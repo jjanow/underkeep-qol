@@ -3,6 +3,9 @@
 A mod loader and a set of quality-of-life mods for **Underkeep**, for the
 **Steam** version of the game, on Windows and on Linux / Steam Deck (Proton).
 
+**Questions, ideas, or just retro RPG talk?** Join the Discord server
+[Disassemble Your Party](https://discord.gg/EWZm3q2znf).
+
 Underkeep has no official mod support. This project adds it in a way that:
 
 - **never modifies the game's own files**, so Steam's *Verify integrity* and
