@@ -98,6 +98,8 @@ The manager: compatibility with your game build, and each mod's settings.
 
 ![The manager](docs/screenshots/manager.png)
 
+![The settings of two mods in the manager, Divine Guard duration and Enemy health](docs/screenshots/manager-settings.png)
+
 The in-game screenshots show Underkeep's own art, © Rake in Grass and its
 publishers, used here only to show what the mods do.
 
